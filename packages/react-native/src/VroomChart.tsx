@@ -42,6 +42,7 @@ import {
 import { runOnJS, runOnUI, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 
 import { useChartCore } from './useChartCore';
+import { useDrawing } from './useDrawing';
 import { barsBehindLatest, inferStepMs, latestWindow, scrollStartWindow } from './dataTransitions';
 import { ease, easingIndex } from './easing';
 import { FLOAT_REDUCE_MOTION, parseColor } from './theme';
@@ -196,6 +197,16 @@ export function VroomChart(props: VroomChartProps) {
     crosshairButton: legacyCrosshairButton,
     onCrosshairButton,
     chartRef,
+    mode,
+    tool,
+    drawingStyle,
+    drawings,
+    onDrawingComplete,
+    onDrawingChange,
+    onSelectionChange,
+    onModeChange,
+    onDrawingProgress,
+    drawingRef,
   } = props;
   const {
     mode: crosshairMode,
@@ -973,6 +984,36 @@ export function VroomChart(props: VroomChartProps) {
     [handle, priceLines],
   );
 
+  const drawing = useDrawing({
+    handle,
+    width,
+    height,
+    applyFrame,
+    hitAxis,
+    showCursorCrosshair: crosshairMode !== 'none',
+    mode,
+    tool,
+    drawingStyle,
+    drawings,
+    onDrawingComplete,
+    onDrawingChange,
+    onSelectionChange,
+    onModeChange,
+    onDrawingProgress,
+    drawingRef,
+  });
+
+  // A drawing tool takes the chart area over, so a press crosshair that was up
+  // goes away rather than sitting under the draw cursor.
+  const drawActive = drawing.drawActive;
+  useEffect(() => {
+    if (!drawActive || !crosshairActive.current) return;
+    closePlusRef.current(false);
+    crosshairActive.current = false;
+    lastCrosshairKey.current = null;
+    onCrosshair?.(crosshairEvent(null, 'hide'));
+  }, [drawActive, onCrosshair]);
+
   // A price line being dragged vertically: its core index, its id, and the last
   // previewed price (the payload for the drop).
   const priceDrag = useRef<{ index: number; id: string; price: number } | null>(
@@ -982,9 +1023,10 @@ export function VroomChart(props: VroomChartProps) {
   // Pan routes to different C++ mutators depending on where it started: the
   // candle area (chart scroll / crosshair move), the y-axis strip (price
   // scale), the x-axis strip (time scale), the indicator pane (horizontal
-  // scroll only), or a draggable price line. We classify on activation.
+  // scroll only), a draggable price line, or the drawing layer (placing a
+  // drawing, or editing the selected one). We classify on activation.
   const panMode = useRef<
-    'chart' | 'price-axis' | 'time-axis' | 'indicator' | 'price-line'
+    'chart' | 'price-axis' | 'time-axis' | 'indicator' | 'price-line' | 'drawing'
   >('chart');
 
   // Whether the double tap below began on the price-axis strip. A drag or a
@@ -1021,8 +1063,14 @@ export function VroomChart(props: VroomChartProps) {
     enabled: !showLoadingLine,
     runOnJS: true,
     maxPointers: 1, // don't fight Pinch's two-finger gesture
+    // Where the finger first landed: activation only fires once it has moved a
+    // few px, and hit-testing a drawing handle needs the original spot.
+    onBegin: (e) => {
+      drawing.panBegin(e.x, e.y);
+    },
     onActivate: (e) => {
       cancelDecay();
+      drawing.noteDrag();
       // Any drag closes the menu: it moves either the viewport or the crosshair
       // out from under it.
       closePlusRef.current();
@@ -1035,6 +1083,12 @@ export function VroomChart(props: VroomChartProps) {
       // preview at the committed price puts the label in drag styling before the
       // first move, so the grab registers immediately.
       priceDrag.current = null;
+      // A drawing tool owns chart-area drags; otherwise a drag that starts on
+      // the selected drawing reshapes or moves it.
+      if (panMode.current === 'chart' && !crosshairActive.current && drawing.panStart(e.x, e.y)) {
+        panMode.current = 'drawing';
+        return;
+      }
       if (handle && panMode.current === 'chart' && !crosshairActive.current) {
         const pl = hitPriceLine(e.x, e.y);
         if (pl && pl.part === 0) {
@@ -1052,6 +1106,10 @@ export function VroomChart(props: VroomChartProps) {
     },
     onUpdate: (e) => {
       if (!handle) return;
+      if (panMode.current === 'drawing') {
+        drawing.panMove(e);
+        return;
+      }
       let next: ReturnType<typeof handle.pan> = null;
       if (panMode.current === 'price-axis') {
         next = handle.scalePriceAxis(e.changeY);
@@ -1097,9 +1155,14 @@ export function VroomChart(props: VroomChartProps) {
       }
       applyFrame(next);
       maybeStartAnim();
+      if (panMode.current !== 'price-line') drawing.afterViewportChange();
     },
     onDeactivate: (e) => {
       if (!handle) return;
+      if (panMode.current === 'drawing') {
+        drawing.panEnd();
+        return;
+      }
       // Price-line drop. The preview always clears here: the line is a controlled
       // prop, so it only really moves once the host restates it — which means a
       // rejected (or ignored) move reverts on its own.
@@ -1139,6 +1202,7 @@ export function VroomChart(props: VroomChartProps) {
         const next = handle.pan(dx, 0);
         applyFrame(next);
         maybeStartAnim();
+        drawing.afterViewportChange();
 
         if (Math.abs(velocity) > MIN_STOP) {
           decayRaf.current = requestAnimationFrame(tick);
@@ -1229,6 +1293,7 @@ export function VroomChart(props: VroomChartProps) {
       const next = handle.zoom(frameX, frameY, focalX, focalY);
       applyFrame(next);
       maybeStartAnim();
+      drawing.afterViewportChange();
     },
   });
 
@@ -1236,7 +1301,7 @@ export function VroomChart(props: VroomChartProps) {
   // activates `pan` (it needs movement first), so the chart won't scroll under
   // the hold. The dot/horizontal line are lifted above the fingertip.
   const longPress = useLongPressGesture({
-    enabled: !showLoadingLine && crosshairMode !== 'none',
+    enabled: !showLoadingLine && crosshairMode !== 'none' && !drawActive,
     runOnJS: true,
     onActivate: (e) => {
       if (!handle) return;
@@ -1283,6 +1348,12 @@ export function VroomChart(props: VroomChartProps) {
         return;
       }
 
+      // A drawing tool owns chart-area taps: each one places a point.
+      if (drawActive) {
+        drawing.tap(e.x, e.y);
+        return;
+      }
+
       // Badges get first refusal: one is a ~9px circle, while a price line's grab
       // band spans the pane and would otherwise swallow any badge it crosses.
       // Touch has no hover, so a tap is what opens a footprint here, and the next
@@ -1320,7 +1391,12 @@ export function VroomChart(props: VroomChartProps) {
         onPriceLineClose?.(pl.line.id);
         return;
       }
-      if (!crosshairActive.current) return;
+      // Without a crosshair to dismiss, a tap selects the drawing under it, or
+      // clears the selection when it misses.
+      if (!crosshairActive.current) {
+        if (hitAxis(e.x, e.y) === 'chart') drawing.tap(e.x, e.y);
+        return;
+      }
       // A tap on an axis strip controls the axis, never dismisses the crosshair.
       const tapRegion = hitAxis(e.x, e.y);
       if (tapRegion !== 'chart' && tapRegion !== 'indicator') return;

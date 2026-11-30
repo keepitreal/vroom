@@ -98,6 +98,19 @@ std::vector<jsi::PropNameID> ChartHostObject::getPropertyNames(
   out.push_back(jsi::PropNameID::forAscii(rt, "hitTestPriceLine"));
   out.push_back(jsi::PropNameID::forAscii(rt, "setPriceLineHover"));
   out.push_back(jsi::PropNameID::forAscii(rt, "setPriceLineDrag"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "setDrawings"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "hitTestDrawing"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "drawingBounds"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "setSelectedDrawing"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "moveDrawingEndpoint"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "moveDrawingVertex"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "translateDrawing"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "setDraft"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "setDraftPath"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "startDraftStroke"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "appendDraftPoint"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "clearDraft"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "project"));
   out.push_back(jsi::PropNameID::forAscii(rt, "setFootprints"));
   out.push_back(jsi::PropNameID::forAscii(rt, "hitTestFootprint"));
   out.push_back(jsi::PropNameID::forAscii(rt, "setFootprintHover"));
@@ -109,6 +122,34 @@ std::vector<jsi::PropNameID> ChartHostObject::getPropertyNames(
   out.push_back(jsi::PropNameID::forAscii(rt, "render"));
   return out;
 }
+
+namespace {
+// Reads a JS `{ timeMs, price }[]` into core draw points. Non-arrays read as
+// empty, so a malformed list renders nothing rather than throwing.
+std::vector<VroomDrawPoint> readDrawPoints(jsi::Runtime& rt,
+                                           const jsi::Value& v) {
+  std::vector<VroomDrawPoint> out;
+  if (!v.isObject()) return out;
+  auto obj = v.asObject(rt);
+  if (!obj.isArray(rt)) return out;
+  auto arr = obj.asArray(rt);
+  const size_t len = arr.size(rt);
+  out.resize(len);
+  for (size_t i = 0; i < len; ++i) {
+    auto p = arr.getValueAtIndex(rt, i).asObject(rt);
+    out[i].time_ms =
+        static_cast<int64_t>(p.getProperty(rt, "timeMs").asNumber());
+    out[i].price = p.getProperty(rt, "price").asNumber();
+  }
+  return out;
+}
+
+double numberProp(jsi::Runtime& rt, const jsi::Object& o, const char* key,
+                  double fallback) {
+  auto v = o.getProperty(rt, key);
+  return v.isNumber() ? v.asNumber() : fallback;
+}
+}  // namespace
 
 namespace {
 jsi::Value crosshairButtonHit(jsi::Runtime& rt,
@@ -1622,6 +1663,277 @@ jsi::Value ChartHostObject::get(jsi::Runtime& rt,
               chart_, static_cast<int32_t>(args[0].asNumber()),
               args[1].asNumber());
           return jsi::Value::undefined();
+        });
+  }
+
+  // ---- Drawings ------------------------------------------------------------
+  // Mirrors the web ChartHandle drawing methods (core-wasm/src/handle.ts), so
+  // both platforms drive the core's drawing layer through one API shape.
+
+  if (name == "setDrawings") {
+    return lockedFunction(
+        rt,
+        jsi::PropNameID::forAscii(rt, "setDrawings"),
+        1,
+        [this](jsi::Runtime& rt2,
+               const jsi::Value& /*thisVal*/,
+               const jsi::Value* args,
+               size_t count) -> jsi::Value {
+          // setDrawings([{ aTime, aPrice, bTime, bPrice, color, width, kind, points?,
+          // fill?, locked? }]) — replaces the committed drawings. No render.
+          if (count < 1 || !args[0].isObject()) return jsi::Value::undefined();
+          auto arr_obj = args[0].asObject(rt2);
+          if (!arr_obj.isArray(rt2)) return jsi::Value::undefined();
+          auto arr = arr_obj.asArray(rt2);
+          const size_t len = arr.size(rt2);
+          std::vector<VroomDrawing> drawings(len);
+          // Point storage, kept alive until set_drawings has copied it.
+          std::vector<std::vector<VroomDrawPoint>> points(len);
+          for (size_t i = 0; i < len; ++i) {
+            auto d = arr.getValueAtIndex(rt2, i).asObject(rt2);
+            VroomDrawing& out = drawings[i];
+            out.a.time_ms = static_cast<int64_t>(numberProp(rt2, d, "aTime", 0));
+            out.a.price = numberProp(rt2, d, "aPrice", 0);
+            out.b.time_ms = static_cast<int64_t>(numberProp(rt2, d, "bTime", 0));
+            out.b.price = numberProp(rt2, d, "bPrice", 0);
+            out.color = static_cast<uint32_t>(numberProp(rt2, d, "color", 0xff2962ff));
+            out.width = static_cast<float>(numberProp(rt2, d, "width", 2));
+            out.kind = static_cast<int32_t>(numberProp(rt2, d, "kind", 0));
+            out.fill = static_cast<uint32_t>(numberProp(rt2, d, "fill", 0));
+            auto locked = d.getProperty(rt2, "locked");
+            out.locked = locked.isBool() && locked.getBool();
+            if (out.kind == 2 || out.kind == 3) {
+              points[i] = readDrawPoints(rt2, d.getProperty(rt2, "points"));
+              out.points = points[i].empty() ? nullptr : points[i].data();
+              out.point_count = static_cast<int32_t>(points[i].size());
+            }
+          }
+          vroom_chart_set_drawings(chart_, drawings.data(), drawings.size());
+          return jsi::Value::undefined();
+        });
+  }
+
+  if (name == "hitTestDrawing") {
+    return lockedFunction(
+        rt,
+        jsi::PropNameID::forAscii(rt, "hitTestDrawing"),
+        2,
+        [this](jsi::Runtime& rt2,
+               const jsi::Value& /*thisVal*/,
+               const jsi::Value* args,
+               size_t count) -> jsi::Value {
+          // hitTestDrawing(x, y) -> { index, part, t } | null. Handle parts only
+          // report for the selected drawing. Cheap enough for gesture rate.
+          if (count < 2) return jsi::Value::null();
+          int32_t index = -1, part = -1;
+          float t = 0;
+          if (!vroom_chart_hit_test_drawing(chart_, static_cast<float>(args[0].asNumber()), static_cast<float>(args[1].asNumber()), &index, &part, &t)) {
+            return jsi::Value::null();
+          }
+          jsi::Object obj(rt2);
+          obj.setProperty(rt2, "index", index);
+          obj.setProperty(rt2, "part", part);
+          obj.setProperty(rt2, "t", t);
+          return obj;
+        });
+  }
+
+  if (name == "drawingBounds") {
+    return lockedFunction(
+        rt,
+        jsi::PropNameID::forAscii(rt, "drawingBounds"),
+        1,
+        [this](jsi::Runtime& rt2,
+               const jsi::Value& /*thisVal*/,
+               const jsi::Value* args,
+               size_t count) -> jsi::Value {
+          // drawingBounds(index) -> { x, y, width, height } | null, from live state.
+          if (count < 1) return jsi::Value::null();
+          VroomRect r{};
+          if (!vroom_chart_drawing_bounds(chart_, static_cast<int32_t>(args[0].asNumber()), &r)) return jsi::Value::null();
+          jsi::Object obj(rt2);
+          obj.setProperty(rt2, "x", r.x);
+          obj.setProperty(rt2, "y", r.y);
+          obj.setProperty(rt2, "width", r.width);
+          obj.setProperty(rt2, "height", r.height);
+          return obj;
+        });
+  }
+
+  if (name == "setSelectedDrawing") {
+    return lockedFunction(
+        rt,
+        jsi::PropNameID::forAscii(rt, "setSelectedDrawing"),
+        2,
+        [this](jsi::Runtime& /*rt2*/,
+               const jsi::Value& /*thisVal*/,
+               const jsi::Value* args,
+               size_t count) -> jsi::Value {
+          // setSelectedDrawing(index, grabbedEndpoint) — -1 clears.
+          if (count < 2) return jsi::Value::undefined();
+          vroom_chart_set_selected_drawing(chart_, static_cast<int32_t>(args[0].asNumber()), static_cast<int32_t>(args[1].asNumber()));
+          return jsi::Value::undefined();
+        });
+  }
+
+  if (name == "moveDrawingEndpoint") {
+    return lockedFunction(
+        rt,
+        jsi::PropNameID::forAscii(rt, "moveDrawingEndpoint"),
+        4,
+        [this](jsi::Runtime& /*rt2*/,
+               const jsi::Value& /*thisVal*/,
+               const jsi::Value* args,
+               size_t count) -> jsi::Value {
+          // moveDrawingEndpoint(index, endpoint, timeMs, price) — live reshape.
+          if (count < 4) return jsi::Value::undefined();
+          vroom_chart_move_drawing_endpoint(chart_, static_cast<int32_t>(args[0].asNumber()), static_cast<int32_t>(args[1].asNumber()), static_cast<int64_t>(args[2].asNumber()), args[3].asNumber());
+          return jsi::Value::undefined();
+        });
+  }
+
+  if (name == "moveDrawingVertex") {
+    return lockedFunction(
+        rt,
+        jsi::PropNameID::forAscii(rt, "moveDrawingVertex"),
+        4,
+        [this](jsi::Runtime& /*rt2*/,
+               const jsi::Value& /*thisVal*/,
+               const jsi::Value* args,
+               size_t count) -> jsi::Value {
+          // moveDrawingVertex(index, vertex, timeMs, price) — live path reshape.
+          if (count < 4) return jsi::Value::undefined();
+          vroom_chart_move_drawing_vertex(chart_, static_cast<int32_t>(args[0].asNumber()), static_cast<int32_t>(args[1].asNumber()), static_cast<int64_t>(args[2].asNumber()), args[3].asNumber());
+          return jsi::Value::undefined();
+        });
+  }
+
+  if (name == "translateDrawing") {
+    return lockedFunction(
+        rt,
+        jsi::PropNameID::forAscii(rt, "translateDrawing"),
+        3,
+        [this](jsi::Runtime& /*rt2*/,
+               const jsi::Value& /*thisVal*/,
+               const jsi::Value* args,
+               size_t count) -> jsi::Value {
+          // translateDrawing(index, dTimeMs, dPrice) — relative live move.
+          if (count < 3) return jsi::Value::undefined();
+          vroom_chart_translate_drawing(chart_, static_cast<int32_t>(args[0].asNumber()), static_cast<int64_t>(args[1].asNumber()), args[2].asNumber());
+          return jsi::Value::undefined();
+        });
+  }
+
+  if (name == "setDraft") {
+    return lockedFunction(
+        rt,
+        jsi::PropNameID::forAscii(rt, "setDraft"),
+        9,
+        [this](jsi::Runtime& /*rt2*/,
+               const jsi::Value& /*thisVal*/,
+               const jsi::Value* args,
+               size_t count) -> jsi::Value {
+          // setDraft(aTime, aPrice, hasB, bTime, bPrice, guide, color, width, kind).
+          if (count < 9) return jsi::Value::undefined();
+          vroom_chart_set_draft(chart_, static_cast<int64_t>(args[0].asNumber()), args[1].asNumber(), args[2].getBool(),
+                                static_cast<int64_t>(args[3].asNumber()), args[4].asNumber(), args[5].getBool(),
+                                static_cast<uint32_t>(args[6].asNumber()), static_cast<float>(args[7].asNumber()), static_cast<int32_t>(args[8].asNumber()));
+          return jsi::Value::undefined();
+        });
+  }
+
+  if (name == "setDraftPath") {
+    return lockedFunction(
+        rt,
+        jsi::PropNameID::forAscii(rt, "setDraftPath"),
+        4,
+        [this](jsi::Runtime& rt2,
+               const jsi::Value& /*thisVal*/,
+               const jsi::Value* args,
+               size_t count) -> jsi::Value {
+          // setDraftPath(points, cursor | null, color, width) — restates a path draft.
+          if (count < 4) return jsi::Value::undefined();
+          auto pts = readDrawPoints(rt2, args[0]);
+          bool has_cursor = args[1].isObject();
+          int64_t ct = 0;
+          double cp = 0;
+          if (has_cursor) {
+            auto c = args[1].asObject(rt2);
+            ct = static_cast<int64_t>(numberProp(rt2, c, "timeMs", 0));
+            cp = numberProp(rt2, c, "price", 0);
+          }
+          vroom_chart_set_draft_path(chart_, pts.empty() ? nullptr : pts.data(),
+                                     static_cast<int32_t>(pts.size()), has_cursor, ct, cp,
+                                     static_cast<uint32_t>(args[2].asNumber()), static_cast<float>(args[3].asNumber()));
+          return jsi::Value::undefined();
+        });
+  }
+
+  if (name == "startDraftStroke") {
+    return lockedFunction(
+        rt,
+        jsi::PropNameID::forAscii(rt, "startDraftStroke"),
+        2,
+        [this](jsi::Runtime& /*rt2*/,
+               const jsi::Value& /*thisVal*/,
+               const jsi::Value* args,
+               size_t count) -> jsi::Value {
+          // startDraftStroke(color, width) — begins a freehand draft.
+          if (count < 2) return jsi::Value::undefined();
+          vroom_chart_start_draft_stroke(chart_, static_cast<uint32_t>(args[0].asNumber()), static_cast<float>(args[1].asNumber()));
+          return jsi::Value::undefined();
+        });
+  }
+
+  if (name == "appendDraftPoint") {
+    return lockedFunction(
+        rt,
+        jsi::PropNameID::forAscii(rt, "appendDraftPoint"),
+        2,
+        [this](jsi::Runtime& /*rt2*/,
+               const jsi::Value& /*thisVal*/,
+               const jsi::Value* args,
+               size_t count) -> jsi::Value {
+          // appendDraftPoint(timeMs, price) — extends the freehand draft.
+          if (count < 2) return jsi::Value::undefined();
+          vroom_chart_append_draft_point(chart_, static_cast<int64_t>(args[0].asNumber()), args[1].asNumber());
+          return jsi::Value::undefined();
+        });
+  }
+
+  if (name == "clearDraft") {
+    return lockedFunction(
+        rt,
+        jsi::PropNameID::forAscii(rt, "clearDraft"),
+        0,
+        [this](jsi::Runtime& /*rt2*/,
+               const jsi::Value& /*thisVal*/,
+               const jsi::Value* /*args*/,
+               size_t /*count*/) -> jsi::Value {
+          vroom_chart_clear_draft(chart_);
+          return jsi::Value::undefined();
+        });
+  }
+
+  if (name == "project") {
+    return lockedFunction(
+        rt,
+        jsi::PropNameID::forAscii(rt, "project"),
+        2,
+        [this](jsi::Runtime& rt2,
+               const jsi::Value& /*thisVal*/,
+               const jsi::Value* args,
+               size_t count) -> jsi::Value {
+          // project(timeMs, price) -> { x, y } | null — inverse of coordAt.
+          if (count < 2) return jsi::Value::null();
+          float x = 0, y = 0;
+          if (!vroom_chart_project(chart_, static_cast<int64_t>(args[0].asNumber()), args[1].asNumber(), &x, &y)) {
+            return jsi::Value::null();
+          }
+          jsi::Object obj(rt2);
+          obj.setProperty(rt2, "x", x);
+          obj.setProperty(rt2, "y", y);
+          return obj;
         });
   }
 

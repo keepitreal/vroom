@@ -506,6 +506,70 @@ export interface ChartHandle {
    */
   setPriceLineDrag(index: number, price: number): void;
   /**
+   * Replaces the committed drawings, in the core's numeric encoding (mirrors
+   * the web handle's DrawingSpec). `kind` is 0 line, 1 box, 2 pencil, 3 path;
+   * `points` is read for pencil and path only. No render.
+   */
+  setDrawings(
+    drawings: {
+      aTime: number;
+      aPrice: number;
+      bTime: number;
+      bPrice: number;
+      /** Packed 0xAARRGGBB. */
+      color: number;
+      width: number;
+      kind: number;
+      points?: { timeMs: number; price: number }[];
+      /** Box interior, packed 0xAARRGGBB; 0 keeps the default tint. */
+      fill?: number;
+      locked?: boolean;
+    }[],
+  ): void;
+  /**
+   * Hit-tests pixel (x, y) against the committed drawings. `part` is per kind
+   * (see VroomDrawing in vroom_chart.h); handle parts only report for the
+   * selected drawing. Cheap to call at gesture rate.
+   */
+  hitTestDrawing(x: number, y: number): { index: number; part: number; t: number } | null;
+  /** Pixel bounds of committed drawing `index`, from live core state. */
+  drawingBounds(index: number): { x: number; y: number; width: number; height: number } | null;
+  /** Selects a drawing (renders its handles); -1 clears. */
+  setSelectedDrawing(index: number, grabbedEndpoint: number): void;
+  /** Moves endpoint 0 (A) or 1 (B) of a committed drawing, for live reshaping. */
+  moveDrawingEndpoint(index: number, endpoint: number, timeMs: number, price: number): void;
+  /** Moves one vertex of a committed path, for live reshaping. */
+  moveDrawingVertex(index: number, vertex: number, timeMs: number, price: number): void;
+  /** Shifts a whole committed drawing by a relative data-space delta. */
+  translateDrawing(index: number, dTimeMs: number, dPrice: number): void;
+  /** Shows the in-progress line/box draft (`kind` 0 line, 1 box). */
+  setDraft(
+    aTime: number,
+    aPrice: number,
+    hasB: boolean,
+    bTime: number,
+    bPrice: number,
+    guide: boolean,
+    color: number,
+    width: number,
+    kind: number,
+  ): void;
+  /** Restates the in-progress path draft, with an optional rubber-band cursor. */
+  setDraftPath(
+    points: { timeMs: number; price: number }[],
+    cursor: { timeMs: number; price: number } | null,
+    color: number,
+    width: number,
+  ): void;
+  /** Begins a freehand draft stroke. */
+  startDraftStroke(color: number, width: number): void;
+  /** Appends a point to the freehand draft. */
+  appendDraftPoint(timeMs: number, price: number): void;
+  /** Hides any draft. */
+  clearDraft(): void;
+  /** Projects a data coordinate to pixels; the inverse of coordAt. */
+  project(timeMs: number, price: number): { x: number; y: number } | null;
+  /**
    * Replaces the full set of footprints (plus their shared style). `side` is
    * 0=buy, 1=sell; `timeMs` is the raw execution time — the core buckets each
    * trade onto whichever candle's window contains it and regroups whenever the

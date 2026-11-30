@@ -24,6 +24,12 @@ import {
   type PriceLine,
   type PriceScaleMode,
   type CrosshairLineStyle,
+  type ChartMode,
+  type DrawTool,
+  type Drawing,
+  type DrawingDraftControls,
+  type DrawingProgress,
+  type DrawingSelection,
 } from 'react-native-vroom-chart';
 
 // The line-style button steps through these, then back to the mode default.
@@ -638,6 +644,38 @@ export default function App() {
   }, [spark]);
   // Undefined = the mode's default style.
   const [crosshairLineStyle, setCrosshairLineStyle] = useState<CrosshairLineStyle | undefined>();
+
+  // Drawings, held here the way a real host would: the chart hands new and
+  // edited shapes back, and nothing sticks until this state says so.
+  const [drawMode, setDrawMode] = useState<ChartMode>('pan');
+  const [drawTool, setDrawTool] = useState<NonNullable<DrawTool>>('line');
+  const [drawings, setDrawings] = useState<Drawing[]>([]);
+  const [drawProgress, setDrawProgress] = useState<DrawingProgress | null>(null);
+  const [drawSelection, setDrawSelection] = useState<DrawingSelection | null>(null);
+  const drawingRef = useRef<DrawingDraftControls | null>(null);
+  const pickDrawTool = useCallback((t: NonNullable<DrawTool>) => {
+    setDrawTool(t);
+    setDrawMode('draw');
+    Haptics.selectionAsync().catch(() => {});
+  }, []);
+  const onDrawingComplete = useCallback((d: Drawing) => setDrawings((prev) => [...prev, d]), []);
+  const onDrawingChange = useCallback(
+    (d: Drawing) => setDrawings((prev) => prev.map((x) => (x.id === d.id ? d : x))),
+    [],
+  );
+  const deleteSelectedDrawing = useCallback(() => {
+    const id = drawSelection?.drawing.id;
+    if (id) setDrawings((prev) => prev.filter((x) => x.id !== id));
+  }, [drawSelection]);
+  const drawHint = !drawProgress
+    ? null
+    : drawProgress.tool === 'pencil'
+      ? 'Drag to draw'
+      : drawProgress.pointsPlaced === 0
+        ? 'Move the cursor to the first point, then tap'
+        : drawProgress.tool === 'path'
+          ? 'Move the cursor to the next point, then tap · Done to finish'
+          : 'Move the cursor to the second point, then tap';
   const cycleCrosshairLineStyle = useCallback(() => {
     setCrosshairLineStyle((s) => CROSSHAIR_LINE_STYLES[(CROSSHAIR_LINE_STYLES.indexOf(s) + 1) % CROSSHAIR_LINE_STYLES.length]);
     Haptics.selectionAsync().catch(() => {});
@@ -1028,12 +1066,60 @@ export default function App() {
             footprints={showFootprints ? footprints : undefined}
             onFootprint={onFootprint}
             onCrosshairButton={onCrosshairButton}
+            mode={drawMode}
+            tool={drawTool}
+            drawings={drawings}
+            onDrawingComplete={onDrawingComplete}
+            onDrawingChange={onDrawingChange}
+            onSelectionChange={setDrawSelection}
+            onModeChange={setDrawMode}
+            onDrawingProgress={setDrawProgress}
+            drawingRef={drawingRef}
           />
+          {drawHint ? (
+            <View pointerEvents="none" style={styles.drawHint}>
+              <Text style={styles.drawHintText}>{drawHint}</Text>
+            </View>
+          ) : null}
           <FootprintTooltip hover={footprintHover} />
           <OrderMenu menu={orderMenu} onPick={onPickOrder} />
           </View>
 
           <View style={styles.footer}>
+            <View style={styles.footerRow}>
+              {(['line', 'box', 'path', 'pencil'] as const).map((t) => (
+                <Pressable
+                  key={t}
+                  style={[styles.fnBtn, drawMode === 'draw' && drawTool === t && styles.fnBtnActive]}
+                  onPress={() => pickDrawTool(t)}
+                  accessibilityLabel={`Draw ${t}`}
+                >
+                  <Text style={styles.fnSymbol}>{t}</Text>
+                </Pressable>
+              ))}
+              {/* Always rendered, so the chart keeps its height as these
+                  switch between placing and editing. */}
+              <Pressable
+                style={styles.fnBtn}
+                accessibilityLabel={drawMode === 'draw' ? 'Undo point' : 'Lock drawing'}
+                onPress={() => {
+                  if (drawMode === 'draw') drawingRef.current?.undoPoint();
+                  else if (drawSelection)
+                    onDrawingChange({ ...drawSelection.drawing, locked: !drawSelection.drawing.locked });
+                }}
+              >
+                <Text style={styles.fnSymbol}>
+                  {drawMode === 'draw' ? '↶' : drawSelection?.drawing.locked ? 'unlock' : 'lock'}
+                </Text>
+              </Pressable>
+              <Pressable
+                style={styles.fnBtn}
+                accessibilityLabel={drawMode === 'draw' ? 'Finish drawing' : 'Delete drawing'}
+                onPress={() => (drawMode === 'draw' ? drawingRef.current?.finish() : deleteSelectedDrawing())}
+              >
+                <Text style={styles.fnSymbol}>{drawMode === 'draw' ? '✓' : '✕'}</Text>
+              </Pressable>
+            </View>
             <View style={styles.footerRow}>
               <Select
                 value={selected}
@@ -1410,6 +1496,16 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  drawHint: {
+    position: 'absolute',
+    top: 8,
+    alignSelf: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+  },
+  drawHintText: { color: '#fff', fontSize: 13 },
   root: { flex: 1, backgroundColor: '#0d1117' },
   container: { flex: 1, backgroundColor: '#0d1117' },
   header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 },
