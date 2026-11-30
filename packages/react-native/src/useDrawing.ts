@@ -29,11 +29,13 @@ import {
   bodyPart,
   DRAW_PART_VERTEX,
   drawingId,
+  drawingsKeyOf,
   drawingToSpec,
   isHandlePart,
   isValidDrawing,
   makeDrawing,
   PATH_MAX_POINTS,
+  selectionChanged,
   styleOf,
 } from './drawings';
 import type { ChartFrame, ChartHandle } from './jsi';
@@ -87,7 +89,8 @@ type Grab = {
   drawing: Drawing;
   /** Endpoint (0/1) for a line or normalized box, vertex index for a path. */
   endpoint: number;
-  /** Where the handle sat when the drag began, in px. */
+  /** Where the handle sat when the drag began, as data and in px. */
+  start: DrawPoint;
   startPx: { x: number; y: number };
   /** For a box: the fixed diagonal corner. */
   fixed?: DrawPoint;
@@ -146,12 +149,13 @@ export function useDrawing(opts: DrawingOptions): DrawingGestures {
   // fires when such a touch lifts, and a drag that moved the cursor must not
   // also place a point there.
   const draggedRef = useRef(false);
-  const lastSelectionKey = useRef<string | null>(null);
+  const lastSelection = useRef<DrawingSelection | null>(null);
   const lastProgressKey = useRef<string | null>(null);
 
   const validDrawings = useMemo(() => (drawings ?? []).filter(isValidDrawing), [drawings]);
   const drawingsRef = useRef(validDrawings);
   drawingsRef.current = validDrawings;
+  const drawingsKey = drawingsKeyOf(drawings);
 
   const paneRect = useCallback(() => {
     const h = optsRef.current.handle;
@@ -245,10 +249,10 @@ export function useDrawing(opts: DrawingOptions): DrawingGestures {
     const idx = selectedIndex();
     const d = idx >= 0 ? drawingsRef.current[idx] : undefined;
     const rect = d && h ? h.drawingBounds(idx) : null;
-    const key = d && rect ? `${d.id}|${rect.x}|${rect.y}|${rect.width}|${rect.height}` : null;
-    if (key === lastSelectionKey.current) return;
-    lastSelectionKey.current = key;
-    optsRef.current.onSelectionChange?.(d && rect ? { drawing: d, rect } : null);
+    const next = d && rect ? { drawing: d, rect } : null;
+    if (!selectionChanged(lastSelection.current, next)) return;
+    lastSelection.current = next;
+    optsRef.current.onSelectionChange?.(next);
   }, [selectedIndex]);
 
   const select = useCallback(
@@ -261,35 +265,81 @@ export function useDrawing(opts: DrawingOptions): DrawingGestures {
     [emitSelection, selectedIndex],
   );
 
-  // Push the controlled drawings, keeping the selection on the same shape (by
-  // id) as the list changes, and selecting a shape this chart just created
-  // once the host hands it back.
+  // A push restores the committed geometry, which would undo an edit still in
+  // progress and leave the next incremental move building on the wrong base.
+  // This restates it on the shape's new index, or drops it if the host removed
+  // the shape. Returns the grabbed handle to keep highlighted, or -1.
+  const resyncEdit = useCallback((h: ChartHandle, list: Drawing[]): number => {
+    const g = grabRef.current;
+    const b = dragRef.current;
+    const edit = g ?? b;
+    if (!edit) return -1;
+    const index = list.findIndex((d) => d.id === edit.drawing.id);
+    if (index < 0) {
+      grabRef.current = null;
+      dragRef.current = null;
+      return -1;
+    }
+    edit.index = index;
+    if (g) {
+      // Restate the grab-start normalization for a box: endpoint 0 is the
+      // grabbed corner, endpoint 1 its fixed diagonal.
+      if (g.fixed) h.moveDrawingEndpoint(index, 1, g.fixed.timeMs, g.fixed.price);
+      const c = g.last ?? g.start;
+      if (g.drawing.type === 'path') h.moveDrawingVertex(index, g.endpoint, c.timeMs, c.price);
+      else h.moveDrawingEndpoint(index, g.endpoint, c.timeMs, c.price);
+      return g.endpoint;
+    }
+    if (b) {
+      if (b.drawing.type === 'pencil' || b.drawing.type === 'path') {
+        // The core is back at the original points: apply the whole delta so it
+        // agrees with the counters the next incremental move builds on.
+        if (b.applied.time !== 0 || b.applied.price !== 0) {
+          h.translateDrawing(index, b.applied.time, b.applied.price);
+        }
+      } else {
+        const [a0, b0] = b.drawing.points;
+        h.moveDrawingEndpoint(index, 0, a0.timeMs + b.delta.time, a0.price + b.delta.price);
+        h.moveDrawingEndpoint(index, 1, b0.timeMs + b.delta.time, b0.price + b.delta.price);
+      }
+    }
+    return -1;
+  }, []);
+
+  // Push the controlled drawings when their content changes (not on every new
+  // array), keeping the selection on the same shape (by id) and any edit in
+  // progress, and selecting a shape this chart just created once the host
+  // hands it back.
   useEffect(() => {
     if (!handle) return;
-    handle.setDrawings(validDrawings.map(drawingToSpec));
+    const list = drawingsRef.current;
+    handle.setDrawings(list.map(drawingToSpec));
+    const endpoint = resyncEdit(handle, list);
     const pending = pendingSelectIdRef.current;
-    if (pending && validDrawings.some((d) => d.id === pending)) {
+    if (pending && list.some((d) => d.id === pending)) {
       pendingSelectIdRef.current = null;
       selectedIdRef.current = pending;
     }
     const idx = selectedIndex();
     if (idx < 0) selectedIdRef.current = null;
-    handle.setSelectedDrawing(idx, -1);
+    handle.setSelectedDrawing(idx, idx >= 0 ? endpoint : -1);
     emitSelection();
     optsRef.current.applyFrame(handle.render());
-  }, [handle, validDrawings, selectedIndex, emitSelection]);
+  }, [handle, drawingsKey, resyncEdit, selectedIndex, emitSelection]);
 
-  // Entering draw mode drops the selection; leaving it (or switching tools)
-  // drops any draft and the cursor.
+
+  // Entering draw mode drops the selection; leaving it or switching tools drops
+  // any draft and the cursor.
   useEffect(() => {
     if (!handle) return;
     resetDraft();
     grabRef.current = null;
     dragRef.current = null;
-    if (drawActive) {
-      if (selectedIdRef.current) select(null);
-      cursorRef.current = null;
-    } else if (cursorRef.current) {
+    if (drawActive && selectedIdRef.current) select(null);
+    // Leaving draw mode or switching tools both drop the cursor and the draft,
+    // so the frame is repainted without them. A tool that uses a cursor puts a
+    // fresh one up in the effect below.
+    if (drawActive || cursorRef.current) {
       cursorRef.current = null;
       if (optsRef.current.showCursorCrosshair) optsRef.current.applyFrame(handle.clearCrosshair());
       else paint();
@@ -445,7 +495,7 @@ export function useDrawing(opts: DrawingOptions): DrawingGestures {
         }
         const startPx = h.project(handlePt.timeMs, handlePt.price);
         if (!startPx) return false;
-        grabRef.current = { index: idx, drawing: d, endpoint, startPx, fixed, last: null };
+        grabRef.current = { index: idx, drawing: d, endpoint, start: handlePt, startPx, fixed, last: null };
         h.setSelectedDrawing(idx, endpoint);
         paint();
         return true;

@@ -3,7 +3,7 @@
 // gesture edits its geometry. They mirror the web package's equivalents
 // (react/src/useChartCore.ts, useGestures.ts, drawingStorage.ts).
 
-import type { BoxDrawing, Drawing, DrawPoint } from '@vroomchart/types';
+import type { BoxDrawing, Drawing, DrawingSelection, DrawPoint } from '@vroomchart/types';
 
 import type { ChartHandle } from './jsi';
 import { parseColor } from './theme';
@@ -139,4 +139,38 @@ export function makeDrawing(
     return { id: base.id, type, points: ends, ...style, ...(base.fill != null ? { fill: base.fill } : {}) };
   }
   return { id: base.id, type, points: ends, ...style };
+}
+
+// The push key for the controlled `drawings`, stringified once per array: a
+// host that hands over a fresh array with the same content (every render, or
+// on each quote) must not re-push mid-drag. Mirrors web's drawingsKeyOf.
+const drawingsKeys = new WeakMap<readonly Drawing[], string>();
+export function drawingsKeyOf(drawings: readonly Drawing[] | undefined): string {
+  if (!drawings) return '';
+  let key = drawingsKeys.get(drawings);
+  if (key === undefined) {
+    key = JSON.stringify(drawings);
+    drawingsKeys.set(drawings, key);
+  }
+  return key;
+}
+
+/**
+ * Whether a selection differs from the one last reported. The drawing is
+ * compared by reference as well as the rect, so an edit that leaves the bounds
+ * alone (a lock toggle, the host applying a reshape whose live rect already
+ * went out) still reaches the host. Mirrors web's reportSelection.
+ */
+export function selectionChanged(
+  prev: DrawingSelection | null,
+  next: DrawingSelection | null,
+): boolean {
+  if (!prev || !next) return prev !== next;
+  return (
+    prev.drawing !== next.drawing ||
+    prev.rect.x !== next.rect.x ||
+    prev.rect.y !== next.rect.y ||
+    prev.rect.width !== next.rect.width ||
+    prev.rect.height !== next.rect.height
+  );
 }

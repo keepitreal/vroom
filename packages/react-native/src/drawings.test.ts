@@ -5,10 +5,12 @@ import {
   bodyPart,
   boxCorners,
   DRAW_PART_VERTEX,
+  drawingsKeyOf,
   drawingToSpec,
   isHandlePart,
   isValidDrawing,
   makeDrawing,
+  selectionChanged,
   styleOf,
 } from './drawings';
 
@@ -105,5 +107,50 @@ describe('makeDrawing', () => {
 
   it('keeps only the ends for a line', () => {
     expect(makeDrawing({ id: 'a' }, 'line', [p(1, 2), p(3, 4), p(5, 6)])?.points).toEqual([p(1, 2), p(5, 6)]);
+  });
+});
+
+describe('selectionChanged', () => {
+  const line: Drawing = { id: 'a', type: 'line', points: [p(1, 2), p(3, 4)] };
+  const rect = { x: 1, y: 2, width: 3, height: 4 };
+
+  it('reports a selection appearing or clearing', () => {
+    expect(selectionChanged(null, null)).toBe(false);
+    expect(selectionChanged(null, { drawing: line, rect })).toBe(true);
+    expect(selectionChanged({ drawing: line, rect }, null)).toBe(true);
+  });
+
+  it('stays silent for the same drawing and rect', () => {
+    expect(selectionChanged({ drawing: line, rect }, { drawing: line, rect: { ...rect } })).toBe(false);
+  });
+
+  it('reports a moved rect', () => {
+    expect(selectionChanged({ drawing: line, rect }, { drawing: line, rect: { ...rect, x: 9 } })).toBe(true);
+  });
+
+  it('reports a lock toggle that leaves the rect alone', () => {
+    const locked = { ...line, locked: true };
+    expect(selectionChanged({ drawing: line, rect }, { drawing: locked, rect })).toBe(true);
+  });
+
+  it('reports the host applying a reshape whose live rect already went out', () => {
+    // The last drag frame reported the live rect with the pre-drag drawing;
+    // the host's edited drawing lands with the same bounds.
+    const edited: Drawing = { ...line, points: [p(1, 2), p(5, 6)] };
+    expect(selectionChanged({ drawing: line, rect }, { drawing: edited, rect })).toBe(true);
+  });
+});
+
+describe('drawingsKeyOf', () => {
+  it('matches for fresh arrays with the same content', () => {
+    const make = (): Drawing[] => [{ id: 'a', type: 'line', points: [p(1, 2), p(3, 4)] }];
+    expect(drawingsKeyOf(make())).toBe(drawingsKeyOf(make()));
+  });
+
+  it('differs when the content changes', () => {
+    const a: Drawing[] = [{ id: 'a', type: 'line', points: [p(1, 2), p(3, 4)] }];
+    const b: Drawing[] = [{ id: 'a', type: 'line', points: [p(1, 2), p(3, 5)] }];
+    expect(drawingsKeyOf(a)).not.toBe(drawingsKeyOf(b));
+    expect(drawingsKeyOf(undefined)).toBe('');
   });
 });
