@@ -84,14 +84,14 @@ export function VroomChart(props: VroomChartProps) {
     };
   }, [historyRef, stored, undo, redo, clearHistory, restyle, add, update, remove, list]);
 
-  const { containerRef, canvasRef, handleRef, scheduleRender, afterPresentRef, resyncEditRef } =
+  const { containerRef, canvasRef, handleRef, scheduleRender, afterPresentRef, resyncEditRef, dismissFootprintRef } =
     useChartCore(
       stored ? { ...props, drawings: effectiveDrawings } : props,
       wasm ? { wasm } : undefined,
     );
 
   const crosshair = resolveCrosshair(props.crosshair, crosshairOffset, props.crosshairButton);
-  useGestures(containerRef, handleRef, scheduleRender, afterPresentRef, resyncEditRef, {
+  useGestures(containerRef, handleRef, scheduleRender, afterPresentRef, resyncEditRef, dismissFootprintRef, {
     crosshairOffset: crosshair.offset,
     crosshairMode: crosshair.mode,
     // Same condition useChartCore draws the line on: a refresh that still

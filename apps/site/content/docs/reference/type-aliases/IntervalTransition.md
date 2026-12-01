@@ -7,7 +7,7 @@ description: "How a same-asset interval switch animates."
 type IntervalTransition = "transform" | "fade";
 ```
 
-Source: [types/src/index.ts:359](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L359)
+Source: [types/src/index.ts:369](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L369)
 
 How a same-asset interval switch animates. `'transform'` (default) lerps
 each visible column into its counterpart. `'fade'` fades the old scene out

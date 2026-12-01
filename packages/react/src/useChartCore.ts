@@ -528,6 +528,11 @@ export type UseChartCore = {
    * progress, which that push would otherwise wipe.
    */
   resyncEditRef: React.RefObject<((list: Drawing[]) => void) | null>;
+  /**
+   * Backs `chartRef`'s `dismissFootprint`. Assigned by the gesture layer, which
+   * owns the hovered badge.
+   */
+  dismissFootprintRef: React.RefObject<(() => void) | null>;
   /** Measured CSS size of the container (0 until first layout). */
   size: { width: number; height: number };
 };
@@ -658,6 +663,7 @@ export function useChartCore(
   // meaningful once the frame it belongs to has been laid out).
   const afterPresentRef = useRef<(() => void) | null>(null);
   const resyncEditRef = useRef<((list: Drawing[]) => void) | null>(null);
+  const dismissFootprintRef = useRef<(() => void) | null>(null);
 
   // What scrollToLatest and the away check measure against, read at frame time.
   const latestRef = useRef({ candles, ichimoku, awayBars: props.awayFromLatestBars });
@@ -882,14 +888,16 @@ export function useChartCore(
     [latestTarget, cancelScroll, settleStream, reducedMotion, scheduleRender, checkAway],
   );
 
+  const dismissFootprint = useCallback(() => dismissFootprintRef.current?.(), []);
+
   const chartRef = props.chartRef;
   useEffect(() => {
     if (!chartRef || !ready) return;
-    chartRef.current = { scrollToLatest };
+    chartRef.current = { scrollToLatest, dismissFootprint };
     return () => {
       chartRef.current = null;
     };
-  }, [chartRef, ready, scrollToLatest]);
+  }, [chartRef, ready, scrollToLatest, dismissFootprint]);
 
   // Create the handle once the canvas exists; destroy on unmount.
   useEffect(() => {
@@ -1538,6 +1546,7 @@ export function useChartCore(
     scheduleRender,
     afterPresentRef,
     resyncEditRef,
+    dismissFootprintRef,
     size: { width, height },
   };
 }

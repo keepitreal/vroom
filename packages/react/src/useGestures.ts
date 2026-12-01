@@ -231,6 +231,7 @@ export function useGestures(
   scheduleRender: () => void,
   afterPresentRef: React.RefObject<(() => void) | null>,
   resyncEditRef: React.RefObject<((list: Drawing[]) => void) | null>,
+  dismissFootprintRef: React.RefObject<(() => void) | null>,
   opts: GestureOptions,
 ): void {
   // Keep latest opts in a ref so the effect's listeners stay stable.
@@ -1170,6 +1171,7 @@ export function useGestures(
     };
     plusCloseImplRef.current = closePlusNow;
     hideCrosshairImplRef.current = hideCrosshair;
+    dismissFootprintRef.current = () => setFootprintHover(null);
 
     // True while a drawing tool should own input (suppress pan/zoom/crosshair).
     const drawActive = () =>
@@ -2029,6 +2031,7 @@ export function useGestures(
       closePlusNow();
       plusCloseImplRef.current = null;
       hideCrosshairImplRef.current = null;
+      dismissFootprintRef.current = null;
       clearLongPress();
       if (wheelSettleTimer != null) clearTimeout(wheelSettleTimer);
       el.removeEventListener('pointerdown', onPointerDown);
@@ -2043,5 +2046,5 @@ export function useGestures(
       window.removeEventListener('keyup', onShiftKey);
       window.removeEventListener('keydown', onEscape);
     };
-  }, [containerRef, handleRef, scheduleRender, gesturesOff, commitPath, syncPathDraft, roundPoints, liveDrawStyle, liveDrawAttrs, plusEvent]);
+  }, [containerRef, handleRef, scheduleRender, dismissFootprintRef, gesturesOff, commitPath, syncPathDraft, roundPoints, liveDrawStyle, liveDrawAttrs, plusEvent]);
 }

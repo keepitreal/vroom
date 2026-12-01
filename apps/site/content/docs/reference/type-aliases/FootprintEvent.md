@@ -20,7 +20,7 @@ type FootprintEvent = {
 };
 ```
 
-Source: [types/src/index.ts:1218](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1218)
+Source: [types/src/index.ts:1228](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1228)
 
 Fired when the pointer enters, moves between, or leaves footprint badges (on
 touch platforms, when one is tapped or dismissed).
@@ -40,7 +40,7 @@ moved: you don't need your own gesture listener to take the tooltip down.
 active: boolean;
 ```
 
-Source: [types/src/index.ts:1220](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1220)
+Source: [types/src/index.ts:1230](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1230)
 
 True while a badge is hovered/tapped; false when it's dismissed.
 
@@ -58,7 +58,7 @@ badge:
   | null;
 ```
 
-Source: [types/src/index.ts:1247](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1247)
+Source: [types/src/index.ts:1257](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1257)
 
 The badge's center and radius in logical px relative to the chart element's
 top-left — anchor your tooltip to it. Null when inactive.
@@ -71,7 +71,7 @@ top-left — anchor your tooltip to it. Null when inactive.
 footprints: Footprint[];
 ```
 
-Source: [types/src/index.ts:1242](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1242)
+Source: [types/src/index.ts:1252](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1252)
 
 Every footprint bucketed into that candle, *both* sides, ascending by
 `timeMs`. Empty when inactive. Filter on `side` to show only the hovered
@@ -85,7 +85,7 @@ badge's trades, or render the whole bar's activity at once.
 pane: PlotRect | null;
 ```
 
-Source: [types/src/index.ts:1259](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1259)
+Source: [types/src/index.ts:1269](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1269)
 
 The plot area the badge sits in, for choosing which side of it your tooltip
 fits on. Null when inactive (there is nothing to place).
@@ -105,7 +105,7 @@ const fitsRight = badge.x + badge.radius + 8 + width <= pane.right;
 reason: "show" | "move" | "hide";
 ```
 
-Source: [types/src/index.ts:1229](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1229)
+Source: [types/src/index.ts:1239](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1239)
 
 Why this event fired:
   'show' — a badge became hovered/tapped from nothing
@@ -122,7 +122,7 @@ Why this event fired:
 side: FootprintSide | "both" | null;
 ```
 
-Source: [types/src/index.ts:1234](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1234)
+Source: [types/src/index.ts:1244](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1244)
 
 Which badge: `'buy'` or `'sell'` for a candle holding one side, `'both'` for
 the combined badge on a candle holding buys and sells. Null when inactive.
@@ -135,6 +135,6 @@ the combined badge on a candle holding buys and sells. Null when inactive.
 timeMs: number | null;
 ```
 
-Source: [types/src/index.ts:1236](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1236)
+Source: [types/src/index.ts:1246](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1246)
 
 Bar-open time (epoch ms) of the candle the badge sits on. Null when inactive.

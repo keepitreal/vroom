@@ -5,6 +5,7 @@ description: "Programmatic controls for a mounted chart, received through the ch
 
 ```ts
 type ChartControls = {
+  dismissFootprint(): void;
   scrollToLatest(options?): void;
 };
 ```
@@ -15,6 +16,28 @@ Programmatic controls for a mounted chart, received through the `chartRef`
 prop.
 
 ## Methods
+
+### dismissFootprint()
+
+```ts
+dismissFootprint(): void;
+```
+
+Source: [types/src/index.ts:360](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L360)
+
+Dismiss the open footprint badge, as a tap that misses every badge does:
+the highlight comes off and `onFootprint` fires once with
+`{ active: false, reason: 'hide' }`. A no-op, with no event, when no badge
+is open.
+
+For a host whose badge drives UI outside the chart, such as a list filtered
+to the tapped candle's trades, so clearing that UI can clear the badge too.
+
+#### Returns
+
+`void`
+
+***
 
 ### scrollToLatest()
 
