@@ -1,5 +1,13 @@
 # @vroomchart/react
 
+## 0.28.1
+
+### Patch Changes
+
+- c9b0bdc: The crosshair's time badges (simple and advanced) stop at the plot's right edge instead of the candle area's, so with the y-axis hidden they sit flush with the chart's edge like they do on the left. With the axis showing they still stop before the price labels.
+- Updated dependencies [c9b0bdc]
+  - @vroomchart/core-wasm@0.27.1
+
 ## 0.28.0
 
 ### Minor Changes
