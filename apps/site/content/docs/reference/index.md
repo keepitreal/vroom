@@ -10,8 +10,10 @@ description: "Every type and function exported by react-native-vroom-chart and @
 | [ATRConfig](type-aliases/ATRConfig.md) | ATR (Average True Range) indicator config. Rendered in its own pane below the candles: a single line measuring volatility in price units. |
 | [ATRSmoothing](type-aliases/ATRSmoothing.md) | How the true-range series is smoothed into ATR. `'rma'` is Wilder's original (alpha = 1/period) and the conventional default; the other two are the ordinary moving averages applied to the same series. |
 | [BollingerBandsConfig](type-aliases/BollingerBandsConfig.md) | Bollinger Bands overlay config. A basis moving average of `source` over `period`, banded at ± `stdDev` × population standard deviation of the same window, drawn as three lines on the price pane with an optional translucent fill between the bands. No pane is reserved. |
+| [BoxDrawing](type-aliases/BoxDrawing.md) | An axis-aligned rectangle whose two opposite corners are `points[0]` and `points[1]` (the other two corners are derived). |
 | [Candle](type-aliases/Candle.md) | A single OHLCV bar. `candles` is an array of these. |
 | [ChartControls](type-aliases/ChartControls.md) | Programmatic controls for a mounted chart, received through the `chartRef` prop. |
+| [ChartMode](type-aliases/ChartMode.md) | Chart interaction mode. 'pan' — default: drag to pan, pinch/wheel to zoom, hover/long-press crosshair. 'draw' — left-clicks place drawing points; panning/zooming are suppressed. |
 | [ChartType](type-aliases/ChartType.md) | How the price series is drawn. 'candles' — default: candlestick bodies + wicks. 'line' — a single polyline through each candle's close. Volume, indicators, overlays, crosshair, and drawings still render. |
 | [CrosshairButtonConfig](type-aliases/CrosshairButtonConfig.md) | The crosshair plus button: a "+" drawn inside the crosshair's price badge, turning the whole badge into a button — the order-entry affordance. |
 | [CrosshairButtonEvent](type-aliases/CrosshairButtonEvent.md) | Fired when the crosshair plus button is activated and the crosshair locks (`'open'`), when the locked button moves on screen (`'move'`), and when it unlocks (`'close'`). |
@@ -23,6 +25,13 @@ description: "Every type and function exported by react-native-vroom-chart and @
 | [CrosshairTimeFormat](type-aliases/CrosshairTimeFormat.md) | The crosshair time badge's text, in local time. 'datetime' — `10/14 11:30` 'time' — `11:30` 'date' — `Oct 14` |
 | [DataTransition](type-aliases/DataTransition.md) | How a new `candles` array relates to the one the chart already holds: `'initial'` is the first data, `'stream'` a live update to the same series, `'timeframe'` the same asset re-bucketed into a different interval, and `'reset'` a different series entirely. |
 | [DefaultDrawingStyle](type-aliases/DefaultDrawingStyle.md) | Default appearance for drawings the user creates — the live draft and the object handed to `onDrawingComplete`. Paste copies the source drawing's style instead of this default. |
+| [Drawing](type-aliases/Drawing.md) | A committed drawing. Pass an array of these via the `drawings` prop to render persisted annotations; the chart appends a new one (via `onDrawingComplete`) each time the user finishes drawing. |
+| [DrawingDraftControls](type-aliases/DrawingDraftControls.md) | Controls for the drawing being placed, received through `drawingRef`. |
+| [DrawingProgress](type-aliases/DrawingProgress.md) | Where the user is in placing a drawing on touch. Line, box and path place points one tap at a time at a cursor the user drags into position; a pencil stroke follows the finger and reports 0 until it is committed. |
+| [DrawingRect](type-aliases/DrawingRect.md) | An axis-aligned rectangle in CSS px, relative to the chart container. |
+| [DrawingSelection](type-aliases/DrawingSelection.md) | The currently selected drawing and where it sits on screen. |
+| [DrawPoint](type-aliases/DrawPoint.md) | A drawing anchor in data space, so it stays glued to the candles on pan/zoom. |
+| [DrawTool](type-aliases/DrawTool.md) | Active drawing tool while in `draw` mode. `null` draws nothing. |
 | [FairValueGapsConfig](type-aliases/FairValueGapsConfig.md) | Fair Value Gap overlay config. Shaded boxes on the price pane marking three-candle imbalances — a run so fast the first and third candles' wicks never overlap, leaving a band of price that was skipped. |
 | [Footprint](type-aliases/Footprint.md) | A single filled trade, drawn as a circular badge above the candle it fell in — the "footprint" a trader leaves on the chart: `buy` marks an entry (a `+` badge in the bull color), `sell` marks an exit (a `−` badge in the bear color). In line mode the badge sits centered on the line at that candle's close, and it glides between the two positions as the chart type animates. |
 | [FootprintEvent](type-aliases/FootprintEvent.md) | Fired when the pointer enters, moves between, or leaves footprint badges (on touch platforms, when one is tapped or dismissed). |
@@ -30,10 +39,13 @@ description: "Every type and function exported by react-native-vroom-chart and @
 | [FootprintsStyle](type-aliases/FootprintsStyle.md) | Shared layout/style for every footprint badge, passed via `footprintsStyle`. |
 | [IchimokuConfig](type-aliases/IchimokuConfig.md) | Ichimoku Kinko Hyo overlay config. Five lines on the price pane plus the cloud (kumo) shaded between the two leading spans. No pane is reserved. |
 | [IntervalTransition](type-aliases/IntervalTransition.md) | How a same-asset interval switch animates. `'transform'` (default) lerps each visible column into its counterpart. `'fade'` fades the old scene out then the new one in — use when the two windows don’t share a 1:1 pairing (e.g. a fixed lookback). |
+| [LineDrawing](type-aliases/LineDrawing.md) | A two-point trendline from `points[0]` to `points[1]`. |
 | [MACDConfig](type-aliases/MACDConfig.md) | MACD indicator config. Rendered in its own pane below the candles: the gap between a fast and a slow moving average, a signal line smoothing that gap, and a histogram of the distance between the two. |
 | [MAKind](type-aliases/MAKind.md) | Averaging used by a moving average: simple or exponential. |
 | [MASource](type-aliases/MASource.md) | Price source for a moving average. |
 | [MovingAverageOverlay](type-aliases/MovingAverageOverlay.md) | A moving-average overlay line drawn on the price pane. Provide an array of these via `movingAverages` to render a ribbon of SMA/EMA lines. |
+| [PathDrawing](type-aliases/PathDrawing.md) | A multi-segment path: straight segments through `points`, in order, ending in an arrowhead on the last vertex. Like a pencil stroke it holds a variable number of points, but every one was placed deliberately (one click each), so each is an individually draggable handle once the path is committed. |
+| [PencilDrawing](type-aliases/PencilDrawing.md) | A freehand pencil stroke: an open path through `points`, in order. Unlike the other tools a stroke has a variable number of points, and once committed it can only be translated — never reshaped. |
 | [PlotRect](type-aliases/PlotRect.md) | The chart's plot area in logical px relative to the chart element's top-left: the candles and everything drawn over them, with the price and time axis strips excluded. |
 | [PriceLine](type-aliases/PriceLine.md) | A consumer-supplied horizontal status line at a fixed price — the primitive behind resting limit orders, take-profits, stop-losses and liquidation levels. |
 | [PriceLinesStyle](type-aliases/PriceLinesStyle.md) | Shared layout/style for every price line, passed via `priceLinesStyle`. |

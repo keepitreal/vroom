@@ -1765,6 +1765,8 @@ export type VroomChartCoreProps = {
   /**
    * Interaction mode. Default `'pan'`. Set to `'draw'` (with a `tool`) to let
    * the user place drawing points; panning/zooming are suppressed while drawing.
+   * On React Native a one-finger drag moves a placement cursor instead (a pinch
+   * still zooms), and each tap places a point at the cursor.
    */
   mode?: ChartMode;
   /** Active drawing tool while in `draw` mode. Default `null` (draws nothing). */
@@ -1793,9 +1795,9 @@ export type VroomChartCoreProps = {
   /** Fired with the finished drawing when the user completes one. */
   onDrawingComplete?: (drawing: Drawing) => void;
   /**
-   * Fired after the user drags a selected line's endpoint handle. The payload is
-   * the same drawing (same `id`) with updated `points`; apply it to your
-   * controlled `drawings` state (replace by id). Web only.
+   * Fired after the user reshapes a selected drawing by a handle or moves it by
+   * its body. The payload is the same drawing (same `id`) with updated
+   * `points`; apply it to your controlled `drawings` state (replace by id).
    */
   onDrawingChange?: (drawing: Drawing) => void;
   /**
@@ -1811,7 +1813,8 @@ export type VroomChartCoreProps = {
    * Anchor a floating toolbar to `selection.rect` and it will stay attached to
    * the drawing: the rect is recomputed from live chart state once per painted
    * frame, so it tracks 1:1 rather than settling after the gesture. Works in
-   * both controlled and managed mode. Web only.
+   * both controlled and managed mode. On React Native the rect updates as
+   * gestures move the drawing or the viewport, rather than every painted frame.
    */
   onSelectionChange?: (selection: DrawingSelection | null) => void;
   /**
