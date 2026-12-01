@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "loading_wave.h"
+
 namespace vroom::footprints {
 
 int32_t bucket_index(const ::VroomCandle* candles, size_t count,
@@ -114,6 +116,17 @@ BadgeLayout layout_badge(const Bucket& bucket, float high_y, float close_y,
     out.y = above_high + (close_y - above_high) * t;
 
     if (out.y - radius < pane_top) out.y = pane_top + radius;
+    return out;
+}
+
+RevealAnchors reveal_anchors(float source_y, float open_y, float high_y,
+                             float close_y, float p) {
+    const float t = std::clamp(p, 0.f, 1.f);
+    const float origin = loading_wave::reveal_bar_origin(
+        source_y, close_y, 0.5f * (open_y + close_y), t);
+    RevealAnchors out;
+    out.high_y = origin + (high_y - origin) * t;
+    out.close_y = source_y + (close_y - source_y) * t;
     return out;
 }
 

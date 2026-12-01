@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "footprints_layout.h"
+#include "loading_wave.h"
 
 using vroom::footprints::BadgeLayout;
 using vroom::footprints::Bucket;
@@ -11,6 +12,8 @@ using vroom::footprints::build_buckets;
 using vroom::footprints::hits_badge;
 using vroom::footprints::layout_badge;
 using vroom::footprints::metrics_from;
+using vroom::footprints::reveal_anchors;
+using vroom::footprints::RevealAnchors;
 
 namespace {
 
@@ -295,6 +298,45 @@ TEST_CASE("layout_badge") {
             layout_badge(buy_only, kHighY, kCloseY, 0.f, kPaneTop, 0.f, -1.f);
         CHECK(b.y == doctest::Approx(kHighY - vroom::footprints::kMargin -
                                      vroom::footprints::kRadius));
+    }
+}
+
+TEST_CASE("reveal_anchors") {
+    // A bar opening at y=280 and closing at y=260 with its high at y=200, whose
+    // loading line comes from y=150.
+    constexpr float kSourceY = 150.f;
+    constexpr float kOpenY = 280.f;
+    constexpr float kHighY = 200.f;
+    constexpr float kCloseY = 260.f;
+
+    SUBCASE("before the line resolves both anchors sit on it") {
+        const RevealAnchors a = reveal_anchors(kSourceY, kOpenY, kHighY, kCloseY, 0.f);
+        CHECK(a.close_y == doctest::Approx(kSourceY));
+        CHECK(a.high_y == doctest::Approx(kSourceY));
+    }
+
+    SUBCASE("once resolved they are the bar's own") {
+        const RevealAnchors a = reveal_anchors(kSourceY, kOpenY, kHighY, kCloseY, 1.f);
+        CHECK(a.close_y == doctest::Approx(kCloseY));
+        CHECK(a.high_y == doctest::Approx(kHighY));
+    }
+
+    SUBCASE("midway the close rides the line and the high the growing bar") {
+        constexpr float p = 0.4f;
+        const RevealAnchors a = reveal_anchors(kSourceY, kOpenY, kHighY, kCloseY, p);
+        // loading_line's vertex at the bar.
+        CHECK(a.close_y == doctest::Approx(kSourceY + (kCloseY - kSourceY) * p));
+        // candles::draw's high, lerped out of the collapsed bar.
+        const float origin = vroom::loading_wave::reveal_bar_origin(
+            kSourceY, kCloseY, 0.5f * (kOpenY + kCloseY), p);
+        CHECK(a.high_y == doctest::Approx(origin + (kHighY - origin) * p));
+    }
+
+    SUBCASE("progress outside 0..1 clamps") {
+        CHECK(reveal_anchors(kSourceY, kOpenY, kHighY, kCloseY, -1.f).close_y ==
+              doctest::Approx(kSourceY));
+        CHECK(reveal_anchors(kSourceY, kOpenY, kHighY, kCloseY, 2.f).high_y ==
+              doctest::Approx(kHighY));
     }
 }
 

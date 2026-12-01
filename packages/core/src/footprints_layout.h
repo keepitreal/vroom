@@ -77,6 +77,20 @@ struct BadgeLayout {
 BadgeLayout layout_badge(const Bucket& bucket, float high_y, float close_y,
                          float line_t, float pane_top, float radius, float margin);
 
+// The `high_y` / `close_y` to lay a badge out against while its bar is still
+// growing out of the loading line (see loading_line.h, stage 3). `source_y` is
+// where the line comes from at the bar (loading_wave::reveal_source_y_frac, in
+// pixels) and `p` how far it has resolved there (loading_wave::resolve). The
+// close rides the line itself; the high rides the growing bar's, which
+// candles::draw lerps out of loading_wave::reveal_bar_origin on the same `p`.
+// Both land on the bar's real `high_y` / `close_y` at p = 1.
+struct RevealAnchors {
+    float high_y = 0.f;
+    float close_y = 0.f;
+};
+RevealAnchors reveal_anchors(float source_y, float open_y, float high_y,
+                             float close_y, float p);
+
 // True when (x, y) is within a badge of `radius` centered at (cx, cy), plus
 // kHitTolerance.
 bool hits_badge(float cx, float cy, float radius, float x, float y);

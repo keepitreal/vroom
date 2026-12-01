@@ -7,6 +7,9 @@
 // renders however many fills went into it; the host learns the full set through
 // vroom_chart_footprints_at and draws its own tooltip.
 //
+// Through the loading reveal each badge rides its bar out of the loading line and
+// fades in as the line resolves there, rather than waiting at its final spot.
+//
 // Bucketing and badge geometry live in footprints_layout.h so the draw and
 // hit-test passes agree by construction.
 
