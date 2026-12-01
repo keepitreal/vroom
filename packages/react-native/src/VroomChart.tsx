@@ -1140,9 +1140,9 @@ export function VroomChart(props: VroomChartProps) {
         // The line follows the finger every frame (above), but only notify the
         // host when what it reports changes: the slot (which has a timeMs even
         // in the empty space ahead of the last candle), the price, or the
-        // indicator value.
+        // pane and its value.
         const ev = crosshairEvent(handle.getCrosshairInfo(), 'move', indicatorHost);
-        const key = `${ev.timeMs}|${ev.price}|${ev.indicator?.value ?? ''}`;
+        const key = `${ev.timeMs}|${ev.price}|${ev.indicator?.value ?? ''}|${ev.indicator?.indicatorId ?? ''}:${ev.indicator?.paneId ?? ''}`;
         if (key !== lastCrosshairKey.current) {
           lastCrosshairKey.current = key;
           onCrosshair?.(ev);

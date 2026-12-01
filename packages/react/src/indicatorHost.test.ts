@@ -111,6 +111,35 @@ describe('IndicatorHost', () => {
     expect(update).toHaveBeenCalledTimes(1);
   });
 
+  it('recomputes a different series over the same window', () => {
+    const { t } = target();
+    const host = new IndicatorHost();
+    const compute = vi.fn(closes.compute);
+    const update = vi.fn(closes.compute);
+    const ind = { ...closes, key: 'k', compute, update: (_: number[], ctx: Parameters<typeof compute>[0]) => update(ctx) };
+    const theme = indicatorTheme(undefined);
+    host.sync(t, [ind], candles(4), theme);
+    const other = candles(4).map((c) => ({ ...c, close: c.close * 50 }));
+    host.sync(t, [ind], other, theme);
+    expect(update).not.toHaveBeenCalled();
+    expect(compute).toHaveBeenCalledTimes(2);
+  });
+
+  it('redraws a theme change without recomputing', () => {
+    const { t } = target();
+    const host = new IndicatorHost();
+    const compute = vi.fn(closes.compute);
+    const update = vi.fn((prev: number[]) => prev);
+    const draw = vi.fn(closes.draw);
+    const ind = { ...closes, key: 'k', compute, update, draw };
+    const data = candles(4);
+    host.sync(t, [ind], data, indicatorTheme(undefined));
+    host.sync(t, [ind], data, indicatorTheme({ lineColor: '#ff0000' }));
+    expect(compute).toHaveBeenCalledTimes(1);
+    expect(update).not.toHaveBeenCalled();
+    expect(draw).toHaveBeenCalledTimes(2);
+  });
+
   it('removes the layers of a dropped indicator', () => {
     const { t, layers, panes } = target();
     const host = new IndicatorHost();

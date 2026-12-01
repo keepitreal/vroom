@@ -14,7 +14,7 @@ type ThresholdFillPrimitive = {
 };
 ```
 
-Source: types/src/indicators.ts:120
+Source: [types/src/index.ts:1571](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1571)
 
 Shades where a per-candle series passes a level, fading in from transparent
 at `from` to `opacity` at `to` (RSI's overbought / oversold glow). Shades
@@ -28,7 +28,7 @@ above `from` when `to > from`, else below. Sub-panes only.
 color: VroomColor;
 ```
 
-Source: types/src/indicators.ts:125
+Source: [types/src/index.ts:1576](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1576)
 
 ***
 
@@ -38,7 +38,7 @@ Source: types/src/indicators.ts:125
 from: number;
 ```
 
-Source: types/src/indicators.ts:123
+Source: [types/src/index.ts:1574](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1574)
 
 ***
 
@@ -48,7 +48,7 @@ Source: types/src/indicators.ts:123
 optional opacity?: number;
 ```
 
-Source: types/src/indicators.ts:127
+Source: [types/src/index.ts:1578](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1578)
 
 Default 0.7.
 
@@ -60,7 +60,7 @@ Default 0.7.
 to: number;
 ```
 
-Source: types/src/indicators.ts:124
+Source: [types/src/index.ts:1575](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1575)
 
 ***
 
@@ -70,7 +70,7 @@ Source: types/src/indicators.ts:124
 type: "thresholdFill";
 ```
 
-Source: types/src/indicators.ts:121
+Source: [types/src/index.ts:1572](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1572)
 
 ***
 
@@ -80,4 +80,4 @@ Source: types/src/indicators.ts:121
 values: ArrayLike<number>;
 ```
 
-Source: types/src/indicators.ts:122
+Source: [types/src/index.ts:1573](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1573)

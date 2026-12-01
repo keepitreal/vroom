@@ -14,7 +14,7 @@ type Candle = {
 };
 ```
 
-Source: [types/src/index.ts:33](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L33)
+Source: [types/src/index.ts:8](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L8)
 
 A single OHLCV bar. `candles` is an array of these.
 
@@ -26,7 +26,7 @@ A single OHLCV bar. `candles` is an array of these.
 close: number;
 ```
 
-Source: [types/src/index.ts:43](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L43)
+Source: [types/src/index.ts:18](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L18)
 
 Closing price.
 
@@ -38,7 +38,7 @@ Closing price.
 high: number;
 ```
 
-Source: [types/src/index.ts:39](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L39)
+Source: [types/src/index.ts:14](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L14)
 
 Highest price during the bar.
 
@@ -50,7 +50,7 @@ Highest price during the bar.
 low: number;
 ```
 
-Source: [types/src/index.ts:41](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L41)
+Source: [types/src/index.ts:16](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L16)
 
 Lowest price during the bar.
 
@@ -62,7 +62,7 @@ Lowest price during the bar.
 open: number;
 ```
 
-Source: [types/src/index.ts:37](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L37)
+Source: [types/src/index.ts:12](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L12)
 
 Opening price.
 
@@ -74,7 +74,7 @@ Opening price.
 timeMs: number;
 ```
 
-Source: [types/src/index.ts:35](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L35)
+Source: [types/src/index.ts:10](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L10)
 
 Bar open time as Unix epoch milliseconds.
 
@@ -86,6 +86,6 @@ Bar open time as Unix epoch milliseconds.
 volume: number;
 ```
 
-Source: [types/src/index.ts:45](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L45)
+Source: [types/src/index.ts:20](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L20)
 
 Traded volume during the bar.

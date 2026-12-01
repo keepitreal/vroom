@@ -167,14 +167,25 @@ type Entry = {
   futureBars: number;
 };
 
+const sameBar = (a: Candle, b: Candle) =>
+  a.timeMs === b.timeMs &&
+  a.open === b.open &&
+  a.high === b.high &&
+  a.low === b.low &&
+  a.close === b.close;
+
 // A live update the indicator's `update` can take instead of a recompute: the
-// same series with its last bar revised, or one bar appended.
+// same series with its last bar revised, or one bar appended. Checking prices
+// as well as times on the bars that must not have moved catches a symbol
+// switch over the same window.
 function isStreamTick(prev: readonly Candle[], next: readonly Candle[]): boolean {
   if (prev.length === 0 || next.length === 0) return false;
-  if (prev[0].timeMs !== next[0].timeMs) return false;
-  const last = prev[prev.length - 1].timeMs;
-  if (next.length === prev.length) return next[next.length - 1].timeMs === last;
-  return next.length === prev.length + 1 && next[next.length - 2].timeMs === last;
+  if (!sameBar(prev[0], next[0])) return false;
+  const last = prev.length - 1;
+  if (next.length === prev.length) {
+    return next[last].timeMs === prev[last].timeMs && (last === 0 || sameBar(prev[last - 1], next[last - 1]));
+  }
+  return next.length === prev.length + 1 && sameBar(prev[last], next[last]);
 }
 
 export class IndicatorHost {
@@ -263,7 +274,9 @@ export class IndicatorHost {
       return prev;
     }
     let state: unknown;
-    if (prev && prev.key === key && indicator.update && isStreamTick(prev.candles, ctx.candles)) {
+    if (prev && prev.key === key && prev.candles === ctx.candles) {
+      state = prev.state;
+    } else if (prev && prev.key === key && indicator.update && isStreamTick(prev.candles, ctx.candles)) {
       state = indicator.update(prev.state, ctx);
     } else {
       state = ctx.candles.length > 0 ? indicator.compute(ctx) : undefined;

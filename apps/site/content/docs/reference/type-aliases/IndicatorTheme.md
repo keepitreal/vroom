@@ -13,7 +13,7 @@ type IndicatorTheme = {
 };
 ```
 
-Source: types/src/indicators.ts:216
+Source: [types/src/index.ts:1667](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1667)
 
 Theme colors an indicator can default to, with the chart's defaults filled in.
 
@@ -25,7 +25,7 @@ Theme colors an indicator can default to, with the chart's defaults filled in.
 accentBear: VroomColor;
 ```
 
-Source: types/src/indicators.ts:220
+Source: [types/src/index.ts:1671](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1671)
 
 ***
 
@@ -35,7 +35,7 @@ Source: types/src/indicators.ts:220
 accentBull: VroomColor;
 ```
 
-Source: types/src/indicators.ts:219
+Source: [types/src/index.ts:1670](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1670)
 
 ***
 
@@ -45,7 +45,7 @@ Source: types/src/indicators.ts:219
 axisText: VroomColor;
 ```
 
-Source: types/src/indicators.ts:218
+Source: [types/src/index.ts:1669](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1669)
 
 ***
 
@@ -55,7 +55,7 @@ Source: types/src/indicators.ts:218
 background: VroomColor;
 ```
 
-Source: types/src/indicators.ts:217
+Source: [types/src/index.ts:1668](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1668)
 
 ***
 
@@ -65,4 +65,4 @@ Source: types/src/indicators.ts:217
 lineColor: VroomColor;
 ```
 
-Source: types/src/indicators.ts:221
+Source: [types/src/index.ts:1672](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1672)

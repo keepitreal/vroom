@@ -1,5 +1,6 @@
 #include "VroomChartHostObject.h"
 
+#include <cmath>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -164,10 +165,20 @@ void copyTypedArray(jsi::Runtime& rt, const jsi::Object& o, const char* key,
   auto bufVal = arr.getProperty(rt, "buffer");
   if (!bufVal.isObject() || !bufVal.asObject(rt).isArrayBuffer(rt)) return;
   auto buf = bufVal.asObject(rt).getArrayBuffer(rt);
-  const size_t offset =
-      static_cast<size_t>(numberProp(rt, arr, "byteOffset", 0.0));
-  const size_t len = static_cast<size_t>(numberProp(rt, arr, "length", 0.0));
-  if (offset + len * sizeof(T) > buf.size(rt)) return;
+  if (numberProp(rt, arr, "BYTES_PER_ELEMENT", 0.0) != sizeof(T)) return;
+  const size_t size = buf.size(rt);
+  const double offsetNum = numberProp(rt, arr, "byteOffset", 0.0);
+  const double lenNum = numberProp(rt, arr, "length", 0.0);
+  // Rejects NaN, negatives and fractions before the size_t casts.
+  if (!(offsetNum >= 0.0 && offsetNum <= static_cast<double>(size)) ||
+      std::floor(offsetNum) != offsetNum)
+    return;
+  if (!(lenNum >= 0.0 && lenNum <= static_cast<double>(size)) ||
+      std::floor(lenNum) != lenNum)
+    return;
+  const size_t offset = static_cast<size_t>(offsetNum);
+  const size_t len = static_cast<size_t>(lenNum);
+  if (len > (size - offset) / sizeof(T)) return;
   out.resize(len);
   if (len > 0) std::memcpy(out.data(), buf.data(rt) + offset, len * sizeof(T));
 }

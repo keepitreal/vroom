@@ -7,7 +7,7 @@ description: "Chart interaction mode."
 type ChartMode = "pan" | "draw";
 ```
 
-Source: [types/src/index.ts:332](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L332)
+Source: [types/src/index.ts:307](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L307)
 
 Chart interaction mode.
   'pan'  — default: drag to pan, pinch/wheel to zoom, hover/long-press crosshair.

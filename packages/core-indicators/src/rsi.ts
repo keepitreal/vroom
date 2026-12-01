@@ -14,11 +14,13 @@ export type RSIState = {
   ma: Float64Array | null;
 };
 
+const clampBand = (v: number) => Math.min(100, Math.max(0, v));
+
 /** Wilder's RSI in its own pane, 0..100. */
 export function rsi(config: RSIConfig = {}): VroomIndicator<RSIState> {
   const period = Math.max(2, config.period ?? 14);
-  const upper = config.upperBand ?? 70;
-  const lower = config.lowerBand ?? 30;
+  const upper = clampBand(config.upperBand ?? 70);
+  const lower = clampBand(config.lowerBand ?? 30);
   const maPeriod = Math.max(1, config.maPeriod ?? 14);
   const maVisible = config.maVisible ?? true;
   const lineColor = config.lineColor ?? LINE;

@@ -14,7 +14,7 @@ type FillBetweenPrimitive = {
 };
 ```
 
-Source: types/src/indicators.ts:88
+Source: [types/src/index.ts:1539](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1539)
 
 A fill between two per-candle series (the Bollinger band). Price pane only.
 
@@ -26,7 +26,7 @@ A fill between two per-candle series (the Bollinger band). Price pane only.
 color: VroomColor;
 ```
 
-Source: types/src/indicators.ts:92
+Source: [types/src/index.ts:1543](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1543)
 
 ***
 
@@ -36,7 +36,7 @@ Source: types/src/indicators.ts:92
 lower: ArrayLike<number>;
 ```
 
-Source: types/src/indicators.ts:91
+Source: [types/src/index.ts:1542](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1542)
 
 ***
 
@@ -46,7 +46,7 @@ Source: types/src/indicators.ts:91
 optional opacity?: number;
 ```
 
-Source: types/src/indicators.ts:94
+Source: [types/src/index.ts:1545](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1545)
 
 Multiplies the color's alpha. Default 1.
 
@@ -58,7 +58,7 @@ Multiplies the color's alpha. Default 1.
 optional shift?: number;
 ```
 
-Source: types/src/indicators.ts:96
+Source: [types/src/index.ts:1547](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1547)
 
 As `LinePrimitive.shift`.
 
@@ -70,7 +70,7 @@ As `LinePrimitive.shift`.
 type: "fillBetween";
 ```
 
-Source: types/src/indicators.ts:89
+Source: [types/src/index.ts:1540](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1540)
 
 ***
 
@@ -80,4 +80,4 @@ Source: types/src/indicators.ts:89
 upper: ArrayLike<number>;
 ```
 
-Source: types/src/indicators.ts:90
+Source: [types/src/index.ts:1541](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1541)

@@ -14,7 +14,7 @@ type LinePrimitive = {
 };
 ```
 
-Source: types/src/indicators.ts:53
+Source: [types/src/index.ts:1504](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1504)
 
 A polyline with one value per candle (NaN for gaps). Works on the price pane
 and in sub-panes.
@@ -27,7 +27,7 @@ and in sub-panes.
 optional breaks?: ArrayLike<number | boolean>;
 ```
 
-Source: types/src/indicators.ts:63
+Source: [types/src/index.ts:1514](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1514)
 
 Per candle: truthy starts a new segment at that candle (VWAP's session
 resets). Price pane only.
@@ -40,7 +40,7 @@ resets). Price pane only.
 color: VroomColor;
 ```
 
-Source: types/src/indicators.ts:56
+Source: [types/src/index.ts:1507](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1507)
 
 ***
 
@@ -50,7 +50,7 @@ Source: types/src/indicators.ts:56
 optional shift?: number;
 ```
 
-Source: types/src/indicators.ts:68
+Source: [types/src/index.ts:1519](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1519)
 
 Draw each value this many bars to the right (negative: left) of its own
 candle, as Ichimoku's leading and lagging spans do. Price pane only.
@@ -63,7 +63,7 @@ candle, as Ichimoku's leading and lagging spans do. Price pane only.
 type: "line";
 ```
 
-Source: types/src/indicators.ts:54
+Source: [types/src/index.ts:1505](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1505)
 
 ***
 
@@ -73,7 +73,7 @@ Source: types/src/indicators.ts:54
 values: ArrayLike<number>;
 ```
 
-Source: types/src/indicators.ts:55
+Source: [types/src/index.ts:1506](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1506)
 
 ***
 
@@ -83,6 +83,6 @@ Source: types/src/indicators.ts:55
 optional width?: number;
 ```
 
-Source: types/src/indicators.ts:58
+Source: [types/src/index.ts:1509](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1509)
 
 Stroke px. Default 1.5.

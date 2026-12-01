@@ -16,7 +16,7 @@ type TextPrimitive = {
 };
 ```
 
-Source: types/src/indicators.ts:166
+Source: [types/src/index.ts:1617](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1617)
 
 A text label centered vertically on `price`, aligned to the right end of the
 time span `startMs`..`endMs`. Set `outsideMs` to place it starting at that
@@ -31,7 +31,7 @@ screen. Price pane only.
 color: VroomColor;
 ```
 
-Source: types/src/indicators.ts:173
+Source: [types/src/index.ts:1624](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1624)
 
 ***
 
@@ -41,7 +41,7 @@ Source: types/src/indicators.ts:173
 endMs: number;
 ```
 
-Source: types/src/indicators.ts:171
+Source: [types/src/index.ts:1622](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1622)
 
 ***
 
@@ -51,7 +51,7 @@ Source: types/src/indicators.ts:171
 optional fontSize?: number;
 ```
 
-Source: types/src/indicators.ts:175
+Source: [types/src/index.ts:1626](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1626)
 
 Default: the axis font size.
 
@@ -63,7 +63,7 @@ Default: the axis font size.
 optional outsideMs?: number;
 ```
 
-Source: types/src/indicators.ts:172
+Source: [types/src/index.ts:1623](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1623)
 
 ***
 
@@ -73,7 +73,7 @@ Source: types/src/indicators.ts:172
 price: number;
 ```
 
-Source: types/src/indicators.ts:169
+Source: [types/src/index.ts:1620](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1620)
 
 ***
 
@@ -83,7 +83,7 @@ Source: types/src/indicators.ts:169
 startMs: number;
 ```
 
-Source: types/src/indicators.ts:170
+Source: [types/src/index.ts:1621](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1621)
 
 ***
 
@@ -93,7 +93,7 @@ Source: types/src/indicators.ts:170
 text: string;
 ```
 
-Source: types/src/indicators.ts:168
+Source: [types/src/index.ts:1619](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1619)
 
 ***
 
@@ -103,4 +103,4 @@ Source: types/src/indicators.ts:168
 type: "text";
 ```
 
-Source: types/src/indicators.ts:167
+Source: [types/src/index.ts:1618](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1618)

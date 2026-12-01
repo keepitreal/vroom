@@ -14,7 +14,7 @@ type HLinePrimitive = {
 };
 ```
 
-Source: types/src/indicators.ts:131
+Source: [types/src/index.ts:1582](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1582)
 
 A horizontal rule at a value, with an optional y-axis label.
 
@@ -26,7 +26,7 @@ A horizontal rule at a value, with an optional y-axis label.
 color: VroomColor;
 ```
 
-Source: types/src/indicators.ts:135
+Source: [types/src/index.ts:1586](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1586)
 
 A transparent color draws the label alone.
 
@@ -38,7 +38,7 @@ A transparent color draws the label alone.
 optional label?: string;
 ```
 
-Source: types/src/indicators.ts:140
+Source: [types/src/index.ts:1591](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1591)
 
 Shown on the y-axis strip at this level. Sub-panes only.
 
@@ -50,7 +50,7 @@ Shown on the y-axis strip at this level. Sub-panes only.
 optional style?: IndicatorLineStyle;
 ```
 
-Source: types/src/indicators.ts:138
+Source: [types/src/index.ts:1589](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1589)
 
 ***
 
@@ -60,7 +60,7 @@ Source: types/src/indicators.ts:138
 type: "hline";
 ```
 
-Source: types/src/indicators.ts:132
+Source: [types/src/index.ts:1583](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1583)
 
 ***
 
@@ -70,7 +70,7 @@ Source: types/src/indicators.ts:132
 value: number;
 ```
 
-Source: types/src/indicators.ts:133
+Source: [types/src/index.ts:1584](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1584)
 
 ***
 
@@ -80,6 +80,6 @@ Source: types/src/indicators.ts:133
 optional width?: number;
 ```
 
-Source: types/src/indicators.ts:137
+Source: [types/src/index.ts:1588](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1588)
 
 Stroke px. Default 1.

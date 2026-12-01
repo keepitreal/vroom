@@ -18,7 +18,7 @@ type RectPrimitive = {
 };
 ```
 
-Source: types/src/indicators.ts:144
+Source: [types/src/index.ts:1595](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1595)
 
 A box from a time range by a price range. Price pane only.
 
@@ -30,7 +30,7 @@ A box from a time range by a price range. Price pane only.
 optional borderColor?: VroomColor;
 ```
 
-Source: types/src/indicators.ts:154
+Source: [types/src/index.ts:1605](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1605)
 
 No border when unset.
 
@@ -42,7 +42,7 @@ No border when unset.
 optional borderStyle?: IndicatorLineStyle;
 ```
 
-Source: types/src/indicators.ts:157
+Source: [types/src/index.ts:1608](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1608)
 
 ***
 
@@ -52,7 +52,7 @@ Source: types/src/indicators.ts:157
 optional borderWidth?: number;
 ```
 
-Source: types/src/indicators.ts:156
+Source: [types/src/index.ts:1607](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1607)
 
 Default 1.
 
@@ -64,7 +64,7 @@ Default 1.
 bottom: number;
 ```
 
-Source: types/src/indicators.ts:149
+Source: [types/src/index.ts:1600](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1600)
 
 ***
 
@@ -74,7 +74,7 @@ Source: types/src/indicators.ts:149
 color: VroomColor;
 ```
 
-Source: types/src/indicators.ts:150
+Source: [types/src/index.ts:1601](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1601)
 
 ***
 
@@ -84,7 +84,7 @@ Source: types/src/indicators.ts:150
 endMs: number;
 ```
 
-Source: types/src/indicators.ts:147
+Source: [types/src/index.ts:1598](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1598)
 
 ***
 
@@ -94,7 +94,7 @@ Source: types/src/indicators.ts:147
 optional opacity?: number;
 ```
 
-Source: types/src/indicators.ts:152
+Source: [types/src/index.ts:1603](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1603)
 
 Multiplies the fill color's alpha. Default 1.
 
@@ -106,7 +106,7 @@ Multiplies the fill color's alpha. Default 1.
 startMs: number;
 ```
 
-Source: types/src/indicators.ts:146
+Source: [types/src/index.ts:1597](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1597)
 
 ***
 
@@ -116,7 +116,7 @@ Source: types/src/indicators.ts:146
 top: number;
 ```
 
-Source: types/src/indicators.ts:148
+Source: [types/src/index.ts:1599](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1599)
 
 ***
 
@@ -126,4 +126,4 @@ Source: types/src/indicators.ts:148
 type: "rect";
 ```
 
-Source: types/src/indicators.ts:145
+Source: [types/src/index.ts:1596](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1596)

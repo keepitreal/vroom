@@ -10,7 +10,7 @@ type ChartControls = {
 };
 ```
 
-Source: [types/src/index.ts:374](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L374)
+Source: [types/src/index.ts:349](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L349)
 
 Programmatic controls for a mounted chart, received through the `chartRef`
 prop.
@@ -45,7 +45,7 @@ to the tapped candle's trades, so clearing that UI can clear the badge too.
 scrollToLatest(options?): void;
 ```
 
-Source: [types/src/index.ts:385](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L385)
+Source: [types/src/index.ts:360](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L360)
 
 Scroll back so the newest candle sits at the right edge, keeping the
 current zoom. The price axis returns to auto-fit, so a range the user

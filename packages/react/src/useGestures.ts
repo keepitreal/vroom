@@ -910,6 +910,7 @@ export function useGestures(
     let lastCrosshairTime: number | null = null;
     let lastCrosshairPrice: number | null = null;
     let lastCrosshairIndicator: number | null = null;
+    let lastCrosshairPane: string | null = null;
     let longPressTimer: ReturnType<typeof setTimeout> | null = null;
     let downX = 0;
     let downY = 0;
@@ -1089,21 +1090,24 @@ export function useGestures(
       const host = optsRef.current.indicatorHost;
       const indicator = reason === 'hide' ? null : crosshairIndicator(info, host);
       const iv = indicator?.value ?? null;
+      const pane = indicator ? `${indicator.indicatorId}:${indicator.paneId}` : null;
       // Fire on any positional change — a different candle (time) OR a vertical
-      // move within the same candle (price, or the indicator value over a pane,
-      // where `price` is the candle's close). Deduping on time alone would
+      // move within the same candle (price, or the pane and its value over a
+      // sub-pane, where `price` is the candle's close). Deduping on time alone would
       // freeze the reported value mid-candle, which breaks cross-chart sync.
       if (
         reason === 'move' &&
         t === lastCrosshairTime &&
         p === lastCrosshairPrice &&
-        iv === lastCrosshairIndicator
+        iv === lastCrosshairIndicator &&
+        pane === lastCrosshairPane
       ) {
         return;
       }
       lastCrosshairTime = t;
       lastCrosshairPrice = p;
       lastCrosshairIndicator = iv;
+      lastCrosshairPane = pane;
       optsRef.current.onCrosshair?.({
         active: reason !== 'hide',
         candle: info?.candle ?? null,

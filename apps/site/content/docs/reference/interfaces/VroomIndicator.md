@@ -3,7 +3,7 @@ title: "VroomIndicator"
 description: "An indicator plugin."
 ---
 
-Source: types/src/indicators.ts:247
+Source: [types/src/index.ts:1698](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1698)
 
 An indicator plugin. Pass instances via the chart's `indicators` prop, e.g.
 `indicators={[rsi({ period: 14 }), myIndicator]}`.
@@ -22,7 +22,7 @@ An indicator plugin. Pass instances via the chart's `indicators` prop, e.g.
 id: string;
 ```
 
-Source: types/src/indicators.ts:249
+Source: [types/src/index.ts:1700](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1700)
 
 Unique among the chart's indicators.
 
@@ -34,7 +34,7 @@ Unique among the chart's indicators.
 optional key?: string;
 ```
 
-Source: types/src/indicators.ts:255
+Source: [types/src/index.ts:1706](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1706)
 
 Fingerprint of the configuration: the chart recomputes when it changes.
 Indicators are usually recreated on every render, so without one a
@@ -48,7 +48,7 @@ configuration change only shows on the next candle change.
 optional panes?: PaneSpec[];
 ```
 
-Source: types/src/indicators.ts:257
+Source: [types/src/index.ts:1708](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1708)
 
 Sub-panes this indicator owns, stacked in `indicators` order.
 
@@ -60,7 +60,7 @@ Sub-panes this indicator owns, stacked in `indicators` order.
 compute(ctx): S;
 ```
 
-Source: types/src/indicators.ts:259
+Source: [types/src/index.ts:1710](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1710)
 
 Full computation, on the first run and whenever the candles are replaced.
 
@@ -82,7 +82,7 @@ Full computation, on the first run and whenever the candles are replaced.
 draw(state, ctx): IndicatorScene;
 ```
 
-Source: types/src/indicators.ts:266
+Source: [types/src/index.ts:1717](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1717)
 
 Describes what to draw from the computed state.
 
@@ -105,7 +105,7 @@ Describes what to draw from the computed state.
 optional readout(state, index): IndicatorReadout[];
 ```
 
-Source: types/src/indicators.ts:268
+Source: [types/src/index.ts:1719](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1719)
 
 Values at candle `index`, for `CrosshairEvent.readouts`.
 
@@ -128,7 +128,7 @@ Values at candle `index`, for `CrosshairEvent.readouts`.
 optional update(prev, ctx): S;
 ```
 
-Source: types/src/indicators.ts:264
+Source: [types/src/index.ts:1715](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1715)
 
 Fast path for a live update — the last candle changed, or one was
 appended. Falls back to `compute` when absent.

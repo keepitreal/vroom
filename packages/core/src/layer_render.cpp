@@ -294,16 +294,18 @@ void draw_pane(SkCanvas* canvas, const VroomChart& chart, const Layout& lay,
 
     // A fade's outgoing half has no new data at all, so the captures are the
     // whole frame. Nothing on either side means nothing to paint, shell
-    // included. The first capture found also carries the fit it was taken
-    // against, which the peak label eases out of.
-    bool any = false;
+    // included. With candles in view the shell always paints, even when the
+    // pane holds no series (only rules, or every series hidden): layout keeps
+    // its height, and an unmasked band would let the price pane bleed in. The
+    // first capture found also carries the fit it was taken against, which the
+    // peak label eases out of.
+    bool any = n > 0;
     const vroom::LineMorph* scale_from = nullptr;
     for (const Layer& layer : chart.layers) {
         if (layer.pane != pane.id) continue;
         for (std::size_t pi = 0; pi < layer.prims.size(); ++pi) {
             const Primitive& p = layer.prims[pi];
             if (!vroom::layers::is_series(p.kind)) continue;
-            if (n > 0 && vroom::layers::aligned(p, sz)) any = true;
             const vroom::LineMorph* from = capture_of(layer, pi, 0);
             if (vroom::morph_line_count(from, morph_t) > 0) {
                 any = true;

@@ -51,6 +51,15 @@ describe('rsi', () => {
     expect(ind.readout!(state, 59).map((r) => r.label)).toEqual(['RSI']);
   });
 
+  it('clamps the bands to 0..100', () => {
+    const ind = rsi({ upperBand: 120, lowerBand: -5 });
+    const types = ind.draw(ind.compute(ctx), ctx)[0].primitives.map((p) => p.type);
+    expect(types.filter((t) => t === 'thresholdFill')).toEqual([]);
+    expect(ind.draw(ind.compute(ctx), ctx)[0].primitives).toContainEqual(
+      expect.objectContaining({ type: 'hline', value: 100 }),
+    );
+  });
+
   it('keys on its config', () => {
     expect(rsi({ period: 14 }).key).toBe(rsi({ period: 14 }).key);
     expect(rsi({ period: 14 }).key).not.toBe(rsi({ period: 21 }).key);

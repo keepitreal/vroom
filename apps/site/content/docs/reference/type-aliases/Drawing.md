@@ -11,7 +11,7 @@ type Drawing =
   | PathDrawing;
 ```
 
-Source: [types/src/index.ts:506](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L506)
+Source: [types/src/index.ts:481](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L481)
 
 A committed drawing. Pass an array of these via the `drawings` prop to render
 persisted annotations; the chart appends a new one (via `onDrawingComplete`)

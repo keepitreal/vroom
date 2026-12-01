@@ -10,7 +10,7 @@ type DrawingSelection = {
 };
 ```
 
-Source: [types/src/index.ts:517](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L517)
+Source: [types/src/index.ts:492](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L492)
 
 The currently selected drawing and where it sits on screen.
 
@@ -22,7 +22,7 @@ The currently selected drawing and where it sits on screen.
 drawing: Drawing;
 ```
 
-Source: [types/src/index.ts:523](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L523)
+Source: [types/src/index.ts:498](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L498)
 
 The selected drawing. While a drag or reshape is in flight this holds the
 last committed geometry — the edit reaches you through `onDrawingChange`
@@ -36,6 +36,6 @@ on release — whereas `rect` tracks the shape live.
 rect: DrawingRect;
 ```
 
-Source: [types/src/index.ts:525](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L525)
+Source: [types/src/index.ts:500](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L500)
 
 The drawing's bounds in CSS px, relative to the chart container.

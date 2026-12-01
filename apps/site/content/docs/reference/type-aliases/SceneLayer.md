@@ -13,7 +13,7 @@ type SceneLayer = {
 };
 ```
 
-Source: types/src/indicators.ts:197
+Source: [types/src/index.ts:1648](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1648)
 
 One group of primitives drawn together.
 
@@ -25,7 +25,7 @@ One group of primitives drawn together.
 optional futureBars?: number;
 ```
 
-Source: types/src/indicators.ts:208
+Source: [types/src/index.ts:1659](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1659)
 
 Empty bars this layer draws into past the newest candle (Ichimoku's
 displacement). The chart keeps that much room on the right.
@@ -38,7 +38,7 @@ displacement). The chart keeps that much room on the right.
 id: string;
 ```
 
-Source: types/src/indicators.ts:199
+Source: [types/src/index.ts:1650](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1650)
 
 Unique within the indicator.
 
@@ -50,7 +50,7 @@ Unique within the indicator.
 optional pane?: string;
 ```
 
-Source: types/src/indicators.ts:201
+Source: [types/src/index.ts:1652](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1652)
 
 A `PaneSpec.id` of this indicator; omit for the price pane.
 
@@ -62,7 +62,7 @@ A `PaneSpec.id` of this indicator; omit for the price pane.
 primitives: ScenePrimitive[];
 ```
 
-Source: types/src/indicators.ts:209
+Source: [types/src/index.ts:1660](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1660)
 
 ***
 
@@ -72,6 +72,6 @@ Source: types/src/indicators.ts:209
 optional slot?: SceneLayerSlot;
 ```
 
-Source: types/src/indicators.ts:203
+Source: [types/src/index.ts:1654](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1654)
 
 Price pane only. Default `'overCandles'`.

@@ -14,7 +14,7 @@ type HistogramPrimitive = {
 };
 ```
 
-Source: types/src/indicators.ts:76
+Source: [types/src/index.ts:1527](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1527)
 
 Bars from zero, one value per candle. Each bar takes `upColor` / `downColor`
 while it grows away from zero and the fading color while it shrinks back
@@ -28,7 +28,7 @@ while it grows away from zero and the fading color while it shrinks back
 downColor: VroomColor;
 ```
 
-Source: types/src/indicators.ts:80
+Source: [types/src/index.ts:1531](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1531)
 
 ***
 
@@ -38,7 +38,7 @@ Source: types/src/indicators.ts:80
 optional downFadingColor?: VroomColor;
 ```
 
-Source: types/src/indicators.ts:84
+Source: [types/src/index.ts:1535](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1535)
 
 Bars below zero easing back toward it. Default `downColor` at half opacity.
 
@@ -50,7 +50,7 @@ Bars below zero easing back toward it. Default `downColor` at half opacity.
 type: "histogram";
 ```
 
-Source: types/src/indicators.ts:77
+Source: [types/src/index.ts:1528](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1528)
 
 ***
 
@@ -60,7 +60,7 @@ Source: types/src/indicators.ts:77
 upColor: VroomColor;
 ```
 
-Source: types/src/indicators.ts:79
+Source: [types/src/index.ts:1530](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1530)
 
 ***
 
@@ -70,7 +70,7 @@ Source: types/src/indicators.ts:79
 optional upFadingColor?: VroomColor;
 ```
 
-Source: types/src/indicators.ts:82
+Source: [types/src/index.ts:1533](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1533)
 
 Bars above zero easing back toward it. Default `upColor` at half opacity.
 
@@ -82,4 +82,4 @@ Bars above zero easing back toward it. Default `upColor` at half opacity.
 values: ArrayLike<number>;
 ```
 
-Source: types/src/indicators.ts:78
+Source: [types/src/index.ts:1529](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1529)

@@ -13,7 +13,7 @@ type PaneSpec = {
 };
 ```
 
-Source: types/src/indicators.ts:28
+Source: [types/src/index.ts:1479](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1479)
 
 A sub-pane an indicator owns, stacked below the price pane.
 
@@ -25,7 +25,7 @@ A sub-pane an indicator owns, stacked below the price pane.
 optional caption?: string;
 ```
 
-Source: types/src/indicators.ts:33
+Source: [types/src/index.ts:1484](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1484)
 
 Text drawn top-left in the pane, e.g. `'RSI 14'`.
 
@@ -37,7 +37,7 @@ Text drawn top-left in the pane, e.g. `'RSI 14'`.
 optional decimals?: number;
 ```
 
-Source: types/src/indicators.ts:38
+Source: [types/src/index.ts:1489](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1489)
 
 Decimals for the crosshair badge over this pane. Defaults to the price
 axis's own formatting.
@@ -50,7 +50,7 @@ axis's own formatting.
 id: string;
 ```
 
-Source: types/src/indicators.ts:30
+Source: [types/src/index.ts:1481](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1481)
 
 Unique within the indicator. Layers target it via `SceneLayer.pane`.
 
@@ -62,7 +62,7 @@ Unique within the indicator. Layers target it via `SceneLayer.pane`.
 optional peakLabel?: boolean;
 ```
 
-Source: types/src/indicators.ts:43
+Source: [types/src/index.ts:1494](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1494)
 
 `baseline` panes only: label the fitted peak on the y-axis strip, as the
 ATR pane does.
@@ -75,4 +75,4 @@ ATR pane does.
 scale: IndicatorPaneScale;
 ```
 
-Source: types/src/indicators.ts:31
+Source: [types/src/index.ts:1482](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1482)

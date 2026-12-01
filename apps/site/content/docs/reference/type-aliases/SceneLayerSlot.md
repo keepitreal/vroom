@@ -7,7 +7,7 @@ description: "Where a price-pane layer sits in the chart's z-order: - underCandl
 type SceneLayerSlot = "underCandles" | "overCandles" | "labels";
 ```
 
-Source: types/src/indicators.ts:194
+Source: [types/src/index.ts:1645](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1645)
 
 Where a price-pane layer sits in the chart's z-order:
   - `underCandles` — behind the candles (bands, clouds, boxes).

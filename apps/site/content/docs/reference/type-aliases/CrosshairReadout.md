@@ -10,7 +10,7 @@ type CrosshairReadout = {
 };
 ```
 
-Source: [types/src/index.ts:49](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L49)
+Source: [types/src/index.ts:24](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L24)
 
 An indicator's values at the crosshair's candle.
 
@@ -22,7 +22,7 @@ An indicator's values at the crosshair's candle.
 indicatorId: string;
 ```
 
-Source: [types/src/index.ts:51](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L51)
+Source: [types/src/index.ts:26](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L26)
 
 The `VroomIndicator.id` they belong to.
 
@@ -34,4 +34,4 @@ The `VroomIndicator.id` they belong to.
 values: IndicatorReadout[];
 ```
 
-Source: [types/src/index.ts:52](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L52)
+Source: [types/src/index.ts:27](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L27)
