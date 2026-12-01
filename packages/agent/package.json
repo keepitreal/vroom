@@ -51,12 +51,17 @@
     "access": "public"
   },
   "dependencies": {
+    "@vroomchart/core-indicators": "workspace:*",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
+    "@vroomchart/fair-value-gaps": "workspace:^",
     "react": ">=18"
   },
   "peerDependenciesMeta": {
+    "@vroomchart/fair-value-gaps": {
+      "optional": true
+    },
     "react": {
       "optional": true
     }
@@ -64,6 +69,7 @@
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
     "@types/react": "~19.2.4",
+    "@vroomchart/fair-value-gaps": "workspace:*",
     "@vroomchart/types": "workspace:*",
     "jsdom": "^30.1.3",
     "react": "19.2.8",

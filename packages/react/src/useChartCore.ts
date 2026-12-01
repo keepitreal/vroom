@@ -12,14 +12,6 @@ import {
   parseColor,
   FloatKey,
   type LoadVroomOptions,
-  type OverlaySpec,
-  type BollingerSpec,
-  type IchimokuSpec,
-  type FairValueGapsSpec,
-  type MACDSpec,
-  type ATRSpec,
-  type RSISpec,
-  type VWAPSpec,
   type VolumeSpec,
   type DrawingSpec,
   type LiquiditySpec,
@@ -48,6 +40,7 @@ import type {
   TransitionEasing,
   VisibleRange,
   VroomChartCoreProps,
+  VroomIndicator,
 } from '@vroomchart/types';
 import {
   barsBehindLatest,
@@ -62,6 +55,7 @@ import {
 } from './dataTransitions';
 import { ease, easingIndex } from './easing';
 import { isValidDrawing } from './drawingStorage';
+import { IndicatorHost, indicatorTheme } from './indicatorHost';
 
 // The drawings dependency key, stringified once per array: a controlled host
 // hands over a new array only when the drawings change, so streaming re-renders
@@ -83,207 +77,6 @@ function prefersReducedMotion(): boolean {
     window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
-}
-
-// Mirrors vroom::ma::Source order (packages/core/src/ma.h).
-const MA_SOURCES = ['close', 'open', 'high', 'low', 'hl2', 'hlc3', 'ohlc4'] as const;
-
-// Mirrors vroom::atr::Smoothing order (packages/core/src/atr.h).
-const ATR_SMOOTHINGS = ['rma', 'sma', 'ema'] as const;
-
-// An unset style color marshals as the core's transparent inherit sentinel.
-const inheritColor = (v: string | number | undefined): number =>
-  (v != null ? parseColor(v) : null) ?? 0;
-
-function overlayToNumeric(
-  o: NonNullable<VroomChartCoreProps['movingAverages']>[number],
-): OverlaySpec {
-  const srcIdx = o.source ? MA_SOURCES.indexOf(o.source) : 0;
-  return {
-    kind: o.maType === 'ema' ? 1 : 0,
-    period: o.period,
-    source: srcIdx < 0 ? 0 : srcIdx,
-    color: (o.color != null ? parseColor(o.color) : null) ?? 0xff2962ff,
-    width: o.width ?? 1.5,
-  };
-}
-
-function rsiToSpec(cfg: VroomChartCoreProps['rsi']): RSISpec {
-  return {
-    enabled: cfg?.enabled ?? false,
-    period: cfg?.period ?? 14,
-    upperBand: cfg?.upperBand ?? 70,
-    lowerBand: cfg?.lowerBand ?? 30,
-    maPeriod: cfg?.maPeriod ?? 14,
-    maKind: cfg?.maType === 'ema' ? 1 : 0,
-    maVisible: cfg?.maVisible ?? true,
-    lineColor: inheritColor(cfg?.lineColor),
-    lineWidth: cfg?.lineWidth ?? -1,
-    lineVisible: cfg?.lineVisible ?? true,
-    maColor: inheritColor(cfg?.maColor),
-    maWidth: cfg?.maWidth ?? -1,
-    bandColor: inheritColor(cfg?.bandColor),
-    bandsVisible: cfg?.bandsVisible ?? true,
-    extremeFill: cfg?.extremeFill ?? true,
-  };
-}
-
-function vwapToSpec(cfg: VroomChartCoreProps['vwap']): VWAPSpec {
-  return {
-    enabled: cfg?.enabled ?? false,
-    resetOffsetMin: cfg?.resetMinutes ?? 0,
-    color: inheritColor(cfg?.color),
-    width: cfg?.width ?? -1,
-  };
-}
-
-// Bollinger defaults: blue bands / orange basis, matching the repo palette.
-const DEFAULT_BB_BAND_COLOR = 0xff2962ff;
-const DEFAULT_BB_BASIS_COLOR = 0xffff6d00;
-
-function bollingerToSpec(
-  cfg: VroomChartCoreProps['bollingerBands'],
-): BollingerSpec {
-  const srcIdx = cfg?.source ? MA_SOURCES.indexOf(cfg.source) : 0;
-  return {
-    enabled: cfg?.enabled ?? false,
-    period: cfg?.period ?? 20,
-    mult: cfg?.stdDev ?? 2,
-    source: srcIdx < 0 ? 0 : srcIdx,
-    basisKind: cfg?.maType === 'ema' ? 1 : 0,
-    upperColor:
-      (cfg?.upperColor != null ? parseColor(cfg.upperColor) : null) ?? DEFAULT_BB_BAND_COLOR,
-    upperWidth: cfg?.upperWidth ?? 1,
-    middleColor:
-      (cfg?.middleColor != null ? parseColor(cfg.middleColor) : null) ?? DEFAULT_BB_BASIS_COLOR,
-    middleWidth: cfg?.middleWidth ?? 1,
-    lowerColor:
-      (cfg?.lowerColor != null ? parseColor(cfg.lowerColor) : null) ?? DEFAULT_BB_BAND_COLOR,
-    lowerWidth: cfg?.lowerWidth ?? 1,
-    fillEnabled: cfg?.fillVisible ?? true,
-    fillOpacity: cfg?.fillOpacity ?? 0.1,
-  };
-}
-
-// Ichimoku defaults. Green and red do double duty: they color span A and kijun,
-// and tint the cloud for whichever span is on top.
-const DEFAULT_ICH_GREEN = 0xff26a69a;
-const DEFAULT_ICH_RED = 0xffef5350;
-const DEFAULT_ICH_BLUE = 0xff2962ff;
-const DEFAULT_ICH_ORANGE = 0xffff6d00;
-const DEFAULT_ICH_TEAL = 0xff00bcd4;
-
-function ichimokuToSpec(cfg: VroomChartCoreProps['ichimoku']): IchimokuSpec {
-  const color = (v: string | number | undefined, fallback: number) =>
-    (v != null ? parseColor(v) : null) ?? fallback;
-  return {
-    enabled: cfg?.enabled ?? false,
-    tenkanPeriod: cfg?.tenkanPeriod ?? 9,
-    kijunPeriod: cfg?.kijunPeriod ?? 26,
-    senkouBPeriod: cfg?.senkouBPeriod ?? 52,
-    displacement: cfg?.displacement ?? 26,
-    tenkanColor: color(cfg?.tenkanColor, DEFAULT_ICH_BLUE),
-    tenkanWidth: cfg?.tenkanWidth ?? 1,
-    tenkanEnabled: cfg?.tenkanVisible ?? true,
-    kijunColor: color(cfg?.kijunColor, DEFAULT_ICH_RED),
-    kijunWidth: cfg?.kijunWidth ?? 1,
-    kijunEnabled: cfg?.kijunVisible ?? true,
-    senkouAColor: color(cfg?.senkouAColor, DEFAULT_ICH_GREEN),
-    senkouAWidth: cfg?.senkouAWidth ?? 1,
-    senkouAEnabled: cfg?.senkouAVisible ?? true,
-    senkouBColor: color(cfg?.senkouBColor, DEFAULT_ICH_ORANGE),
-    senkouBWidth: cfg?.senkouBWidth ?? 1,
-    senkouBEnabled: cfg?.senkouBVisible ?? true,
-    chikouColor: color(cfg?.chikouColor, DEFAULT_ICH_TEAL),
-    chikouWidth: cfg?.chikouWidth ?? 1,
-    chikouEnabled: cfg?.chikouVisible ?? true,
-    cloudEnabled: cfg?.cloudVisible ?? true,
-    bullishCloudColor: color(cfg?.bullishCloudColor, DEFAULT_ICH_GREEN),
-    bearishCloudColor: color(cfg?.bearishCloudColor, DEFAULT_ICH_RED),
-    cloudOpacity: cfg?.cloudOpacity ?? 0.15,
-  };
-}
-
-// Fair Value Gap defaults. The border colors fall back to the fill color, so a
-// config that only restyles the fill keeps its outline in the same hue.
-const DEFAULT_FVG_GREEN = 0xff26a69a;
-const DEFAULT_FVG_RED = 0xffef5350;
-const FVG_FILL_TYPES = ['close', 'wick'] as const;
-const FVG_BORDER_STYLES = ['solid', 'dotted', 'dashed'] as const;
-
-function fvgToSpec(
-  cfg: VroomChartCoreProps['fairValueGaps'],
-): FairValueGapsSpec {
-  const color = (v: string | number | undefined, fallback: number) =>
-    (v != null ? parseColor(v) : null) ?? fallback;
-  const bullish = color(cfg?.bullishColor, DEFAULT_FVG_GREEN);
-  const bearish = color(cfg?.bearishColor, DEFAULT_FVG_RED);
-  return {
-    enabled: cfg?.enabled ?? false,
-    maxBarsBack: cfg?.maxBarsBack ?? 300,
-    waitForClose: cfg?.waitForClose ?? false,
-    fillType: Math.max(0, FVG_FILL_TYPES.indexOf(cfg?.fillType ?? 'close')),
-    deleteAfterFill: cfg?.deleteAfterFill ?? true,
-    extendBoxes: cfg?.extendBoxes ?? false,
-    boxLength: cfg?.boxLength ?? 20,
-    bullishColor: bullish,
-    bearishColor: bearish,
-    opacity: cfg?.opacity ?? 0.15,
-    borderEnabled: cfg?.borderVisible ?? true,
-    borderStyle: Math.max(
-      0,
-      FVG_BORDER_STYLES.indexOf(cfg?.borderStyle ?? 'solid'),
-    ),
-    borderWidth: cfg?.borderWidth ?? 1,
-    bullishBorderColor: color(cfg?.bullishBorderColor, bullish),
-    bearishBorderColor: color(cfg?.bearishBorderColor, bearish),
-    labelsEnabled: cfg?.showLabels ?? true,
-    label: cfg?.label ?? 'FVG',
-    labelDistance: cfg?.labelDistance ?? 10,
-    // Alpha 0 is the core's "inherit the border color" sentinel.
-    labelColor: color(cfg?.labelColor, 0),
-    labelFontSize: cfg?.labelFontSize ?? 0,
-    showInverse: cfg?.showInverse ?? false,
-    inverseBullishColor: color(cfg?.inverseBullishColor, bullish),
-    inverseBearishColor: color(cfg?.inverseBearishColor, bearish),
-    inverseLabel: cfg?.inverseLabel ?? 'iFVG',
-  };
-}
-
-function macdToSpec(cfg: VroomChartCoreProps['macd']): MACDSpec {
-  const srcIdx = cfg?.source ? MA_SOURCES.indexOf(cfg.source) : 0;
-  return {
-    enabled: cfg?.enabled ?? false,
-    fast: cfg?.fast ?? 12,
-    slow: cfg?.slow ?? 26,
-    signal: cfg?.signal ?? 9,
-    source: srcIdx < 0 ? 0 : srcIdx,
-    maKind: cfg?.maType === 'sma' ? 0 : 1,
-    signalMaKind: cfg?.signalMaType === 'sma' ? 0 : 1,
-    lineColor: inheritColor(cfg?.lineColor),
-    lineWidth: cfg?.lineWidth ?? -1,
-    lineVisible: cfg?.lineVisible ?? true,
-    signalColor: inheritColor(cfg?.signalColor),
-    signalWidth: cfg?.signalWidth ?? -1,
-    signalVisible: cfg?.signalVisible ?? true,
-    histVisible: cfg?.histogramVisible ?? true,
-    histUpColor: inheritColor(cfg?.histogramUpColor),
-    histUpFadingColor: inheritColor(cfg?.histogramUpFadingColor),
-    histDownColor: inheritColor(cfg?.histogramDownColor),
-    histDownFadingColor: inheritColor(cfg?.histogramDownFadingColor),
-    zeroColor: inheritColor(cfg?.zeroLineColor),
-    zeroVisible: cfg?.zeroLineVisible ?? true,
-  };
-}
-
-function atrToSpec(cfg: VroomChartCoreProps['atr']): ATRSpec {
-  return {
-    enabled: cfg?.enabled ?? false,
-    period: cfg?.period ?? 14,
-    smoothing: Math.max(0, ATR_SMOOTHINGS.indexOf(cfg?.smoothing ?? 'rma')),
-    lineColor: inheritColor(cfg?.lineColor),
-    lineWidth: cfg?.lineWidth ?? -1,
-  };
 }
 
 // Unset style fields go down as the core's inherit sentinels (negative float,
@@ -533,9 +326,13 @@ export type UseChartCore = {
    * owns the hovered badge.
    */
   dismissFootprintRef: React.RefObject<(() => void) | null>;
+  /** Runs the `indicators` prop; the crosshair reads its panes and readouts. */
+  indicatorHost: IndicatorHost;
   /** Measured CSS size of the container (0 until first layout). */
   size: { width: number; height: number };
 };
+
+const NO_INDICATORS: readonly VroomIndicator<unknown>[] = [];
 
 export function useChartCore(
   props: VroomChartCoreProps,
@@ -559,14 +356,7 @@ export function useChartCore(
     streamTransitionMs,
     reduceMotion,
     theme,
-    rsi,
-    macd,
-    atr,
-    movingAverages,
-    vwap,
-    bollingerBands,
-    ichimoku,
-    fairValueGaps,
+    indicators,
     volume,
     drawings,
     liquidity,
@@ -581,6 +371,8 @@ export function useChartCore(
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const handleRef = useRef<VroomChartHandle | null>(null);
+  const indicatorHostRef = useRef<IndicatorHost>(null!);
+  indicatorHostRef.current ??= new IndicatorHost();
   // What the core currently holds, for classifying the next data change.
   // Keyed by handle so a recreated core is treated as a fresh initial load.
   const prevDataRef = useRef<{
@@ -666,8 +458,8 @@ export function useChartCore(
   const dismissFootprintRef = useRef<(() => void) | null>(null);
 
   // What scrollToLatest and the away check measure against, read at frame time.
-  const latestRef = useRef({ candles, ichimoku, awayBars: props.awayFromLatestBars });
-  latestRef.current = { candles, ichimoku, awayBars: props.awayFromLatestBars };
+  const latestRef = useRef({ candles, awayBars: props.awayFromLatestBars });
+  latestRef.current = { candles, awayBars: props.awayFromLatestBars };
   const onAwayRef = useRef(props.onAwayFromLatestChange);
   onAwayRef.current = props.onAwayFromLatestChange;
   const awayRef = useRef(false);
@@ -675,11 +467,10 @@ export function useChartCore(
 
   // The window scrollToLatest lands on, or null with too little data to place it.
   const latestTarget = useCallback((h: VroomChartHandle): VisibleRange | null => {
-    const { candles: c, ichimoku: ich } = latestRef.current;
+    const { candles: c } = latestRef.current;
     const stepMs = inferStepMs(c);
     if (stepMs == null) return null;
-    const displacement = ich?.enabled ? ich.displacement ?? 26 : 0;
-    const futureMs = Math.max(0, displacement) * stepMs;
+    const futureMs = Math.max(0, indicatorHostRef.current.futureBars()) * stepMs;
     return latestWindow(h.getVisibleRange(), c[c.length - 1].timeMs, stepMs, futureMs);
   }, []);
 
@@ -942,14 +733,11 @@ export function useChartCore(
 
   // Stable deps so inline object/array literals don't re-run every render.
   const themeKey = theme ? JSON.stringify(theme) : '';
-  const rsiKey = rsi ? JSON.stringify(rsi) : '';
-  const macdKey = macd ? JSON.stringify(macd) : '';
-  const atrKey = atr ? JSON.stringify(atr) : '';
-  const maKey = movingAverages ? JSON.stringify(movingAverages) : '';
-  const vwapKey = vwap ? JSON.stringify(vwap) : '';
-  const bollingerKey = bollingerBands ? JSON.stringify(bollingerBands) : '';
-  const ichimokuKey = ichimoku ? JSON.stringify(ichimoku) : '';
-  const fvgKey = fairValueGaps ? JSON.stringify(fairValueGaps) : '';
+  // An indicator recomputes when its `key` changes, so that's what the push
+  // effect has to notice.
+  const indicatorsKey = (indicators ?? NO_INDICATORS)
+    .map((i) => `${i.id}\u0000${i.key ?? ''}`)
+    .join('\u0001');
   const volumeKey = volume ? JSON.stringify(volume) : '';
   const drawingsKey = drawingsKeyOf(drawings);
   const liquidityKey = liquidity ? JSON.stringify(liquidity) : '';
@@ -993,10 +781,6 @@ export function useChartCore(
     if (!h || width <= 0 || height <= 0) return;
     const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
     h.setSize(width, height, dpr);
-    // Ahead of setCandles, like setDefaultCandleWidth below: the default framing
-    // runs inside setCandles and reserves room past the newest candle for
-    // Ichimoku's leading spans, so it has to already know they're coming.
-    h.setIchimoku(ichimokuToSpec(ichimoku));
 
     const lineMissed = lineMissedRef.current && candles.length > 0;
     lineMissedRef.current = false;
@@ -1170,6 +954,11 @@ export function useChartCore(
         ) {
           h.setDefaultCandleWidth(defaultCandleWidth);
         }
+        // A fresh core frames itself inside setCandles, so it has to hold the
+        // layers by then to leave the room they draw into past the newest bar.
+        if (freshHandle) {
+          indicatorHostRef.current.sync(h, indicators ?? NO_INDICATORS, candles, indicatorTheme(theme));
+        }
 
         h.setCandles(packCandles(candles));
 
@@ -1225,13 +1014,11 @@ export function useChartCore(
     // The tip dot stays, only its animation drops. Also stops the pulse from
     // pinning a rAF loop for a user who asked for less motion.
     if (reducedMotion()) h.setFloat(FloatKey.LineTipPulse, 0);
-    h.setRSI(rsiToSpec(rsi));
-    h.setMACD(macdToSpec(macd));
-    h.setATR(atrToSpec(atr));
-    h.setOverlays((movingAverages ?? []).map(overlayToNumeric));
-    h.setVWAP(vwapToSpec(vwap));
-    h.setBollinger(bollingerToSpec(bollingerBands));
-    h.setFairValueGaps(fvgToSpec(fairValueGaps));
+    // Against the candles the core holds, which an empty push leaves in place.
+    // After setCandles above: the core only draws a series that lines up with
+    // its candles, so the layers have to be restated before the next paint.
+    const held = prevDataRef.current?.handle === h ? prevDataRef.current.candles : [];
+    indicatorHostRef.current.sync(h, indicators ?? NO_INDICATORS, held, indicatorTheme(theme));
     h.setVolume(volumeToSpec(volume));
     // setVolume snaps the collapse scalar to its `enabled`, which would cut a
     // toggle animation short whenever this effect re-runs (a streaming candle,
@@ -1261,11 +1048,10 @@ export function useChartCore(
         : EMPTY_FOOTPRINTS,
     );
     scheduleRender();
-    // theme/rsi/macd/atr/movingAverages/vwap/bollingerBands/ichimoku/
-    // fairValueGaps/volume/drawings/liquidity/priceLines/footprints tracked via
-    // *Key deps.
+    // theme/indicators/volume/drawings/liquidity/priceLines/footprints tracked
+    // via *Key deps.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, width, height, candles, showLoadingLine, seriesKey, explicit, startMs, endMs, defaultCandleWidth, themeKey, rsiKey, macdKey, atrKey, maKey, vwapKey, bollingerKey, ichimokuKey, fvgKey, volumeKey, drawingsKey, liquidityKey, priceLinesKey, footprintsKey, scheduleRender, startIntervalMorph, startLoadingHandoff, endIntervalMorph, startStreamAnim, settleStream]);
+  }, [ready, width, height, candles, showLoadingLine, seriesKey, explicit, startMs, endMs, defaultCandleWidth, themeKey, indicatorsKey, volumeKey, drawingsKey, liquidityKey, priceLinesKey, footprintsKey, scheduleRender, startIntervalMorph, startLoadingHandoff, endIntervalMorph, startStreamAnim, settleStream]);
 
   // Animate the candle↔line transition when `chartType` changes. The core is
   // driven per-frame with a (collapse, fade) blend; we own the eased clock here
@@ -1547,6 +1333,7 @@ export function useChartCore(
     afterPresentRef,
     resyncEditRef,
     dismissFootprintRef,
+    indicatorHost: indicatorHostRef.current,
     size: { width, height },
   };
 }

@@ -1,22 +1,59 @@
 ---
 title: "Indicators"
-description: "vroom ships eight indicator families."
+description: "Indicators are plugins you pass to the chart's indicators prop."
 ---
 
-vroom ships eight indicator families. Three render in their own **pane below the
-candles** (RSI, MACD, ATR); five are **overlays drawn on the price pane** (moving
-averages, VWAP, Bollinger Bands, Ichimoku, Fair Value Gaps). Each is configured
-through its own prop and is off until you enable it.
+Indicators are plugins. Pass a list of them to the chart's `indicators` prop and
+the chart draws them in that order:
+
+```tsx
+import { VroomChart } from '@vroomchart/react'; // or 'react-native-vroom-chart'
+import { ema, rsi, macd } from '@vroomchart/core-indicators';
+import { fairValueGaps } from '@vroomchart/fair-value-gaps';
+
+<VroomChart candles={candles} indicators={[ema(21), fairValueGaps(), rsi(), macd()]} />
+```
+
+Two packages ship the stock set:
+
+| Package | Indicators |
+| --- | --- |
+| `@vroomchart/core-indicators` | RSI, MACD, ATR, moving averages (SMA / EMA), VWAP, Bollinger Bands, Ichimoku |
+| `@vroomchart/fair-value-gaps` | Fair Value Gaps |
+
+```sh
+npm install @vroomchart/core-indicators @vroomchart/fair-value-gaps
+```
+
+RSI, MACD and ATR each add a **pane below the candles**. The rest draw on the
+**price pane**. Panes stack in the order their indicators appear in the list,
+each a fixed share of the chart height, so the candles keep what's left.
+
+Each factory takes an optional config. Every field is optional, and an unset
+style field keeps the stock look, following the theme where the indicator has
+a themed default. The math runs in TypeScript when the candles, the theme or
+the config change. The chart's C++ core keeps the result and redraws it on
+every pan and zoom without calling back into JavaScript.
+
+To show two of the same indicator, give each its own `id`:
+
+```tsx
+indicators={[rsi({ id: 'rsi-fast', period: 7 }), rsi({ id: 'rsi-slow', period: 21 })]}
+```
+
+Volume bars, liquidity bands and footprints are part of the chart itself and
+keep their own props (`volume`, `liquidity`, `footprints`). To write your own
+indicator, see [Custom indicators](./custom-indicators.md).
 
 ## RSI
 
 Wilder's RSI in a pane below the candles, with configurable bands and an optional
-moving-average trendline. See [`RSIConfig`](../reference/index.md).
+moving-average trendline. Configured by `RSIConfig`.
 
 ```tsx
 <VroomChart
   candles={candles}
-  rsi={{ enabled: true, period: 14, upperBand: 70, lowerBand: 30, maVisible: true, maPeriod: 14 }}
+  indicators={[rsi({ period: 14, upperBand: 70, lowerBand: 30, maVisible: true, maPeriod: 14 })]}
 />
 ```
 
@@ -32,15 +69,16 @@ own color, and the two lines share the same width scale as everywhere else.
 ```tsx
 <VroomChart
   candles={candles}
-  rsi={{
-    enabled: true,
-    maType: 'ema',
-    lineColor: '#8957e5',
-    lineWidth: 2,
-    maColor: '#d29922',
-    maWidth: 2,
-    bandColor: '#30363d',
-  }}
+  indicators={[
+    rsi({
+      maType: 'ema',
+      lineColor: '#8957e5',
+      lineWidth: 2,
+      maColor: '#d29922',
+      maWidth: 2,
+      bandColor: '#30363d',
+    }),
+  ]}
 />
 ```
 
@@ -56,19 +94,19 @@ rule and deepening the further the reading goes, in the theme's `accentBull` and
 
 MACD in its own pane below the candles: the gap between a fast and a slow moving
 average, a signal line smoothing that gap, and a histogram of the distance
-between the two. See [`MACDConfig`](../reference/index.md).
+between the two. Configured by `MACDConfig`.
 
 ```tsx
-<VroomChart candles={candles} macd={{ enabled: true, fast: 12, slow: 26, signal: 9 }} />
+<VroomChart candles={candles} indicators={[macd({ fast: 12, slow: 26, signal: 9 })]} />
 ```
 
 Defaults: `fast` 12, `slow` 26 (forced greater than `fast`), `signal` 9.
 
 ### Inputs
 
-- `source` — price input ([`MASource`](../reference/index.md)) for the fast and
+- `source` — price input (`MASource`) for the fast and
   slow legs: `close` (default), `open`, `high`, `low`, `hl2`, `hlc3`, `ohlc4`.
-- `maType` — the averaging for both legs ([`MAKind`](../reference/index.md)):
+- `maType` — the averaging for both legs (`MAKind`):
   `'ema'` (default) or `'sma'`.
 - `signalMaType` — same, for the signal line.
 
@@ -82,18 +120,19 @@ falling back toward it.
 ```tsx
 <VroomChart
   candles={candles}
-  macd={{
-    enabled: true,
-    lineColor: '#2962ff',
-    lineWidth: 2,
-    signalColor: '#ff6d00',
-    signalWidth: 2,
-    histogramUpColor: '#26a69a',
-    histogramUpFadingColor: '#b2dfdb',
-    histogramDownColor: '#ef5350',
-    histogramDownFadingColor: '#ffcdd2',
-    zeroLineColor: '#484f58',
-  }}
+  indicators={[
+    macd({
+      lineColor: '#2962ff',
+      lineWidth: 2,
+      signalColor: '#ff6d00',
+      signalWidth: 2,
+      histogramUpColor: '#26a69a',
+      histogramUpFadingColor: '#b2dfdb',
+      histogramDownColor: '#ef5350',
+      histogramDownFadingColor: '#ffcdd2',
+      zeroLineColor: '#484f58',
+    }),
+  ]}
 />
 ```
 
@@ -105,18 +144,13 @@ for a flat, single-color histogram.
 Hide any part with `lineVisible`, `signalVisible`, `histogramVisible`, or
 `zeroLineVisible` — the pane rescales to fit whatever is left on show.
 
-> RSI, MACD, and ATR each take their own pane. Enable more than one and they
-> stack below the chart in the order you turned them on, the most recent at the
-> bottom. Each pane is a fixed share of the chart height, so the candles keep
-> what's left.
-
 ## ATR
 
 Average True Range in its own pane below the candles: a single line measuring
-volatility. See [`ATRConfig`](../reference/index.md).
+volatility. Configured by `ATRConfig`.
 
 ```tsx
-<VroomChart candles={candles} atr={{ enabled: true, period: 14 }} />
+<VroomChart candles={candles} indicators={[atr({ period: 14 })]} />
 ```
 
 True Range is the widest of three spans on a bar — its own high-low, and the
@@ -133,7 +167,7 @@ series smoothed over `period` bars — default 14, Wilder's original.
 
 ### Smoothing
 
-`smoothing` ([`ATRSmoothing`](../reference/index.md)) picks how the true-range
+`smoothing` (`ATRSmoothing`) picks how the true-range
 series is averaged:
 
 - `'rma'` (default) — Wilder's running average, `alpha = 1/period`. The slowest
@@ -157,41 +191,45 @@ strip to zoom the pane vertically.
 ```tsx
 <VroomChart
   candles={candles}
-  atr={{ enabled: true, period: 20, smoothing: 'ema', lineColor: '#26a69a', lineWidth: 2 }}
+  indicators={[atr({ period: 20, smoothing: 'ema', lineColor: '#26a69a', lineWidth: 2 })]}
 />
 ```
 
 ## Moving averages (SMA / EMA)
 
-Pass an array of overlay lines via `movingAverages` to draw a ribbon directly on
-the price pane. Each entry is a [`MovingAverageOverlay`](../reference/index.md).
+Each moving average is one line on the price pane. `sma(period, config)` and
+`ema(period, config)` are shorthands for `movingAverage({ maType, period, ...config })`,
+which takes a `MovingAverageConfig`.
 
 ```tsx
 <VroomChart
   candles={candles}
-  movingAverages={[
-    { maType: 'ema', period: 9, color: '#ffa726' },
-    { maType: 'ema', period: 21, color: '#26c6da' },
-    { maType: 'sma', period: 50, source: 'hlc3', width: 2 },
+  indicators={[
+    ema(9, { color: '#ffa726' }),
+    ema(21, { color: '#26c6da' }),
+    sma(50, { source: 'hlc3', width: 2 }),
   ]}
 />
 ```
 
-- `maType` — the averaging ([`MAKind`](../reference/index.md)): `'sma'` or `'ema'`.
+A line's default `id` is `` `${maType}-${period}-${source}` ``, such as
+`'ema-21-close'`, so two lines only need an explicit `id` when all three match.
+
+- `maType` — the averaging (`MAKind`): `'sma'` or `'ema'`.
 - `period` — lookback in candles.
-- `source` — price input ([`MASource`](../reference/index.md)): `close` (default),
+- `source` — price input (`MASource`): `close` (default),
   `open`, `high`, `low`, `hl2`, `hlc3`, `ohlc4`.
 - `color` / `width` — line styling.
 
 ## VWAP
 
 Session-anchored VWAP as a single line on the price pane, resetting each session.
-See [`VWAPConfig`](../reference/index.md).
+Configured by `VWAPConfig`.
 
 ```tsx
 <VroomChart
   candles={candles}
-  vwap={{ enabled: true, resetMinutes: 0, color: '#00bcd4', width: 1.5 }}
+  indicators={[vwap({ resetMinutes: 0, color: '#00bcd4', width: 1.5 })]}
 />
 ```
 
@@ -202,13 +240,10 @@ pass `9 * 60 + 30` for a 09:30 UTC reset. The line breaks at each reset.
 
 Three lines on the price pane — a basis moving average with an upper and lower
 band ± N standard deviations away — plus a translucent fill between the bands.
-See [`BollingerBandsConfig`](../reference/index.md).
+Configured by `BollingerBandsConfig`.
 
 ```tsx
-<VroomChart
-  candles={candles}
-  bollingerBands={{ enabled: true, period: 20, stdDev: 2 }}
-/>
+<VroomChart candles={candles} indicators={[bollingerBands({ period: 20, stdDev: 2 })]} />
 ```
 
 The formula: `middle = MA(source, period)`; `upper/lower = middle ± stdDev × σ`,
@@ -220,8 +255,8 @@ still computed around the window's arithmetic mean (the standard definition).
 | --- | --- | --- |
 | `period` | `20` | Lookback in candles, clamped to ≥ 1. |
 | `stdDev` | `2` | Standard-deviation multiplier. |
-| `source` | `'close'` | Any [`MASource`](../reference/index.md). |
-| `maType` | `'sma'` | Basis-line averaging ([`MAKind`](../reference/index.md)). |
+| `source` | `'close'` | Any `MASource`. |
+| `maType` | `'sma'` | Basis-line averaging (`MAKind`). |
 | `upperColor` / `lowerColor` | blue | Band line colors. |
 | `middleColor` | orange | Basis line color. |
 | `upperWidth` / `middleWidth` / `lowerWidth` | `1` | Stroke widths in px. |
@@ -234,10 +269,10 @@ and fill start at the first fully-formed window.
 ## Ichimoku Cloud
 
 Five lines on the price pane plus the cloud (kumo) shaded between the two
-leading spans. See [`IchimokuConfig`](../reference/index.md).
+leading spans. Configured by `IchimokuConfig`.
 
 ```tsx
-<VroomChart candles={candles} ichimoku={{ enabled: true }} />
+<VroomChart candles={candles} indicators={[ichimoku()]} />
 ```
 
 | Line | Formula | Drawn |
@@ -257,7 +292,7 @@ crossover.
 The leading spans are plotted 26 bars into the future by default, where no
 candle exists yet. That is the point of them — the cloud is a forecast of
 support and resistance — so the chart reserves that much empty time on the
-right when it frames itself, and enabling the indicator later pulls the view
+right when it frames itself, and adding the indicator later pulls the view
 forward to match. You do not need to pan to see the forward cloud.
 
 If you drive the viewport yourself with `visibleRange`, leave room for it: the
@@ -276,9 +311,6 @@ cloud can run off the top or bottom of the pane.
 | `senkouBPeriod` | `52` | Span B lookback, clamped to ≥ 1. |
 | `displacement` | `26` | Bars the cloud leads and Chikou lags by, clamped to ≥ 0. |
 
-Changing `displacement` only moves what's already drawn — the lines don't
-recompute — so it's cheap to animate or bind to a slider.
-
 ### Styling
 
 Each of the five lines takes its own color, width, and visibility, and the cloud
@@ -287,18 +319,19 @@ takes a color per direction plus an opacity.
 ```tsx
 <VroomChart
   candles={candles}
-  ichimoku={{
-    enabled: true,
-    tenkanColor: '#2962ff',
-    tenkanWidth: 1,
-    kijunColor: '#ef5350',
-    senkouAColor: '#26a69a',
-    senkouBColor: '#ff6d00',
-    chikouColor: '#00bcd4',
-    bullishCloudColor: '#26a69a',
-    bearishCloudColor: '#ef5350',
-    cloudOpacity: 0.15,
-  }}
+  indicators={[
+    ichimoku({
+      tenkanColor: '#2962ff',
+      tenkanWidth: 1,
+      kijunColor: '#ef5350',
+      senkouAColor: '#26a69a',
+      senkouBColor: '#ff6d00',
+      chikouColor: '#00bcd4',
+      bullishCloudColor: '#26a69a',
+      bearishCloudColor: '#ef5350',
+      cloudOpacity: 0.15,
+    }),
+  ]}
 />
 ```
 
@@ -313,11 +346,13 @@ Each line starts at the first fully-formed window of its own lookback, so span B
 ## Fair Value Gaps
 
 Shaded boxes over three-candle imbalances — a run so fast the first and third
-candles' wicks never overlap, leaving a band of price that was skipped. See
-[`FairValueGapsConfig`](../reference/index.md).
+candles' wicks never overlap, leaving a band of price that was skipped. From
+`@vroomchart/fair-value-gaps`, configured by `FairValueGapsConfig`.
 
 ```tsx
-<VroomChart candles={candles} fairValueGaps={{ enabled: true }} />
+import { fairValueGaps } from '@vroomchart/fair-value-gaps';
+
+<VroomChart candles={candles} indicators={[fairValueGaps()]} />
 ```
 
 A gap forms around the middle bar of the three:
@@ -343,8 +378,7 @@ disappears and only live imbalances remain. Turn it off and the box stays but
 stops at the bar that filled it, leaving a record of where the rebalance
 happened.
 
-Filling is always tracked, so toggling `deleteAfterFill` or switching `fillType`
-costs nothing but a redraw.
+Filling is always tracked, whichever way `deleteAfterFill` is set.
 
 ### Inversion
 
@@ -354,7 +388,7 @@ through becomes a zone of the opposite kind, and it stays on the chart until
 price reclaims it.
 
 ```tsx
-<VroomChart candles={candles} fairValueGaps={{ enabled: true, showInverse: true }} />
+<VroomChart candles={candles} indicators={[fairValueGaps({ showInverse: true })]} />
 ```
 
 | Was | Becomes | Ends when |
@@ -393,24 +427,21 @@ With `waitForClose` off, a gap formed by the still-forming bar appears
 immediately — and disappears again if that bar fills back in. Turn it on if you
 only want confirmed setups.
 
-Only these four options rescan the series: `enabled`, `maxBarsBack`,
-`waitForClose` and `fillType`. Box geometry, colors, labels and `showInverse`
-are all applied when drawing, so they're cheap to bind to a control.
-
 ### Styling
 
 ```tsx
 <VroomChart
   candles={candles}
-  fairValueGaps={{
-    enabled: true,
-    bullishColor: '#26a69a',
-    bearishColor: '#ff9800',
-    opacity: 0.15,
-    borderStyle: 'dashed',
-    borderWidth: 1,
-    label: 'FVG',
-  }}
+  indicators={[
+    fairValueGaps({
+      bullishColor: '#26a69a',
+      bearishColor: '#ff9800',
+      opacity: 0.15,
+      borderStyle: 'dashed',
+      borderWidth: 1,
+      label: 'FVG',
+    }),
+  ]}
 />
 ```
 
@@ -428,3 +459,20 @@ font size.
 
 Like every other price-pane overlay, gap boxes don't feed the automatic y-axis
 fit, which frames the candles alone.
+
+## Computing values without a chart
+
+Each package also exports its math as plain functions over `Candle[]`, for
+backtests, alerts, or an agent's market summary. Series come back as
+`Float64Array`s aligned to the candles, with `NaN` through each warmup, and
+`computeFairValueGaps` returns the gaps themselves:
+
+```ts
+import { computeRSI, computeMACD, computeMA } from '@vroomchart/core-indicators';
+import { computeFairValueGaps } from '@vroomchart/fair-value-gaps';
+
+const rsi14 = computeRSI(candles, 14);
+const { macd, signal, histogram } = computeMACD(candles, { fast: 12, slow: 26, signal: 9 });
+const ema21 = computeMA(candles, 'ema', 21);
+const gaps = computeFairValueGaps(candles, { maxBarsBack: 300 });
+```

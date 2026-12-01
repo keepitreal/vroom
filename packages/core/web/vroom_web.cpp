@@ -63,6 +63,35 @@ namespace {
 
 namespace em = emscripten;
 
+// `o[key]` as a T, or `fallback` when it's undefined or null.
+template <typename T>
+T num_or(const em::val& o, const char* key, T fallback) {
+  const em::val v = o[key];
+  return v.isUndefined() || v.isNull() ? fallback : v.as<T>();
+}
+
+bool bool_or(const em::val& o, const char* key) {
+  const em::val v = o[key];
+  return !v.isUndefined() && !v.isNull() && v.as<bool>();
+}
+
+std::string str_or(const em::val& o, const char* key) {
+  const em::val v = o[key];
+  return v.isUndefined() || v.isNull() ? std::string() : v.as<std::string>();
+}
+
+// Copies a JS typed array (or array) into `out`; empty when absent.
+template <typename T>
+void copy_typed(const em::val& arr, std::vector<T>& out) {
+  out.clear();
+  if (arr.isUndefined() || arr.isNull()) return;
+  const size_t len = arr["length"].as<size_t>();
+  out.resize(len);
+  if (len == 0) return;
+  em::val view{em::typed_memory_view(len, out.data())};
+  view.call<void>("set", arr);
+}
+
 class WebChart {
  public:
   explicit WebChart(std::string canvas_selector)
@@ -198,163 +227,86 @@ class WebChart {
   }
   void clearCrosshair() { vroom_chart_clear_crosshair(chart_); }
 
-  // `s` is a JS object {enabled, period, upperBand, lowerBand, maPeriod,
-  // maKind, maVisible, lineColor, lineWidth, lineVisible, maColor, maWidth,
-  // bandColor, bandsVisible, extremeFill}.
-  void setRSI(const em::val& s) {
-    VroomRSI cfg{};
-    cfg.enabled = s["enabled"].as<bool>() ? 1 : 0;
-    cfg.period = s["period"].as<int32_t>();
-    cfg.upper_band = s["upperBand"].as<double>();
-    cfg.lower_band = s["lowerBand"].as<double>();
-    cfg.ma_period = s["maPeriod"].as<int32_t>();
-    cfg.ma_kind = s["maKind"].as<int32_t>();
-    cfg.ma_visible = s["maVisible"].as<bool>() ? 1 : 0;
-    cfg.line_color = s["lineColor"].as<uint32_t>();
-    cfg.line_width = s["lineWidth"].as<float>();
-    cfg.line_visible = s["lineVisible"].as<bool>() ? 1 : 0;
-    cfg.ma_color = s["maColor"].as<uint32_t>();
-    cfg.ma_width = s["maWidth"].as<float>();
-    cfg.band_color = s["bandColor"].as<uint32_t>();
-    cfg.bands_visible = s["bandsVisible"].as<bool>() ? 1 : 0;
-    cfg.extreme_fill = s["extremeFill"].as<bool>() ? 1 : 0;
-    vroom_chart_set_rsi(chart_, &cfg);
+  // --- layers (host-computed indicators) ---------------------------------
+  // `panes` is a JS array of {id, scaleMode, min, max, pad, decimals,
+  // caption, peakLabel}; missing fields take the C defaults.
+  void setPanes(const em::val& panes) {
+    const size_t n = panes["length"].as<size_t>();
+    std::vector<std::string> ids(n), captions(n);
+    std::vector<VroomPane> out(n);
+    for (size_t i = 0; i < n; ++i) {
+      const em::val p = panes[i];
+      ids[i] = p["id"].as<std::string>();
+      captions[i] = str_or(p, "caption");
+      VroomPane& o = out[i];
+      o.id = ids[i].c_str();
+      o.scale_mode = num_or<int32_t>(p, "scaleMode", VROOM_PANE_SCALE_FIXED);
+      o.min = num_or<double>(p, "min", 0.0);
+      o.max = num_or<double>(p, "max", 100.0);
+      o.pad = num_or<float>(p, "pad", 0.f);
+      o.decimals = num_or<int32_t>(p, "decimals", -1);
+      o.caption = captions[i].c_str();
+      o.peak_label = bool_or(p, "peakLabel") ? 1 : 0;
+    }
+    vroom_chart_set_panes(chart_, out.data(), n);
   }
-  // `s` is a JS object {enabled, fast, slow, signal, source, maKind,
-  // signalMaKind, lineColor, lineWidth, lineVisible, signalColor, signalWidth,
-  // signalVisible, histVisible, histUpColor, histUpFadingColor, histDownColor,
-  // histDownFadingColor, zeroColor, zeroVisible}.
-  void setMACD(const em::val& s) {
-    VroomMACD cfg{};
-    cfg.enabled = s["enabled"].as<bool>() ? 1 : 0;
-    cfg.fast = s["fast"].as<int32_t>();
-    cfg.slow = s["slow"].as<int32_t>();
-    cfg.signal = s["signal"].as<int32_t>();
-    cfg.source = s["source"].as<int32_t>();
-    cfg.ma_kind = s["maKind"].as<int32_t>();
-    cfg.signal_ma_kind = s["signalMaKind"].as<int32_t>();
-    cfg.line_color = s["lineColor"].as<uint32_t>();
-    cfg.line_width = s["lineWidth"].as<float>();
-    cfg.line_visible = s["lineVisible"].as<bool>() ? 1 : 0;
-    cfg.signal_color = s["signalColor"].as<uint32_t>();
-    cfg.signal_width = s["signalWidth"].as<float>();
-    cfg.signal_visible = s["signalVisible"].as<bool>() ? 1 : 0;
-    cfg.hist_visible = s["histVisible"].as<bool>() ? 1 : 0;
-    cfg.hist_up_color = s["histUpColor"].as<uint32_t>();
-    cfg.hist_up_fading_color = s["histUpFadingColor"].as<uint32_t>();
-    cfg.hist_down_color = s["histDownColor"].as<uint32_t>();
-    cfg.hist_down_fading_color = s["histDownFadingColor"].as<uint32_t>();
-    cfg.zero_color = s["zeroColor"].as<uint32_t>();
-    cfg.zero_visible = s["zeroVisible"].as<bool>() ? 1 : 0;
-    vroom_chart_set_macd(chart_, &cfg);
+  // `l` is {id, pane?, slot, futureSlots, primitives: [...]}; each primitive
+  // mirrors VroomPrimitive in camelCase, with `values` / `values2` as
+  // Float64Arrays and `breaks` as a Uint8Array. Everything is copied.
+  void setLayer(const em::val& l) {
+    const std::string id = l["id"].as<std::string>();
+    const std::string pane = str_or(l, "pane");
+    const em::val prims = l["primitives"];
+    const size_t n = prims.isUndefined() ? 0 : prims["length"].as<size_t>();
+    std::vector<std::vector<double>> values(n), values2(n);
+    std::vector<std::vector<uint8_t>> breaks(n);
+    std::vector<std::string> texts(n);
+    std::vector<VroomPrimitive> out(n);
+    for (size_t i = 0; i < n; ++i) {
+      const em::val p = prims[i];
+      copy_typed(p["values"], values[i]);
+      copy_typed(p["values2"], values2[i]);
+      copy_typed(p["breaks"], breaks[i]);
+      texts[i] = str_or(p, "text");
+      VroomPrimitive& o = out[i];
+      o.kind = num_or<int32_t>(p, "kind", VROOM_PRIM_LINE);
+      o.count = values[i].size();
+      o.values = values[i].empty() ? nullptr : values[i].data();
+      o.values2 = values2[i].size() == o.count && o.count > 0 ? values2[i].data()
+                                                              : nullptr;
+      o.breaks = breaks[i].size() == o.count && o.count > 0 ? breaks[i].data()
+                                                            : nullptr;
+      o.shift_slots = num_or<int32_t>(p, "shiftSlots", 0);
+      o.color = num_or<uint32_t>(p, "color", 0u);
+      o.color2 = num_or<uint32_t>(p, "color2", 0u);
+      o.color3 = num_or<uint32_t>(p, "color3", 0u);
+      o.color4 = num_or<uint32_t>(p, "color4", 0u);
+      o.width = num_or<float>(p, "width", 0.f);
+      o.opacity = num_or<float>(p, "opacity", 1.f);
+      o.line_style = num_or<int32_t>(p, "lineStyle", 0);
+      o.level = num_or<double>(p, "level", 0.0);
+      o.level2 = num_or<double>(p, "level2", 0.0);
+      o.flags = num_or<int32_t>(p, "flags", 0);
+      o.t0 = static_cast<int64_t>(num_or<double>(p, "t0", 0.0));
+      o.t1 = static_cast<int64_t>(num_or<double>(p, "t1", 0.0));
+      o.t2 = static_cast<int64_t>(num_or<double>(p, "t2", 0.0));
+      o.y0 = num_or<double>(p, "y0", 0.0);
+      o.y1 = num_or<double>(p, "y1", 0.0);
+      o.font_size = num_or<float>(p, "fontSize", 0.f);
+      o.text = texts[i].c_str();
+    }
+    VroomLayer layer{};
+    layer.id = id.c_str();
+    layer.pane = pane.empty() ? nullptr : pane.c_str();
+    layer.slot = num_or<int32_t>(l, "slot", VROOM_LAYER_OVER_CANDLES);
+    layer.future_slots = num_or<int32_t>(l, "futureSlots", 0);
+    layer.primitives = out.data();
+    layer.count = n;
+    vroom_chart_set_layer(chart_, &layer);
   }
-  // `s` is a JS object {enabled, period, smoothing, lineColor, lineWidth}.
-  void setATR(const em::val& s) {
-    VroomATR cfg{};
-    cfg.enabled = s["enabled"].as<bool>() ? 1 : 0;
-    cfg.period = s["period"].as<int32_t>();
-    cfg.smoothing = s["smoothing"].as<int32_t>();
-    cfg.line_color = s["lineColor"].as<uint32_t>();
-    cfg.line_width = s["lineWidth"].as<float>();
-    vroom_chart_set_atr(chart_, &cfg);
-  }
-  // `s` is a JS object {enabled, resetOffsetMin, color, width}.
-  void setVWAP(const em::val& s) {
-    VroomVWAP cfg{};
-    cfg.enabled = s["enabled"].as<bool>() ? 1 : 0;
-    cfg.reset_offset_min = s["resetOffsetMin"].as<int32_t>();
-    cfg.color = s["color"].as<uint32_t>();
-    cfg.width = s["width"].as<float>();
-    vroom_chart_set_vwap(chart_, &cfg);
-  }
-  // `s` is a JS object {enabled, period, mult, source, basisKind, upperColor,
-  // upperWidth, middleColor, middleWidth, lowerColor, lowerWidth, fillEnabled,
-  // fillOpacity}.
-  void setBollinger(const em::val& s) {
-    VroomBollinger cfg{};
-    cfg.enabled = s["enabled"].as<bool>() ? 1 : 0;
-    cfg.period = s["period"].as<int32_t>();
-    cfg.mult = s["mult"].as<float>();
-    cfg.source = s["source"].as<int32_t>();
-    cfg.basis_kind = s["basisKind"].as<int32_t>();
-    cfg.upper_color = s["upperColor"].as<uint32_t>();
-    cfg.upper_width = s["upperWidth"].as<float>();
-    cfg.middle_color = s["middleColor"].as<uint32_t>();
-    cfg.middle_width = s["middleWidth"].as<float>();
-    cfg.lower_color = s["lowerColor"].as<uint32_t>();
-    cfg.lower_width = s["lowerWidth"].as<float>();
-    cfg.fill_enabled = s["fillEnabled"].as<bool>() ? 1 : 0;
-    cfg.fill_opacity = s["fillOpacity"].as<float>();
-    vroom_chart_set_bollinger(chart_, &cfg);
-  }
-  // `s` is a JS object {enabled, tenkanPeriod, kijunPeriod, senkouBPeriod,
-  // displacement, <line>Color/<line>Width/<line>Enabled for tenkan, kijun,
-  // senkouA, senkouB and chikou, cloudEnabled, bullishCloudColor,
-  // bearishCloudColor, cloudOpacity}.
-  void setIchimoku(const em::val& s) {
-    VroomIchimoku cfg{};
-    cfg.enabled = s["enabled"].as<bool>() ? 1 : 0;
-    cfg.tenkan_period = s["tenkanPeriod"].as<int32_t>();
-    cfg.kijun_period = s["kijunPeriod"].as<int32_t>();
-    cfg.senkou_b_period = s["senkouBPeriod"].as<int32_t>();
-    cfg.displacement = s["displacement"].as<int32_t>();
-    cfg.tenkan_color = s["tenkanColor"].as<uint32_t>();
-    cfg.tenkan_width = s["tenkanWidth"].as<float>();
-    cfg.tenkan_enabled = s["tenkanEnabled"].as<bool>() ? 1 : 0;
-    cfg.kijun_color = s["kijunColor"].as<uint32_t>();
-    cfg.kijun_width = s["kijunWidth"].as<float>();
-    cfg.kijun_enabled = s["kijunEnabled"].as<bool>() ? 1 : 0;
-    cfg.senkou_a_color = s["senkouAColor"].as<uint32_t>();
-    cfg.senkou_a_width = s["senkouAWidth"].as<float>();
-    cfg.senkou_a_enabled = s["senkouAEnabled"].as<bool>() ? 1 : 0;
-    cfg.senkou_b_color = s["senkouBColor"].as<uint32_t>();
-    cfg.senkou_b_width = s["senkouBWidth"].as<float>();
-    cfg.senkou_b_enabled = s["senkouBEnabled"].as<bool>() ? 1 : 0;
-    cfg.chikou_color = s["chikouColor"].as<uint32_t>();
-    cfg.chikou_width = s["chikouWidth"].as<float>();
-    cfg.chikou_enabled = s["chikouEnabled"].as<bool>() ? 1 : 0;
-    cfg.cloud_enabled = s["cloudEnabled"].as<bool>() ? 1 : 0;
-    cfg.bullish_cloud_color = s["bullishCloudColor"].as<uint32_t>();
-    cfg.bearish_cloud_color = s["bearishCloudColor"].as<uint32_t>();
-    cfg.cloud_opacity = s["cloudOpacity"].as<float>();
-    vroom_chart_set_ichimoku(chart_, &cfg);
-  }
-  // `s` is a JS object {enabled, maxBarsBack, waitForClose, fillType,
-  // deleteAfterFill, extendBoxes, boxLength, bullishColor, bearishColor,
-  // opacity, borderEnabled, borderStyle, borderWidth, bullishBorderColor,
-  // bearishBorderColor, labelsEnabled, label, labelDistance, labelColor,
-  // labelFontSize, showInverse, inverseBullishColor, inverseBearishColor,
-  // inverseLabel}. Both labels are copied by the setter.
-  void setFairValueGaps(const em::val& s) {
-    VroomFairValueGaps cfg{};
-    cfg.enabled = s["enabled"].as<bool>() ? 1 : 0;
-    cfg.max_bars_back = s["maxBarsBack"].as<int32_t>();
-    cfg.wait_for_close = s["waitForClose"].as<bool>() ? 1 : 0;
-    cfg.fill_type = s["fillType"].as<int32_t>();
-    cfg.delete_after_fill = s["deleteAfterFill"].as<bool>() ? 1 : 0;
-    cfg.extend_boxes = s["extendBoxes"].as<bool>() ? 1 : 0;
-    cfg.box_length = s["boxLength"].as<int32_t>();
-    cfg.bullish_color = s["bullishColor"].as<uint32_t>();
-    cfg.bearish_color = s["bearishColor"].as<uint32_t>();
-    cfg.opacity = s["opacity"].as<float>();
-    cfg.border_enabled = s["borderEnabled"].as<bool>() ? 1 : 0;
-    cfg.border_style = s["borderStyle"].as<int32_t>();
-    cfg.border_width = s["borderWidth"].as<float>();
-    cfg.bullish_border_color = s["bullishBorderColor"].as<uint32_t>();
-    cfg.bearish_border_color = s["bearishBorderColor"].as<uint32_t>();
-    cfg.labels_enabled = s["labelsEnabled"].as<bool>() ? 1 : 0;
-    const std::string label = s["label"].as<std::string>();
-    cfg.label = label.c_str();
-    cfg.label_distance = s["labelDistance"].as<int32_t>();
-    cfg.label_color = s["labelColor"].as<uint32_t>();
-    cfg.label_font_size = s["labelFontSize"].as<float>();
-    cfg.show_inverse = s["showInverse"].as<bool>() ? 1 : 0;
-    cfg.inverse_bullish_color = s["inverseBullishColor"].as<uint32_t>();
-    cfg.inverse_bearish_color = s["inverseBearishColor"].as<uint32_t>();
-    const std::string inverse_label = s["inverseLabel"].as<std::string>();
-    cfg.inverse_label = inverse_label.c_str();
-    vroom_chart_set_fair_value_gaps(chart_, &cfg);
-  }
+  void removeLayer(const std::string& id) { vroom_chart_remove_layer(chart_, id.c_str()); }
+  void clearLayers() { vroom_chart_clear_layers(chart_); }
+
   // `s` is a JS object {enabled, heightFrac, opacity, radiusPx, upColor,
   // downColor}. Negative floats / zero colors mean "inherit the theme".
   void setVolume(const em::val& s) {
@@ -376,21 +328,6 @@ class WebChart {
     vroom_chart_set_axis_collapse(chart_, static_cast<float>(y_t),
                                   static_cast<float>(x_t));
   }
-  // `overlays` is a JS array of {kind, period, source, color, width}.
-  void setOverlays(const em::val& overlays) {
-    const size_t n = overlays["length"].as<size_t>();
-    std::vector<VroomOverlay> out(n);
-    for (size_t i = 0; i < n; ++i) {
-      em::val o = overlays[i];
-      out[i].kind = o["kind"].as<int32_t>();
-      out[i].period = o["period"].as<int32_t>();
-      out[i].source = o["source"].as<int32_t>();
-      out[i].color = o["color"].as<uint32_t>();
-      out[i].width = o["width"].as<float>();
-    }
-    vroom_chart_set_overlays(chart_, out.data(), n);
-  }
-
   // `drawings` is a JS array of {aTime, aPrice, bTime, bPrice, color, width,
   // kind, fill, locked}. A pencil (kind 2) or path (kind 3) also carries
   // `points`: an array of {timeMs, price} holding the whole point list.
@@ -724,7 +661,7 @@ class WebChart {
     return o;
   }
 
-  // Returns { timeMs, price, indicatorKind, indicatorValue, candle: {timeMs,
+  // Returns { timeMs, price, indicatorValue, paneIndex, candle: {timeMs,
   // open, high, low, close, volume} | null }, or null when the crosshair is
   // inactive. Non-finite numbers come back as null. `candle` is null when the crosshair
   // sits on a future candle-aligned slot past the last bar.
@@ -734,10 +671,10 @@ class WebChart {
     em::val o = em::val::object();
     o.set("timeMs", static_cast<double>(info.time_ms));
     o.set("price", std::isfinite(info.price) ? em::val(info.price) : em::val::null());
-    o.set("indicatorKind", info.indicator_kind);
     o.set("indicatorValue", std::isfinite(info.indicator_value)
                                 ? em::val(info.indicator_value)
                                 : em::val::null());
+    o.set("paneIndex", info.pane_index);
     if (info.has_candle) {
       em::val c = em::val::object();
       c.set("timeMs", static_cast<double>(info.candle.time_ms));
@@ -895,14 +832,10 @@ EMSCRIPTEN_BINDINGS(vroom_web) {
       .function("clearCrosshair", &WebChart::clearCrosshair)
       .function("getCrosshairCandle", &WebChart::getCrosshairCandle)
       .function("getCrosshairInfo", &WebChart::getCrosshairInfo)
-      .function("setRSI", &WebChart::setRSI)
-      .function("setMACD", &WebChart::setMACD)
-      .function("setATR", &WebChart::setATR)
-      .function("setOverlays", &WebChart::setOverlays)
-      .function("setVWAP", &WebChart::setVWAP)
-      .function("setBollinger", &WebChart::setBollinger)
-      .function("setIchimoku", &WebChart::setIchimoku)
-      .function("setFairValueGaps", &WebChart::setFairValueGaps)
+      .function("setPanes", &WebChart::setPanes)
+      .function("setLayer", &WebChart::setLayer)
+      .function("removeLayer", &WebChart::removeLayer)
+      .function("clearLayers", &WebChart::clearLayers)
       .function("setVolume", &WebChart::setVolume)
       .function("setVolumeCollapse", &WebChart::setVolumeCollapse)
       .function("setAxisCollapse", &WebChart::setAxisCollapse)

@@ -216,6 +216,16 @@ IndexRange visible_indices(const ::VroomCandle* candles,
                            int64_t start_ms,
                            int64_t end_ms);
 
+// Source indices whose *shifted* plot time lands in [start_ms, end_ms], for a
+// series drawn at `candles[i].time_ms + shift_ms`.
+//
+// Shifting the query window back by the same amount is what lets a leading
+// series run past the newest candle: the range is found among bars that exist,
+// while the x each one draws at does not have to.
+IndexRange shifted_source_range(const ::VroomCandle* candles, size_t count,
+                                int64_t start_ms, int64_t end_ms,
+                                int64_t shift_ms);
+
 // The candles to draw for the window [start_ms, end_ms]: every candle whose
 // center (time_ms + candle_duration_ms / 2) is inside it, plus one neighbour
 // past each edge. That neighbour is the candle that can still be partly on

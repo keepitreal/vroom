@@ -7,6 +7,7 @@ import type { DrawPoint, Drawing, PriceLine } from '@vroomchart/types';
 
 import { describeChart, findSwingLevels, formatPrice, inferStepMs } from './market';
 import * as s from './schemas';
+import type { IndicatorSpec } from './schemas';
 import type { ChartState, ToolContext } from './state';
 import { AGENT_SOURCE, isAgentDrawing } from './state';
 
@@ -83,7 +84,10 @@ const describeDrawing = (d: Drawing) =>
     .map((p) => `(${new Date(p.timeMs).toISOString()}, ${formatPrice(p.price)})`)
     .join(' → ')}`;
 
-type IndicatorKey = keyof z.infer<typeof s.setIndicatorsSchema>;
+type IndicatorKey = Exclude<keyof z.infer<typeof s.setIndicatorsSchema>, 'volume'>;
+type MovingAverageSpec = Extract<IndicatorSpec, { type: 'movingAverage' }>;
+
+const isMovingAverage = (spec: IndicatorSpec): spec is MovingAverageSpec => spec.type === 'movingAverage';
 
 const INDICATOR_TOOLS: ChartTool[] = [
   tool({
@@ -94,23 +98,36 @@ const INDICATOR_TOOLS: ChartTool[] = [
       'Example: {"rsi": {"period": 14, "lowerBand": 30, "upperBand": 70}} adds RSI with 30/70 bands.',
     schema: s.setIndicatorsSchema,
     run(args, state) {
-      const next: ChartState = { ...state };
+      let indicators = state.indicators ?? [];
+      let volume = state.volume;
       const summary: string[] = [];
-      for (const key of Object.keys(args) as IndicatorKey[]) {
-        const patch = args[key];
+      for (const [key, patch] of Object.entries(args) as [keyof typeof args, Record<string, unknown> | undefined][]) {
         if (!patch) continue;
-        const merged = { ...state[key], ...patch, enabled: patch.enabled ?? true } as Record<string, unknown>;
-        if (key === 'rsi' && (Number(merged.lowerBand ?? 30) >= Number(merged.upperBand ?? 70))) {
+        const { enabled = true, ...settings } = patch;
+        if (key === 'volume') {
+          volume = { ...volume, ...settings, enabled: enabled as boolean };
+          summary.push(enabled ? `volume on ${JSON.stringify(patch)}` : 'volume off');
+          continue;
+        }
+        const type = key as IndicatorKey;
+        const prev = indicators.find((i) => i.type === type);
+        if (!enabled) {
+          indicators = indicators.filter((i) => i !== prev);
+          summary.push(`${type} off`);
+          continue;
+        }
+        const merged = { ...prev, ...settings, type } as IndicatorSpec & Record<string, unknown>;
+        if (type === 'rsi' && Number(merged.lowerBand ?? 30) >= Number(merged.upperBand ?? 70)) {
           throw new ToolError('RSI lowerBand must be below upperBand.');
         }
-        if (key === 'macd' && Number(merged.fast ?? 12) >= Number(merged.slow ?? 26)) {
+        if (type === 'macd' && Number(merged.fast ?? 12) >= Number(merged.slow ?? 26)) {
           throw new ToolError('MACD fast must be shorter than slow.');
         }
-        (next as Record<string, unknown>)[key] = merged;
-        summary.push(merged.enabled ? `${key} on ${JSON.stringify(patch)}` : `${key} off`);
+        indicators = prev ? indicators.map((i) => (i === prev ? merged : i)) : [...indicators, merged];
+        summary.push(`${type} on ${JSON.stringify(patch)}`);
       }
       if (summary.length === 0) throw new ToolError('Pass at least one indicator to change.');
-      return { state: next, result: `Updated: ${summary.join('; ')}.` };
+      return { state: { ...state, indicators, volume }, result: `Updated: ${summary.join('; ')}.` };
     },
   }),
   tool({
@@ -121,12 +138,12 @@ const INDICATOR_TOOLS: ChartTool[] = [
     schema: s.movingAverageSchema,
     run(args, state) {
       const id = args.id ?? `${args.maType}-${args.period}`;
-      const ma = { ...args, id };
-      const list = state.movingAverages ?? [];
-      const exists = list.some((m) => m.id === id);
-      const next = exists ? list.map((m) => (m.id === id ? ma : m)) : [...list, ma];
+      const ma: MovingAverageSpec = { type: 'movingAverage', ...args, id };
+      const list = state.indicators ?? [];
+      const exists = list.some((i) => isMovingAverage(i) && i.id === id);
+      const next = exists ? list.map((i) => (isMovingAverage(i) && i.id === id ? ma : i)) : [...list, ma];
       return {
-        state: { ...state, movingAverages: next },
+        state: { ...state, indicators: next },
         result: `${exists ? 'Replaced' : 'Added'} ${args.maType.toUpperCase()}(${args.period}) [id ${id}].`,
       };
     },
@@ -136,12 +153,16 @@ const INDICATOR_TOOLS: ChartTool[] = [
     description: 'Remove a moving-average line by id.',
     schema: s.removeByIdSchema,
     run(args, state) {
-      const list = state.movingAverages ?? [];
-      if (!list.some((m) => m.id === args.id)) {
-        const ids = list.map((m) => m.id).filter(Boolean);
+      const list = state.indicators ?? [];
+      const mas = list.filter(isMovingAverage);
+      if (!mas.some((m) => m.id === args.id)) {
+        const ids = mas.map((m) => m.id);
         throw new ToolError(`No moving average has id ${args.id}.${ids.length ? ` Ids: ${ids.join(', ')}.` : ''}`);
       }
-      return { state: { ...state, movingAverages: list.filter((m) => m.id !== args.id) }, result: `Removed ${args.id}.` };
+      return {
+        state: { ...state, indicators: list.filter((i) => !(isMovingAverage(i) && i.id === args.id)) },
+        result: `Removed ${args.id}.`,
+      };
     },
   }),
 ];

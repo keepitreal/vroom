@@ -5,28 +5,22 @@
 
 import type { IntervalTransition } from '@vroomchart/types';
 import type {
-  ATRSpec,
   AxisMetrics,
-  BollingerSpec,
   Coord,
   CrosshairButtonHit,
   CrosshairButtonSpec,
   CrosshairStyleSpec,
   CrosshairCandle,
   CrosshairInfo,
-  IchimokuSpec,
-  FairValueGapsSpec,
   DrawingSpec,
+  LayerWire,
+  PaneWire,
   FootprintHit,
   FootprintsSpec,
   LiquiditySpec,
-  MACDSpec,
-  OverlaySpec,
   PriceLinesSpec,
-  RSISpec,
   RectPx,
   VolumeSpec,
-  VWAPSpec,
   VroomChartHandle,
   VroomModule,
 } from '../handle';
@@ -75,14 +69,10 @@ interface WebChartInstance {
   clearCrosshair(): void;
   getCrosshairCandle(): CrosshairCandle | null;
   getCrosshairInfo(): CrosshairInfo | null;
-  setRSI(spec: RSISpec): void;
-  setMACD(spec: MACDSpec): void;
-  setATR(spec: ATRSpec): void;
-  setOverlays(overlays: OverlaySpec[]): void;
-  setVWAP(spec: VWAPSpec): void;
-  setBollinger(spec: BollingerSpec): void;
-  setIchimoku(spec: IchimokuSpec): void;
-  setFairValueGaps(spec: FairValueGapsSpec): void;
+  setPanes(panes: PaneWire[]): void;
+  setLayer(layer: LayerWire): void;
+  removeLayer(id: string): void;
+  clearLayers(): void;
   setVolume(spec: VolumeSpec): void;
   setVolumeCollapse(t: number, easing: number): void;
   setAxisCollapse(yT: number, xT: number): void;
@@ -249,66 +239,17 @@ class WasmHandle implements VroomChartHandle {
   getCrosshairInfo(): CrosshairInfo | null {
     return this.wc.getCrosshairInfo();
   }
-  setRSI(spec: RSISpec): void {
-    this.wc.setRSI({
-      ...spec,
-      lineColor: spec.lineColor >>> 0,
-      maColor: spec.maColor >>> 0,
-      bandColor: spec.bandColor >>> 0,
-    });
+  setPanes(panes: PaneWire[]): void {
+    this.wc.setPanes(panes);
   }
-  setMACD(spec: MACDSpec): void {
-    this.wc.setMACD({
-      ...spec,
-      lineColor: spec.lineColor >>> 0,
-      signalColor: spec.signalColor >>> 0,
-      histUpColor: spec.histUpColor >>> 0,
-      histUpFadingColor: spec.histUpFadingColor >>> 0,
-      histDownColor: spec.histDownColor >>> 0,
-      histDownFadingColor: spec.histDownFadingColor >>> 0,
-      zeroColor: spec.zeroColor >>> 0,
-    });
+  setLayer(layer: LayerWire): void {
+    this.wc.setLayer(layer);
   }
-  setATR(spec: ATRSpec): void {
-    this.wc.setATR({ ...spec, lineColor: spec.lineColor >>> 0 });
+  removeLayer(id: string): void {
+    this.wc.removeLayer(id);
   }
-  setOverlays(overlays: OverlaySpec[]): void {
-    this.wc.setOverlays(overlays);
-  }
-  setVWAP(spec: VWAPSpec): void {
-    this.wc.setVWAP({ ...spec, color: spec.color >>> 0 });
-  }
-  setBollinger(spec: BollingerSpec): void {
-    this.wc.setBollinger({
-      ...spec,
-      upperColor: spec.upperColor >>> 0,
-      middleColor: spec.middleColor >>> 0,
-      lowerColor: spec.lowerColor >>> 0,
-    });
-  }
-  setIchimoku(spec: IchimokuSpec): void {
-    this.wc.setIchimoku({
-      ...spec,
-      tenkanColor: spec.tenkanColor >>> 0,
-      kijunColor: spec.kijunColor >>> 0,
-      senkouAColor: spec.senkouAColor >>> 0,
-      senkouBColor: spec.senkouBColor >>> 0,
-      chikouColor: spec.chikouColor >>> 0,
-      bullishCloudColor: spec.bullishCloudColor >>> 0,
-      bearishCloudColor: spec.bearishCloudColor >>> 0,
-    });
-  }
-  setFairValueGaps(spec: FairValueGapsSpec): void {
-    this.wc.setFairValueGaps({
-      ...spec,
-      bullishColor: spec.bullishColor >>> 0,
-      bearishColor: spec.bearishColor >>> 0,
-      bullishBorderColor: spec.bullishBorderColor >>> 0,
-      bearishBorderColor: spec.bearishBorderColor >>> 0,
-      labelColor: spec.labelColor >>> 0,
-      inverseBullishColor: spec.inverseBullishColor >>> 0,
-      inverseBearishColor: spec.inverseBearishColor >>> 0,
-    });
+  clearLayers(): void {
+    this.wc.clearLayers();
   }
   setVolume(spec: VolumeSpec): void {
     this.wc.setVolume({

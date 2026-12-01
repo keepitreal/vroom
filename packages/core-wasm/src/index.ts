@@ -36,14 +36,6 @@ export type {
   AxisMetrics,
   CrosshairCandle,
   CrosshairInfo,
-  OverlaySpec,
-  BollingerSpec,
-  IchimokuSpec,
-  FairValueGapsSpec,
-  MACDSpec,
-  ATRSpec,
-  RSISpec,
-  VWAPSpec,
   VolumeSpec,
   DrawingSpec,
   BandSpec,
@@ -58,6 +50,9 @@ export type {
   CrosshairStyleSpec,
   Coord,
   RectPx,
+  PaneWire,
+  LayerWire,
+  PrimitiveWire,
 } from './handle';
 export { ColorKey, FloatKey } from './handle';
 export {

@@ -21,7 +21,7 @@ type CrosshairButtonEvent = {
 };
 ```
 
-Source: [types/src/index.ts:1321](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1321)
+Source: [types/src/index.ts:1003](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1003)
 
 Fired when the crosshair plus button is activated and the crosshair locks
 (`'open'`), when the locked button moves on screen (`'move'`), and when it
@@ -57,7 +57,7 @@ button:
   | null;
 ```
 
-Source: [types/src/index.ts:1340](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1340)
+Source: [types/src/index.ts:1022](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1022)
 
 The price badge's rect, plus included — the whole clickable area. Null on close.
 
@@ -69,7 +69,7 @@ The price badge's rect, plus included — the whole clickable area. Null on clos
 close: () => void;
 ```
 
-Source: [types/src/index.ts:1344](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1344)
+Source: [types/src/index.ts:1026](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1026)
 
 Close the button and unlock the crosshair. Safe to call more than once.
 
@@ -85,7 +85,7 @@ Close the button and unlock the crosshair. Safe to call more than once.
 open: boolean;
 ```
 
-Source: [types/src/index.ts:1323](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1323)
+Source: [types/src/index.ts:1005](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1005)
 
 True while the button is open (crosshair locked); false once it closes.
 
@@ -97,7 +97,7 @@ True while the button is open (crosshair locked); false once it closes.
 pane: PlotRect | null;
 ```
 
-Source: [types/src/index.ts:1342](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1342)
+Source: [types/src/index.ts:1024](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1024)
 
 The plot area, for checking your UI fits. Null on close.
 
@@ -109,7 +109,7 @@ The plot area, for checking your UI fits. Null on close.
 price: number | null;
 ```
 
-Source: [types/src/index.ts:1333](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1333)
+Source: [types/src/index.ts:1015](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1015)
 
 Price at the crosshair's horizontal line, unformatted. Null on close.
 
@@ -121,7 +121,7 @@ Price at the crosshair's horizontal line, unformatted. Null on close.
 reason: "open" | "move" | "close";
 ```
 
-Source: [types/src/index.ts:1331](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1331)
+Source: [types/src/index.ts:1013](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1013)
 
 Why this event fired:
   'open'  — the button was activated
@@ -137,7 +137,7 @@ Why this event fired:
 timeMs: number | null;
 ```
 
-Source: [types/src/index.ts:1338](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1338)
+Source: [types/src/index.ts:1020](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1020)
 
 Bar-open time (epoch ms) of the slot under the vertical line — a real
 candle, or an empty future slot. Null on close.

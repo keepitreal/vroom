@@ -21,13 +21,25 @@ describe('set_indicators', () => {
   it('turns RSI on with 30/70 bands', () => {
     const out = applyAction({}, { name: 'set_indicators', args: { rsi: { lowerBand: 30, upperBand: 70 } } }, ctx);
     expect(out.ok).toBe(true);
-    expect(out.state.rsi).toEqual({ lowerBand: 30, upperBand: 70, enabled: true });
+    expect(out.state.indicators).toEqual([{ type: 'rsi', lowerBand: 30, upperBand: 70 }]);
   });
 
-  it('merges over the current config and can switch an indicator off', () => {
-    const state: ChartState = { rsi: { enabled: true, period: 21 } };
-    const out = applyAction(state, { name: 'set_indicators', args: { rsi: { enabled: false } } }, ctx);
-    expect(out.state.rsi).toEqual({ enabled: false, period: 21 });
+  it('merges over the current config in place, appends new ones, and can switch one off', () => {
+    const state: ChartState = { indicators: [{ type: 'rsi', period: 21 }, { type: 'vwap' }] };
+    let out = applyAction(state, { name: 'set_indicators', args: { rsi: { upperBand: 80 }, macd: {} } }, ctx);
+    expect(out.state.indicators).toEqual([
+      { type: 'rsi', period: 21, upperBand: 80 },
+      { type: 'vwap' },
+      { type: 'macd' },
+    ]);
+    out = applyAction(out.state, { name: 'set_indicators', args: { rsi: { enabled: false } } }, ctx);
+    expect(out.state.indicators!.map((i) => i.type)).toEqual(['vwap', 'macd']);
+  });
+
+  it('keeps volume as its own setting', () => {
+    const out = applyAction({}, { name: 'set_indicators', args: { volume: { enabled: false } } }, ctx);
+    expect(out.state.volume).toEqual({ enabled: false });
+    expect(out.state.indicators).toEqual([]);
   });
 
   it('rejects inverted bands without changing state', () => {
@@ -50,12 +62,12 @@ describe('set_indicators', () => {
 describe('moving averages', () => {
   it('adds with a default id, replaces on the same id, and removes', () => {
     let s = applyAction({}, { name: 'add_moving_average', args: { maType: 'ema', period: 200 } }, ctx).state;
-    expect(s.movingAverages).toEqual([{ maType: 'ema', period: 200, id: 'ema-200' }]);
+    expect(s.indicators).toEqual([{ type: 'movingAverage', maType: 'ema', period: 200, id: 'ema-200' }]);
     s = applyAction(s, { name: 'add_moving_average', args: { maType: 'ema', period: 200, color: '#ff0000' } }, ctx).state;
-    expect(s.movingAverages).toHaveLength(1);
-    expect(s.movingAverages![0]!.color).toBe('#ff0000');
+    expect(s.indicators).toHaveLength(1);
+    expect(s.indicators![0]).toMatchObject({ color: '#ff0000' });
     s = applyAction(s, { name: 'remove_moving_average', args: { id: 'ema-200' } }, ctx).state;
-    expect(s.movingAverages).toEqual([]);
+    expect(s.indicators).toEqual([]);
   });
 });
 
@@ -162,7 +174,7 @@ describe('price levels and view', () => {
   });
 
   it('reads state and market context without changing state', () => {
-    const state: ChartState = { rsi: { enabled: true } };
+    const state: ChartState = { indicators: [{ type: 'rsi' }] };
     const read = applyAction(state, { name: 'get_chart_state', args: {} }, ctx);
     expect(read.state).toBe(state);
     expect(JSON.parse(read.result)).toEqual(state);

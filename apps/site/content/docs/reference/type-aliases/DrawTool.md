@@ -7,6 +7,6 @@ description: "Active drawing tool while in draw mode."
 type DrawTool = null | "line" | "box" | "pencil" | "path";
 ```
 
-Source: [types/src/index.ts:381](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L381)
+Source: [types/src/index.ts:406](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L406)
 
 Active drawing tool while in `draw` mode. `null` draws nothing.

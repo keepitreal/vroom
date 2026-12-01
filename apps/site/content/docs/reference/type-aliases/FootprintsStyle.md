@@ -12,7 +12,7 @@ type FootprintsStyle = {
 };
 ```
 
-Source: [types/src/index.ts:1181](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1181)
+Source: [types/src/index.ts:863](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L863)
 
 Shared layout/style for every footprint badge, passed via `footprintsStyle`.
 
@@ -24,7 +24,7 @@ Shared layout/style for every footprint badge, passed via `footprintsStyle`.
 optional gap?: number;
 ```
 
-Source: [types/src/index.ts:1188](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1188)
+Source: [types/src/index.ts:870](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L870)
 
 #### Deprecated
 
@@ -39,7 +39,7 @@ combined badge, so there is no stack to space out.
 optional hoverBoost?: number;
 ```
 
-Source: [types/src/index.ts:1198](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1198)
+Source: [types/src/index.ts:880](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L880)
 
 How much the hovered badge brightens, as a channel multiplier. 1 disables
 the highlight (the halo ring still draws). Default 1.25.
@@ -52,7 +52,7 @@ the highlight (the halo ring still draws). Default 1.25.
 optional margin?: number;
 ```
 
-Source: [types/src/index.ts:1193](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1193)
+Source: [types/src/index.ts:875](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L875)
 
 Gap between the candle's high and the badge, in px, in candle mode. Default
 8. In line mode the badge sits on the line instead.
@@ -65,6 +65,6 @@ Gap between the candle's high and the badge, in px, in candle mode. Default
 optional radius?: number;
 ```
 
-Source: [types/src/index.ts:1183](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1183)
+Source: [types/src/index.ts:865](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L865)
 
 Badge radius in px. Default 9.

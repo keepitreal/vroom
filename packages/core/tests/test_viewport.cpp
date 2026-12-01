@@ -1279,3 +1279,57 @@ TEST_CASE("infer_candle_duration: median of the leading intervals") {
         CHECK(vroom::infer_candle_duration(dup.data(), dup.size()) == 0);
     }
 }
+
+namespace {
+std::vector<VroomCandle> flat_bars(std::size_t n, int64_t step) {
+    std::vector<VroomCandle> out;
+    for (std::size_t i = 0; i < n; ++i) {
+        out.push_back(VroomCandle{static_cast<int64_t>(i) * step, 1, 1, 1, 1, 0});
+    }
+    return out;
+}
+}  // namespace
+
+TEST_CASE("shifted_source_range forward, backward and zero shift") {
+    constexpr int64_t kStep = 60'000;
+    // Five bars at t = 0, 60k, 120k, 180k, 240k.
+    auto c = flat_bars(5, kStep);
+    const auto* p = c.data();
+    const std::size_t n = c.size();
+
+    // Zero shift matches visible_indices exactly.
+    auto r = vroom::shifted_source_range(p, n, kStep, 3 * kStep, 0);
+    CHECK(r.start == 1);
+    CHECK(r.end == 4);
+
+    // Leading series: a window covering the two slots past the last bar picks
+    // up the two source bars whose shifted times land there.
+    const int64_t lead = 2 * kStep;
+    r = vroom::shifted_source_range(p, n, 5 * kStep, 6 * kStep, lead);
+    CHECK(r.start == 3);
+    CHECK(r.end == 5);
+
+    // Everything shifted forward: the whole series is reachable from a window
+    // that starts after the last real bar.
+    r = vroom::shifted_source_range(p, n, lead, 4 * kStep + lead, lead);
+    CHECK(r.start == 0);
+    CHECK(r.end == n);
+
+    // A lagging series draws bars from later in a given window.
+    r = vroom::shifted_source_range(p, n, 0, kStep, -lead);
+    CHECK(r.start == 2);
+    CHECK(r.end == 4);
+
+    // Past the end in either direction is empty, not clamped.
+    r = vroom::shifted_source_range(p, n, 20 * kStep, 21 * kStep, lead);
+    CHECK(r.start == r.end);
+}
+
+TEST_CASE("shifted_source_range passes the unframed sentinel through") {
+    auto c = flat_bars(3, 60'000);
+    // 0/0 means "no viewport yet, draw everything" — a shift must not turn that
+    // into an empty range.
+    auto r = vroom::shifted_source_range(c.data(), c.size(), 0, 0, 26 * 60'000);
+    CHECK(r.start == 0);
+    CHECK(r.end == c.size());
+}

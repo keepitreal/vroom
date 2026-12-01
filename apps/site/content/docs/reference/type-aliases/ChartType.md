@@ -7,7 +7,7 @@ description: "How the price series is drawn."
 type ChartType = "candles" | "line";
 ```
 
-Source: [types/src/index.ts:305](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L305)
+Source: [types/src/index.ts:340](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L340)
 
 How the price series is drawn.
   'candles' — default: candlestick bodies + wicks.

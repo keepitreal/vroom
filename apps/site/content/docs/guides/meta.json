@@ -7,6 +7,8 @@
     "theming",
     "loading",
     "indicators",
+    "custom-indicators",
+    "migrating-indicators",
     "crosshair-and-events",
     "gestures-and-viewport",
     "drawing-tools",

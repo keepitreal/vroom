@@ -10,8 +10,10 @@ The package doesn't call a model. It gives you the contract:
 - **`useAgentChart`** (`@vroomchart/agent/react`), which holds the state and returns props for `<VroomChart>`.
 
 ```sh
-npm install @vroomchart/agent @vroomchart/react
+npm install @vroomchart/agent @vroomchart/react @vroomchart/fair-value-gaps
 ```
+
+`@vroomchart/fair-value-gaps` is only needed by `useAgentChart`, which renders every indicator the agent can add.
 
 ## React
 
@@ -45,6 +47,8 @@ let state = {};
 const out = applyAction(state, { name: 'set_indicators', args: { rsi: { lowerBand: 30, upperBand: 70 } } }, { candles });
 state = out.state; // out.result goes back to the model
 ```
+
+`state.indicators` holds plain JSON specs such as `{ type: 'rsi', lowerBand: 30, upperBand: 70 }`. To render them, map each one through `fromSpec` from `@vroomchart/core-indicators` or `@vroomchart/fair-value-gaps` and pass the results as the chart's `indicators`.
 
 ## Tools
 

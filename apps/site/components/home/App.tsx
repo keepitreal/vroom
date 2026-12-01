@@ -9,6 +9,7 @@ import type {
   Drawing,
   VroomChartProps,
 } from "@vroomchart/react";
+import { bollingerBands, ema, rsi } from "@vroomchart/core-indicators";
 import { GITHUB_URL, NAV } from "@/lib/site";
 import { ChartLayer } from "./ChartLayer";
 import { ChartPlayer, type PlayerHandle } from "./ChartPlayer";
@@ -30,6 +31,22 @@ import {
   sceneFor,
   type SceneId,
 } from "./scenes";
+
+const PLAYER_INDICATORS = [
+  ema(21, { id: "ema21", color: INK, width: 1.25 }),
+  bollingerBands({
+    upperColor: "#8A8884",
+    lowerColor: "#8A8884",
+    middleColor: GREEN,
+    fillOpacity: 0.06,
+  }),
+  rsi({
+    lineColor: INK,
+    maColor: GREEN,
+    bandColor: "#3A3A3E",
+    extremeFill: false,
+  }),
+];
 
 const ORDER: SceneId[] = [
   "hero",
@@ -233,29 +250,7 @@ export function App({ initialCandles }: { initialCandles: Candle[] }) {
       onModeChange: setMode,
       ...(showIndicators
         ? {
-            movingAverages: [
-              {
-                id: "ema21",
-                maType: "ema",
-                period: 21,
-                color: INK,
-                width: 1.25,
-              },
-            ],
-            bollingerBands: {
-              enabled: true,
-              upperColor: "#8A8884",
-              lowerColor: "#8A8884",
-              middleColor: GREEN,
-              fillOpacity: 0.06,
-            },
-            rsi: {
-              enabled: true,
-              lineColor: INK,
-              maColor: GREEN,
-              bandColor: "#3A3A3E",
-              extremeFill: false,
-            },
+            indicators: PLAYER_INDICATORS,
           }
         : {}),
     };

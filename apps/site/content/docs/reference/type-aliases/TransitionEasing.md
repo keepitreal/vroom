@@ -7,7 +7,7 @@ description: "Easing curve for animated transitions (candle↔line and interval 
 type TransitionEasing = "linear" | "ease-in" | "ease-out" | "ease-in-out";
 ```
 
-Source: [types/src/index.ts:320](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L320)
+Source: [types/src/index.ts:355](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L355)
 
 Easing curve for animated transitions (candle↔line and interval switches).
 Defaults to `'ease-in-out'`.

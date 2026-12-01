@@ -25,9 +25,14 @@ describe('useAgentChart', () => {
     await act(async () => {
       await result.current.run('set_indicators', { rsi: { lowerBand: 30, upperBand: 70 } });
       await result.current.run('add_moving_average', { maType: 'ema', period: 50 });
+      await result.current.run('set_indicators', { fairValueGaps: { showInverse: true } });
     });
-    expect(result.current.chartProps.rsi).toMatchObject({ enabled: true, lowerBand: 30, upperBand: 70 });
-    expect(result.current.chartProps.movingAverages).toHaveLength(1);
+    expect(result.current.state.indicators).toEqual([
+      { type: 'rsi', lowerBand: 30, upperBand: 70 },
+      { type: 'movingAverage', maType: 'ema', period: 50, id: 'ema-50' },
+      { type: 'fairValueGaps', showInverse: true },
+    ]);
+    expect(result.current.chartProps.indicators.map((i) => i.id)).toEqual(['rsi', 'ema-50', 'fvg']);
     expect(result.current.tools.some((t) => t.name === 'set_indicators')).toBe(true);
   });
 

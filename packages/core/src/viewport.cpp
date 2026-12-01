@@ -218,6 +218,18 @@ IndexRange visible_indices(const ::VroomCandle* candles,
     };
 }
 
+IndexRange shifted_source_range(const ::VroomCandle* candles, size_t count,
+                                int64_t start_ms, int64_t end_ms,
+                                int64_t shift_ms) {
+    // 0/0 is visible_indices' "everything" sentinel (an unframed viewport).
+    // Shifting it would turn that into an empty range, so pass it through.
+    if (start_ms == 0 && end_ms == 0) {
+        return visible_indices(candles, count, 0, 0);
+    }
+    return visible_indices(candles, count, start_ms - shift_ms,
+                           end_ms - shift_ms);
+}
+
 namespace {
 
 IndexRange centered_indices(const ::VroomCandle* candles,

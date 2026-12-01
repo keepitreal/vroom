@@ -2,7 +2,7 @@
 // viewport.h's CandleSnapshot. Pure geometry, no Skia, so it builds into the
 // unit-test target.
 //
-// A timeframe switch replaces every indicator cache at once (see
+// A timeframe switch replaces every layer series at once (see
 // vroom_chart_set_candles), so an outgoing shape has to be captured before the
 // swap if it is going to reshape into the new one. Captures normalize the same
 // way the candle one does — x as a fraction of the candle-area width, y as a
@@ -16,54 +16,19 @@
 #include <cstdint>
 #include <vector>
 
-#include "vroom/vroom_chart.h"  // ::VroomOverlay
-
 namespace vroom {
 
-// Which series a capture belongs to. Pairing is by identity rather than
-// position so an indicator toggled in the same commit as the timeframe can't
-// reshape one line out of another's geometry.
-enum class LineKind : uint8_t {
-    Overlay,
-    Vwap,
-    BollingerUpper,
-    BollingerMiddle,
-    BollingerLower,
-    IchimokuTenkan,
-    IchimokuKijun,
-    IchimokuSenkouA,
-    IchimokuSenkouB,
-    IchimokuChikou,
-    Rsi,
-    RsiMa,
-    Macd,
-    MacdSignal,
-    MacdHistogram,
-    Atr,
-};
-
-// Identifies one captured series. The moving-average overlays are a
-// user-ordered vector rather than a fixed slot, so `index` alone would pair two
-// different MAs if one were added or removed during the switch; `tag` carries
-// the overlay's kind, period and source, so a mismatch finds no capture and the
-// line simply snaps. Both are 0 for every other series.
+// Which series a capture belongs to: `index` is the layer's key and `tag` the
+// primitive (and, for two-edged fills, which edge). Pairing is by identity
+// rather than position so an indicator toggled in the same commit as the
+// timeframe can't reshape one line out of another's geometry.
 struct LineKey {
-    LineKind kind;
-    int32_t  index = 0;
-    int32_t  tag = 0;
+    int32_t index = 0;
+    int32_t tag = 0;
 };
 
 inline bool operator==(const LineKey& a, const LineKey& b) {
-    return a.kind == b.kind && a.index == b.index && a.tag == b.tag;
-}
-
-// The key for the moving-average overlay at `index`, packing its kind, source
-// and period into the tag. Periods above 65535 alias, which no usable lookback
-// reaches.
-inline LineKey overlay_line_key(const ::VroomOverlay& ov, std::size_t index) {
-    const int32_t tag =
-        (ov.kind << 24) ^ (ov.source << 16) ^ (ov.period & 0xffff);
-    return LineKey{LineKind::Overlay, static_cast<int32_t>(index), tag};
+    return a.index == b.index && a.tag == b.tag;
 }
 
 // One captured vertex. `x` is a fraction of the candle-area width and `y` a
@@ -81,7 +46,7 @@ struct LineSnapshot {
 // sized to at capture time, which the pane's axis label reads back mid-morph;
 // 0 for series on the price scale, whose band is the price bounds.
 struct LineMorph {
-    LineKey key{LineKind::Overlay};
+    LineKey key{};
     double  scale = 0.0;
     std::vector<LineSnapshot> pts;
 };

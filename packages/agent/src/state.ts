@@ -1,9 +1,12 @@
 import type { Candle, Drawing, VisibleRange, VroomChartCoreProps } from '@vroomchart/types';
 
+import type { IndicatorSpec } from './schemas';
+
 /**
- * The part of a chart an agent can change, as plain JSON: indicators,
- * overlays, display mode, the visible window, the agent's own price levels, and
- * the drawings. Spread it into `<VroomChart>` alongside your `candles`.
+ * The part of a chart an agent can change, as plain JSON: indicators, display
+ * mode, the visible window, the agent's own price levels, and the drawings.
+ * `useAgentChart` turns it into `<VroomChart>` props; outside React, build the
+ * `indicators` prop from the specs with each indicator package's `fromSpec`.
  *
  * Candles, callbacks, and theme stay with the host. `priceLines` holds only the
  * levels the agent placed; merge in your own lines (orders, alerts) when you
@@ -11,21 +14,14 @@ import type { Candle, Drawing, VisibleRange, VroomChartCoreProps } from '@vroomc
  */
 export type ChartState = Pick<
   VroomChartCoreProps,
-  | 'chartType'
-  | 'priceScaleMode'
-  | 'visibleRange'
-  | 'rsi'
-  | 'macd'
-  | 'atr'
-  | 'vwap'
-  | 'bollingerBands'
-  | 'ichimoku'
-  | 'fairValueGaps'
-  | 'volume'
-  | 'movingAverages'
-  | 'priceLines'
-  | 'drawings'
->;
+  'chartType' | 'priceScaleMode' | 'visibleRange' | 'volume' | 'priceLines' | 'drawings'
+> & {
+  /**
+   * The indicators on the chart, in draw order, each a `type` plus its config —
+   * e.g. `{ type: 'rsi', period: 14 }`. Sub-panes stack in this order.
+   */
+  indicators?: IndicatorSpec[];
+};
 
 /** What a tool reads besides the state: the data on screen. */
 export type ToolContext = {

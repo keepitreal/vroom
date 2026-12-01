@@ -19,7 +19,6 @@ import {
   type FootprintSide,
   type IntervalTransition,
   type StreamTransition,
-  type MovingAverageOverlay,
   type PlotRect,
   type PriceLine,
   type PriceScaleMode,
@@ -30,7 +29,19 @@ import {
   type DrawingDraftControls,
   type DrawingProgress,
   type DrawingSelection,
+  type VroomIndicator,
 } from 'react-native-vroom-chart';
+import {
+  atr,
+  bollingerBands,
+  ichimoku,
+  macd,
+  movingAverage,
+  rsi,
+  vwap,
+  type MAKind,
+} from '@vroomchart/core-indicators';
+import { fairValueGaps } from '@vroomchart/fair-value-gaps';
 
 // The line-style button steps through these, then back to the mode default.
 const CROSSHAIR_LINE_STYLES: readonly (CrosshairLineStyle | undefined)[] = [
@@ -845,7 +856,7 @@ export default function App() {
   );
 
   // Moving-average overlay lines (ribbons). Each list is edited in its detail
-  // screen and combined into the `movingAverages` prop below.
+  // screen and turned into `sma`/`ema` plugins below.
   const [maLines, setMaLines] = useState<MALineParams[]>([DEFAULT_MA_LINE]);
   const [emaLines, setEmaLines] = useState<MALineParams[]>([DEFAULT_EMA_LINE]);
   const maEditor = {
@@ -907,29 +918,94 @@ export default function App() {
   }, []);
   const activeCount = enabledCount(indicators);
 
-  const movingAverages: MovingAverageOverlay[] = [
-    ...(indicators.ma.enabled
-      ? maLines.map(
-          (l): MovingAverageOverlay => ({
-            maType: 'sma',
-            period: l.period,
-            source: l.source,
-            color: l.color,
-            width: l.width,
+  const line = (maType: MAKind) => (l: MALineParams, i: number) =>
+    movingAverage({ id: `${maType}-${i}`, maType, ...l });
+  // Price-pane overlays first, then the sub-panes, which stack in this order.
+  const indicatorPlugins: VroomIndicator<any>[] = [
+    ...(indicators.ma.enabled ? maLines.map(line('sma')) : []),
+    ...(indicators.ema.enabled ? emaLines.map(line('ema')) : []),
+    ...(indicators.vwap.enabled
+      ? [
+          vwap({
+            resetMinutes: vwapParams.resetHour * 60,
+            color: vwapParams.color,
+            width: vwapParams.width,
           }),
-        )
+        ]
       : []),
-    ...(indicators.ema.enabled
-      ? emaLines.map(
-          (l): MovingAverageOverlay => ({
-            maType: 'ema',
-            period: l.period,
-            source: l.source,
-            color: l.color,
-            width: l.width,
+    ...(indicators.bb.enabled
+      ? [
+          bollingerBands({
+            period: bbParams.period,
+            stdDev: bbParams.stdDev,
+            source: bbParams.source,
+            maType: bbParams.maType,
+            upperColor: bbParams.upperColor,
+            upperWidth: bbParams.width,
+            middleColor: bbParams.middleColor,
+            middleWidth: bbParams.width,
+            lowerColor: bbParams.lowerColor,
+            lowerWidth: bbParams.width,
+            fillVisible: bbParams.fillVisible,
+            fillOpacity: bbParams.fillOpacity,
           }),
-        )
+        ]
       : []),
+    ...(indicators.ichimoku.enabled
+      ? [
+          ichimoku({
+            tenkanPeriod: ichimokuParams.tenkanPeriod,
+            kijunPeriod: ichimokuParams.kijunPeriod,
+            senkouBPeriod: ichimokuParams.senkouBPeriod,
+            displacement: ichimokuParams.displacement,
+            tenkanColor: ichimokuParams.tenkanColor,
+            tenkanWidth: ichimokuParams.width,
+            tenkanVisible: ichimokuParams.tenkanVisible,
+            kijunColor: ichimokuParams.kijunColor,
+            kijunWidth: ichimokuParams.width,
+            kijunVisible: ichimokuParams.kijunVisible,
+            senkouAColor: ichimokuParams.senkouAColor,
+            senkouAWidth: ichimokuParams.width,
+            senkouAVisible: ichimokuParams.senkouAVisible,
+            senkouBColor: ichimokuParams.senkouBColor,
+            senkouBWidth: ichimokuParams.width,
+            senkouBVisible: ichimokuParams.senkouBVisible,
+            chikouColor: ichimokuParams.chikouColor,
+            chikouWidth: ichimokuParams.width,
+            chikouVisible: ichimokuParams.chikouVisible,
+            cloudVisible: ichimokuParams.cloudVisible,
+            bullishCloudColor: ichimokuParams.bullishCloudColor,
+            bearishCloudColor: ichimokuParams.bearishCloudColor,
+            cloudOpacity: ichimokuParams.cloudOpacity,
+          }),
+        ]
+      : []),
+    ...(indicators.fvg.enabled
+      ? [
+          fairValueGaps({
+            maxBarsBack: fvgParams.maxBarsBack,
+            waitForClose: fvgParams.waitForClose,
+            fillType: fvgParams.fillType,
+            deleteAfterFill: fvgParams.deleteAfterFill,
+            extendBoxes: fvgParams.extendBoxes,
+            boxLength: fvgParams.boxLength,
+            bullishColor: fvgParams.bullishColor,
+            bearishColor: fvgParams.bearishColor,
+            opacity: fvgParams.opacity,
+            borderVisible: fvgParams.borderVisible,
+            borderStyle: fvgParams.borderStyle,
+            borderWidth: fvgParams.borderWidth,
+            showLabels: fvgParams.showLabels,
+            labelDistance: fvgParams.labelDistance,
+            showInverse: fvgParams.showInverse,
+            inverseBullishColor: fvgParams.inverseBullishColor,
+            inverseBearishColor: fvgParams.inverseBearishColor,
+          }),
+        ]
+      : []),
+    ...(indicators.rsi.enabled ? [rsi(rsiParams)] : []),
+    ...(indicators.macd.enabled ? [macd(macdParams)] : []),
+    ...(indicators.atr.enabled ? [atr(atrParams)] : []),
   ];
 
   return (
@@ -989,77 +1065,7 @@ export default function App() {
             theme={theme}
             style={styles.chart}
             onCrosshair={handleCrosshair}
-            rsi={{ enabled: indicators.rsi.enabled, ...rsiParams }}
-            macd={{ enabled: indicators.macd.enabled, ...macdParams }}
-            atr={{ enabled: indicators.atr.enabled, ...atrParams }}
-            movingAverages={movingAverages}
-            vwap={{
-              enabled: indicators.vwap.enabled,
-              resetMinutes: vwapParams.resetHour * 60,
-              color: vwapParams.color,
-              width: vwapParams.width,
-            }}
-            bollingerBands={{
-              enabled: indicators.bb.enabled,
-              period: bbParams.period,
-              stdDev: bbParams.stdDev,
-              source: bbParams.source,
-              maType: bbParams.maType,
-              upperColor: bbParams.upperColor,
-              upperWidth: bbParams.width,
-              middleColor: bbParams.middleColor,
-              middleWidth: bbParams.width,
-              lowerColor: bbParams.lowerColor,
-              lowerWidth: bbParams.width,
-              fillVisible: bbParams.fillVisible,
-              fillOpacity: bbParams.fillOpacity,
-            }}
-            ichimoku={{
-              enabled: indicators.ichimoku.enabled,
-              tenkanPeriod: ichimokuParams.tenkanPeriod,
-              kijunPeriod: ichimokuParams.kijunPeriod,
-              senkouBPeriod: ichimokuParams.senkouBPeriod,
-              displacement: ichimokuParams.displacement,
-              tenkanColor: ichimokuParams.tenkanColor,
-              tenkanWidth: ichimokuParams.width,
-              tenkanVisible: ichimokuParams.tenkanVisible,
-              kijunColor: ichimokuParams.kijunColor,
-              kijunWidth: ichimokuParams.width,
-              kijunVisible: ichimokuParams.kijunVisible,
-              senkouAColor: ichimokuParams.senkouAColor,
-              senkouAWidth: ichimokuParams.width,
-              senkouAVisible: ichimokuParams.senkouAVisible,
-              senkouBColor: ichimokuParams.senkouBColor,
-              senkouBWidth: ichimokuParams.width,
-              senkouBVisible: ichimokuParams.senkouBVisible,
-              chikouColor: ichimokuParams.chikouColor,
-              chikouWidth: ichimokuParams.width,
-              chikouVisible: ichimokuParams.chikouVisible,
-              cloudVisible: ichimokuParams.cloudVisible,
-              bullishCloudColor: ichimokuParams.bullishCloudColor,
-              bearishCloudColor: ichimokuParams.bearishCloudColor,
-              cloudOpacity: ichimokuParams.cloudOpacity,
-            }}
-            fairValueGaps={{
-              enabled: indicators.fvg.enabled,
-              maxBarsBack: fvgParams.maxBarsBack,
-              waitForClose: fvgParams.waitForClose,
-              fillType: fvgParams.fillType,
-              deleteAfterFill: fvgParams.deleteAfterFill,
-              extendBoxes: fvgParams.extendBoxes,
-              boxLength: fvgParams.boxLength,
-              bullishColor: fvgParams.bullishColor,
-              bearishColor: fvgParams.bearishColor,
-              opacity: fvgParams.opacity,
-              borderVisible: fvgParams.borderVisible,
-              borderStyle: fvgParams.borderStyle,
-              borderWidth: fvgParams.borderWidth,
-              showLabels: fvgParams.showLabels,
-              labelDistance: fvgParams.labelDistance,
-              showInverse: fvgParams.showInverse,
-              inverseBullishColor: fvgParams.inverseBullishColor,
-              inverseBearishColor: fvgParams.inverseBearishColor,
-            }}
+            indicators={indicatorPlugins}
             priceLines={allPriceLines.length > 0 ? allPriceLines : undefined}
             onPriceLineDragEnd={onPriceLineDragEnd}
             onPriceLineClose={onPriceLineClose}

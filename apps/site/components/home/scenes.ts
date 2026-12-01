@@ -7,6 +7,17 @@ import type {
   VroomChartProps,
   VroomTheme,
 } from '@vroomchart/react';
+import {
+  atr,
+  bollingerBands,
+  ema,
+  ichimoku,
+  macd,
+  rsi,
+  sma,
+  vwap,
+} from '@vroomchart/core-indicators';
+import { fairValueGaps } from '@vroomchart/fair-value-gaps';
 import { STEP_MS } from './market';
 
 export const INK = '#ECE9E2';
@@ -199,46 +210,48 @@ function trades(candles: Candle[]): { footprints: Footprint[]; liquidity: Liquid
 function indicator(row: number): Partial<VroomChartProps> {
   switch (row) {
     case 0:
-      return { rsi: { enabled: true, lineColor: INK, maColor: GREEN, bandColor: '#3A3A3E', extremeFill: false } };
+      return { indicators: [rsi({ lineColor: INK, maColor: GREEN, bandColor: '#3A3A3E', extremeFill: false })] };
     case 1:
-      return { macd: { enabled: true, lineColor: INK, signalColor: GREEN } };
+      return { indicators: [macd({ lineColor: INK, signalColor: GREEN })] };
     case 2:
-      return { atr: { enabled: true, lineColor: GREEN } };
+      return { indicators: [atr({ lineColor: GREEN })] };
     case 3:
       return {
-        movingAverages: [
-          { id: 'ema21', maType: 'ema', period: 21, color: INK, width: 1.25 },
-          { id: 'sma50', maType: 'sma', period: 50, color: GREEN, width: 1.25 },
+        indicators: [
+          ema(21, { id: 'ema21', color: INK, width: 1.25 }),
+          sma(50, { id: 'sma50', color: GREEN, width: 1.25 }),
         ],
       };
     case 4:
-      return { vwap: { enabled: true, color: GREEN, width: 1.5 } };
+      return { indicators: [vwap({ color: GREEN, width: 1.5 })] };
     case 5:
       return {
-        bollingerBands: {
-          enabled: true,
-          upperColor: GRAY,
-          lowerColor: GRAY,
-          middleColor: GREEN,
-          fillOpacity: 0.06,
-        },
+        indicators: [
+          bollingerBands({
+            upperColor: GRAY,
+            lowerColor: GRAY,
+            middleColor: GREEN,
+            fillOpacity: 0.06,
+          }),
+        ],
       };
     case 6:
       return {
-        ichimoku: {
-          enabled: true,
-          tenkanColor: INK,
-          kijunColor: GRAY,
-          senkouAColor: GREEN,
-          senkouBColor: '#6B6B70',
-          chikouVisible: false,
-          bullishCloudColor: GREEN,
-          bearishCloudColor: '#6B6B70',
-          cloudOpacity: 0.12,
-        },
+        indicators: [
+          ichimoku({
+            tenkanColor: INK,
+            kijunColor: GRAY,
+            senkouAColor: GREEN,
+            senkouBColor: '#6B6B70',
+            chikouVisible: false,
+            bullishCloudColor: GREEN,
+            bearishCloudColor: '#6B6B70',
+            cloudOpacity: 0.12,
+          }),
+        ],
       };
     case 7:
-      return { fairValueGaps: { enabled: true, bullishColor: GREEN, bearishColor: GRAY, opacity: 0.14 } };
+      return { indicators: [fairValueGaps({ bullishColor: GREEN, bearishColor: GRAY, opacity: 0.14 })] };
     default:
       return { volume: { upColor: '#2F6B49', downColor: '#3A3A3E', opacity: 1, height: 0.4 } };
   }

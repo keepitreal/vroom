@@ -1,4 +1,5 @@
 export type { ChartState, ToolContext } from './state';
+export type { IndicatorSpec } from './schemas';
 export { AGENT_SOURCE, isAgentDrawing } from './state';
 
 export type { HostTool, ToolCall, ToolDefinition, ToolResult } from './tools';

@@ -50,14 +50,6 @@ if(VROOM_BUILD_TESTS)
         tests/doctest_main.cpp
         tests/test_viewport.cpp
         tests/test_ticks.cpp
-        tests/test_rsi.cpp
-        tests/test_macd.cpp
-        tests/test_atr.cpp
-        tests/test_ma.cpp
-        tests/test_vwap.cpp
-        tests/test_bollinger.cpp
-        tests/test_ichimoku.cpp
-        tests/test_fair_value_gaps.cpp
         tests/test_price_line_layout.cpp
         tests/test_price_indicator_anim.cpp
         tests/test_footprints_layout.cpp
@@ -73,20 +65,13 @@ if(VROOM_BUILD_TESTS)
         tests/test_crosshair_button.cpp
         tests/test_crosshair_style.cpp
         tests/test_badge_text.cpp
+        tests/test_layers.cpp
+        src/layers.cpp
         src/viewport.cpp
         src/price_line_layout.cpp
         src/footprints_layout.cpp
         src/price_format.cpp
         src/ticks.cpp
-        src/rsi.cpp
-        src/macd.cpp
-        src/atr.cpp
-        src/ma.cpp
-        src/series_ma.cpp
-        src/vwap.cpp
-        src/bollinger.cpp
-        src/ichimoku.cpp
-        src/fair_value_gaps.cpp
         src/volume_anim.cpp
         src/theme.cpp
     )

@@ -35,22 +35,19 @@ constexpr double kAxisDragSensitivity = 300.0;
 constexpr double kMinCandleBodyPx = 1.5;
 constexpr double kMaxCandleBodyPx = 32.0;
 
-// Empty time the Ichimoku leading spans need past the newest candle. Zero
-// unless the indicator is on — the reserve is Ichimoku's alone, since it is the
-// only thing that draws where there are no candles.
-int64_t ichimoku_future_ms(const VroomChart* chart) {
-    if (!chart->ichimoku.enabled || chart->ichimoku.displacement <= 0) return 0;
-    return static_cast<int64_t>(chart->ichimoku.displacement) *
-           chart->candle_duration_ms;
+// Empty time past the newest candle that a layer's future_slots draw into.
+// Zero when nothing does.
+int64_t future_reserve_ms(const VroomChart* chart) {
+    return vroom::layers::future_slots(chart->layers) * chart->candle_duration_ms;
 }
 
 // Cap on the future gap (visible_end - last_candle): 3/4 of the window, so at
-// least 25% of the chart still shows candles, or more when Ichimoku's leading
-// spans need it. Never forces an existing larger gap (e.g. from the x-axis drag
+// least 25% of the chart still shows candles, or more when a layer's leading
+// series needs it. Never forces an existing larger gap (e.g. from the x-axis drag
 // zoom) to snap back — only limits new growth.
 int64_t max_future_gap(const VroomChart* chart, int64_t window_ms, int64_t cur_future) {
     return std::max({(window_ms * 3) / 4,
-                     chart->candle_duration_ms + ichimoku_future_ms(chart),
+                     chart->candle_duration_ms + future_reserve_ms(chart),
                      cur_future});
 }
 
@@ -85,13 +82,13 @@ int64_t damp_future_delta(const VroomChart* chart, int64_t delta_ms,
     return static_cast<int64_t>(static_cast<double>(delta_ms) * resist);
 }
 
-// Pull the view forward far enough to show the leading spans. Only ever grows
+// Pull the view forward far enough to show the layers' leading series. Only ever grows
 // the future gap, and only as far as a pan gesture could already take it, so a
 // user who has scrolled ahead keeps their position. A no-op before the view is
 // framed — set_candles reserves the space itself in that case.
-void reserve_ichimoku_future(VroomChart* chart) {
+void reserve_future(VroomChart* chart) {
     if (chart->candles.empty()) return;
-    const int64_t want = ichimoku_future_ms(chart);
+    const int64_t want = future_reserve_ms(chart);
     if (want <= 0) return;
     const int64_t window = chart->visible_end_ms - chart->visible_start_ms;
     if (window <= 0) return;
@@ -119,12 +116,12 @@ void apply_default_framing(VroomChart* chart) {
     const double usable =
         lay.width_px - lay.y_axis_width_px - lay.right_padding_px;
 
-    // Places a window of the given width, plus whatever empty time Ichimoku's
-    // leading spans need past the newest candle. Shifts the window forward rather
+    // Places a window of the given width, plus whatever empty time the layers'
+    // leading series need past the newest candle. Shifts the window forward rather
     // than widening it, so the framing keeps whatever candle width it just
     // computed.
     const auto frame = [&](int64_t window_ms) {
-        chart->visible_end_ms = right_edge_ms + ichimoku_future_ms(chart);
+        chart->visible_end_ms = right_edge_ms + future_reserve_ms(chart);
         chart->visible_start_ms = chart->visible_end_ms - window_ms;
     };
 
@@ -202,14 +199,6 @@ extern "C" void vroom_chart_destroy(VroomChart* chart) { delete chart; }
 extern "C" void vroom_chart_set_candles(VroomChart* chart, const VroomCandle* data, size_t count) {
     if (!chart) return;
     chart->candles.assign(data, data + count);
-    chart->rsi_dirty = true;
-    chart->macd_dirty = true;
-    chart->atr_dirty = true;
-    chart->overlays_dirty = true;
-    chart->vwap_dirty = true;
-    chart->bollinger_dirty = true;
-    chart->ichimoku_dirty = true;
-    chart->fvg_dirty = true;
     // New bars (or a whole new interval) mean the footprint grouping no longer
     // matches the data — regroup on next use.
     chart->footprint_buckets_dirty = true;
@@ -233,28 +222,12 @@ extern "C" void vroom_chart_set_candles(VroomChart* chart, const VroomCandle* da
 extern "C" void vroom_chart_append_candle(VroomChart* chart, const VroomCandle* c) {
     if (!chart || !c) return;
     chart->candles.push_back(*c);
-    chart->rsi_dirty = true;
-    chart->macd_dirty = true;
-    chart->atr_dirty = true;
-    chart->overlays_dirty = true;
-    chart->vwap_dirty = true;
-    chart->bollinger_dirty = true;
-    chart->ichimoku_dirty = true;
-    chart->fvg_dirty = true;
     chart->mark_dirty();
 }
 
 extern "C" void vroom_chart_update_last(VroomChart* chart, const VroomCandle* c) {
     if (!chart || !c || chart->candles.empty()) return;
     chart->candles.back() = *c;
-    chart->rsi_dirty = true;
-    chart->macd_dirty = true;
-    chart->atr_dirty = true;
-    chart->overlays_dirty = true;
-    chart->vwap_dirty = true;
-    chart->bollinger_dirty = true;
-    chart->ichimoku_dirty = true;
-    chart->fvg_dirty = true;
     chart->mark_dirty();
 }
 
@@ -806,9 +779,7 @@ extern "C" void vroom_chart_scale_time_axis(VroomChart* chart, float dx_px) {
 extern "C" void vroom_chart_resize_indicator_pane(VroomChart* chart, float dy_px) {
     if (!chart || dy_px == 0.f) return;
 
-    const int pane_count = (chart->rsi.enabled ? 1 : 0) +
-                           (chart->macd.enabled ? 1 : 0) +
-                           (chart->atr.enabled ? 1 : 0);
+    const int pane_count = chart->pane_count();
     if (pane_count == 0) return;  // nothing below the chart to resize
 
     const auto lay = chart->layout();
@@ -858,22 +829,15 @@ extern "C" void vroom_chart_scale_indicator_axis(VroomChart* chart, float y_px,
 
     // The same ordered pane stack the draw pass uses, so the pane under y_px is
     // the one the user sees there.
-    vroom::PaneKind kind{};
-    if (!chart->pane_rect_at(lay, y_px, &kind, nullptr, nullptr)) return;
+    int index = -1;
+    if (!chart->pane_rect_at(lay, y_px, nullptr, nullptr, &index)) return;
 
     // Drag down (dy > 0) widens the visible value range (zoom out), matching
     // scale_price_axis's sign. The zoom is the inverse of the range scale.
     double range_scale = 1.0 + static_cast<double>(dy_px) / kAxisDragSensitivity;
     if (range_scale < 0.05) range_scale = 0.05;  // never collapse or flip
 
-    double* zoom_ptr = nullptr;
-    switch (kind) {
-        case vroom::PaneKind::Rsi:  zoom_ptr = &chart->rsi_y_scale;  break;
-        case vroom::PaneKind::Macd: zoom_ptr = &chart->macd_y_scale; break;
-        case vroom::PaneKind::Atr:  zoom_ptr = &chart->atr_y_scale;  break;
-    }
-    if (!zoom_ptr) return;
-    double& zoom = *zoom_ptr;
+    double& zoom = chart->panes[static_cast<std::size_t>(index)].y_scale;
     double next = zoom / range_scale;
     next = std::clamp(next, 0.1, 10.0);
     if (next == zoom) return;
@@ -1063,8 +1027,8 @@ extern "C" bool vroom_chart_get_crosshair_info(VroomChart* chart,
 
     // Same readout the draw pass hands the crosshair, so the reported value is
     // the one on the badge.
-    out->indicator_kind = -1;
     out->indicator_value = 0.0;
+    out->pane_index = -1;
     // Simple mode has no horizontal line to read a price at, so it reports the
     // close of the candle under the vertical line.
     if (chart->crosshair_simple()) {
@@ -1077,8 +1041,8 @@ extern "C" bool vroom_chart_get_crosshair_info(VroomChart* chart,
             ? vroom::IndicatorReadout{}
             : chart->indicator_readout(lay, range.start, n, chart->crosshair_y_px);
     if (readout.active) {
-        out->indicator_kind = static_cast<int32_t>(readout.kind);
         out->indicator_value = readout.value;
+        out->pane_index = readout.index;
         out->price = snap.has_candle ? chart->candles[snap.index].close
                                      : std::numeric_limits<double>::quiet_NaN();
     }
@@ -1602,214 +1566,55 @@ extern "C" void vroom_chart_translate_drawing(VroomChart* chart, int32_t index,
     chart->mark_dirty();
 }
 
-// ---- Indicators -----------------------------------------------------------
+// ---- Layers (host-computed indicators) ------------------------------------
 
-extern "C" void vroom_chart_set_rsi(VroomChart* chart, const VroomRSI* cfg) {
-    if (!chart || !cfg) return;
-    VroomRSI next = *cfg;
-    next.enabled = next.enabled ? 1 : 0;
-    next.ma_visible = next.ma_visible ? 1 : 0;
-    next.line_visible = next.line_visible ? 1 : 0;
-    next.bands_visible = next.bands_visible ? 1 : 0;
-    next.extreme_fill = next.extreme_fill ? 1 : 0;
-    if (next.period < 2) next.period = 2;
-    if (next.ma_period < 1) next.ma_period = 1;
-    next.upper_band = std::clamp(next.upper_band, 0.0, 100.0);
-    next.lower_band = std::clamp(next.lower_band, 0.0, 100.0);
-
-    // Only the series-affecting fields force a recompute; band levels, color,
-    // width, and visibility changes are render-only. The trendline is one of
-    // them: it isn't computed while hidden, so revealing it needs a recompute.
-    const VroomRSI& cur = chart->rsi;
-    const bool recompute = cur.enabled != next.enabled ||
-                           cur.period != next.period ||
-                           cur.ma_visible != next.ma_visible ||
-                           cur.ma_period != next.ma_period ||
-                           cur.ma_kind != next.ma_kind;
-
-    // Pane order: claim the next slot on an off->on transition, release on off.
-    if (next.enabled && !cur.enabled) chart->rsi_order = chart->pane_seq++;
-    else if (!next.enabled) chart->rsi_order = -1;
-
-    chart->rsi = next;
-    if (recompute) chart->rsi_dirty = true;
+extern "C" void vroom_chart_set_panes(VroomChart* chart, const VroomPane* panes,
+                                      size_t count) {
+    if (!chart || (!panes && count > 0)) return;
+    std::vector<vroom::layers::Pane> next;
+    next.reserve(count);
+    for (size_t i = 0; i < count; ++i) {
+        vroom::layers::Pane pane = vroom::layers::to_pane(panes[i]);
+        // A pane that survives keeps the user's y-zoom.
+        const int prev = vroom::layers::pane_index(chart->panes, pane.id);
+        if (prev >= 0) pane.y_scale = chart->panes[static_cast<size_t>(prev)].y_scale;
+        next.push_back(std::move(pane));
+    }
+    chart->panes = std::move(next);
     chart->mark_dirty();
 }
 
-extern "C" void vroom_chart_set_macd(VroomChart* chart, const VroomMACD* cfg) {
-    if (!chart || !cfg) return;
-    VroomMACD next = *cfg;
-    next.enabled = next.enabled ? 1 : 0;
-    next.line_visible = next.line_visible ? 1 : 0;
-    next.signal_visible = next.signal_visible ? 1 : 0;
-    next.hist_visible = next.hist_visible ? 1 : 0;
-    next.zero_visible = next.zero_visible ? 1 : 0;
-    if (next.fast < 1) next.fast = 1;
-    if (next.slow < 1) next.slow = 1;
-    if (next.slow <= next.fast) next.slow = next.fast + 1;
-    if (next.signal < 1) next.signal = 1;
-
-    // Only the series-affecting fields force a recompute; color, width, and
-    // visibility changes are render-only.
-    const VroomMACD& cur = chart->macd;
-    const bool recompute = cur.enabled != next.enabled ||
-                           cur.fast != next.fast ||
-                           cur.slow != next.slow ||
-                           cur.signal != next.signal ||
-                           cur.source != next.source ||
-                           cur.ma_kind != next.ma_kind ||
-                           cur.signal_ma_kind != next.signal_ma_kind;
-
-    if (next.enabled && !cur.enabled) chart->macd_order = chart->pane_seq++;
-    else if (!next.enabled) chart->macd_order = -1;
-
-    chart->macd = next;
-    if (recompute) chart->macd_dirty = true;
+extern "C" void vroom_chart_set_layer(VroomChart* chart, const VroomLayer* layer) {
+    if (!chart || !layer || !layer->id) return;
+    const int32_t before = vroom::layers::future_slots(chart->layers);
+    vroom::layers::Layer next = vroom::layers::to_layer(*layer);
+    const auto it = std::find_if(
+        chart->layers.begin(), chart->layers.end(),
+        [&](const vroom::layers::Layer& l) { return l.id == next.id; });
+    if (it != chart->layers.end()) {
+        *it = std::move(next);
+    } else {
+        chart->layers.push_back(std::move(next));
+    }
+    // A layer that starts drawing into the future mid-session misses the
+    // reserve the default framing makes, so pull the view forward to show it.
+    if (vroom::layers::future_slots(chart->layers) > before) reserve_future(chart);
     chart->mark_dirty();
 }
 
-extern "C" void vroom_chart_set_atr(VroomChart* chart, const VroomATR* cfg) {
-    if (!chart || !cfg) return;
-    VroomATR next = *cfg;
-    next.enabled = next.enabled ? 1 : 0;
-    if (next.period < 1) next.period = 1;
-
-    // Only the series-affecting fields force a recompute; color and width
-    // changes are render-only.
-    const VroomATR& cur = chart->atr;
-    const bool recompute = cur.enabled != next.enabled ||
-                           cur.period != next.period ||
-                           cur.smoothing != next.smoothing;
-
-    if (next.enabled && !cur.enabled) chart->atr_order = chart->pane_seq++;
-    else if (!next.enabled) chart->atr_order = -1;
-
-    chart->atr = next;
-    if (recompute) chart->atr_dirty = true;
+extern "C" void vroom_chart_remove_layer(VroomChart* chart, const char* id) {
+    if (!chart || !id) return;
+    const auto it = std::find_if(
+        chart->layers.begin(), chart->layers.end(),
+        [&](const vroom::layers::Layer& l) { return l.id == id; });
+    if (it == chart->layers.end()) return;
+    chart->layers.erase(it);
     chart->mark_dirty();
 }
 
-extern "C" void vroom_chart_set_overlays(VroomChart* chart,
-                                         const VroomOverlay* overlays,
-                                         size_t count) {
-    if (!chart) return;
-    chart->overlays.assign(overlays, overlays + count);
-    chart->overlays_dirty = true;
-    chart->mark_dirty();
-}
-
-extern "C" void vroom_chart_set_vwap(VroomChart* chart, const VroomVWAP* cfg) {
-    if (!chart || !cfg) return;
-    VroomVWAP next = *cfg;
-    next.enabled = next.enabled ? 1 : 0;
-    // Keep the offset within a day [0, 1440).
-    next.reset_offset_min %= 1440;
-    if (next.reset_offset_min < 0) next.reset_offset_min += 1440;
-
-    // Only the series-affecting fields force a recompute; color and width
-    // changes are render-only.
-    const VroomVWAP& cur = chart->vwap;
-    const bool recompute = cur.enabled != next.enabled ||
-                           cur.reset_offset_min != next.reset_offset_min;
-
-    chart->vwap = next;
-    if (recompute) chart->vwap_dirty = true;
-    chart->mark_dirty();
-}
-
-extern "C" void vroom_chart_set_bollinger(VroomChart* chart,
-                                          const VroomBollinger* cfg) {
-    if (!chart || !cfg) return;
-    VroomBollinger next = *cfg;
-    next.enabled = next.enabled ? 1 : 0;
-    next.fill_enabled = next.fill_enabled ? 1 : 0;
-    if (next.period < 1) next.period = 1;
-    if (!(next.mult >= 0.f)) next.mult = 0.f;
-    next.fill_opacity = std::clamp(next.fill_opacity, 0.f, 1.f);
-
-    // Only the series-affecting fields force a recompute; style and fill
-    // changes are render-only.
-    const VroomBollinger& cur = chart->bollinger;
-    const bool recompute = cur.enabled != next.enabled ||
-                           cur.period != next.period ||
-                           cur.mult != next.mult ||
-                           cur.source != next.source ||
-                           cur.basis_kind != next.basis_kind;
-    chart->bollinger = next;
-    if (recompute) chart->bollinger_dirty = true;
-    chart->mark_dirty();
-}
-
-extern "C" void vroom_chart_set_ichimoku(VroomChart* chart,
-                                         const VroomIchimoku* cfg) {
-    if (!chart || !cfg) return;
-    VroomIchimoku next = *cfg;
-    next.enabled = next.enabled ? 1 : 0;
-    next.tenkan_enabled = next.tenkan_enabled ? 1 : 0;
-    next.kijun_enabled = next.kijun_enabled ? 1 : 0;
-    next.senkou_a_enabled = next.senkou_a_enabled ? 1 : 0;
-    next.senkou_b_enabled = next.senkou_b_enabled ? 1 : 0;
-    next.chikou_enabled = next.chikou_enabled ? 1 : 0;
-    next.cloud_enabled = next.cloud_enabled ? 1 : 0;
-    if (next.tenkan_period < 1) next.tenkan_period = 1;
-    if (next.kijun_period < 1) next.kijun_period = 1;
-    if (next.senkou_b_period < 1) next.senkou_b_period = 1;
-    if (next.displacement < 0) next.displacement = 0;
-    next.cloud_opacity = std::clamp(next.cloud_opacity, 0.f, 1.f);
-
-    // Only the series-affecting fields force a recompute. Displacement is not
-    // one of them — it shifts where the caches are drawn, not what's in them.
-    const VroomIchimoku& cur = chart->ichimoku;
-    const bool recompute = cur.enabled != next.enabled ||
-                           cur.tenkan_period != next.tenkan_period ||
-                           cur.kijun_period != next.kijun_period ||
-                           cur.senkou_b_period != next.senkou_b_period;
-    const bool turned_on = !cur.enabled && next.enabled;
-    chart->ichimoku = next;
-    if (recompute) chart->ichimoku_dirty = true;
-    // Turning it on mid-session misses the reserve the default framing makes,
-    // and the leading spans would sit off the right edge until the user panned.
-    if (turned_on) reserve_ichimoku_future(chart);
-    chart->mark_dirty();
-}
-
-extern "C" void vroom_chart_set_fair_value_gaps(VroomChart* chart,
-                                                const VroomFairValueGaps* cfg) {
-    if (!chart || !cfg) return;
-    VroomFairValueGaps next = *cfg;
-    next.enabled = next.enabled ? 1 : 0;
-    next.wait_for_close = next.wait_for_close ? 1 : 0;
-    next.delete_after_fill = next.delete_after_fill ? 1 : 0;
-    next.extend_boxes = next.extend_boxes ? 1 : 0;
-    next.border_enabled = next.border_enabled ? 1 : 0;
-    next.labels_enabled = next.labels_enabled ? 1 : 0;
-    next.show_inverse = next.show_inverse ? 1 : 0;
-    next.fill_type = next.fill_type == vroom::fvg::kFillWick
-                         ? vroom::fvg::kFillWick
-                         : vroom::fvg::kFillClose;
-    next.border_style = std::clamp(next.border_style, 0, 2);
-    if (next.max_bars_back < 0) next.max_bars_back = 0;
-    if (next.box_length < 1) next.box_length = 1;
-    if (next.label_distance < 0) next.label_distance = 0;
-    next.opacity = std::clamp(next.opacity, 0.f, 1.f);
-
-    // The labels are owned here; the struct's pointers are not retained, so the
-    // caller may free theirs as soon as this returns.
-    if (next.label) chart->fvg_label = next.label;
-    next.label = nullptr;
-    if (next.inverse_label) chart->fvg_inverse_label = next.inverse_label;
-    next.inverse_label = nullptr;
-
-    // Only the detection inputs force a rescan. Box geometry, colors, borders,
-    // labels and the inverse pass all read the same cache at draw time —
-    // invalidation is detected unconditionally alongside the fill.
-    const VroomFairValueGaps& cur = chart->fvg;
-    const bool recompute = cur.enabled != next.enabled ||
-                           cur.max_bars_back != next.max_bars_back ||
-                           cur.wait_for_close != next.wait_for_close ||
-                           cur.fill_type != next.fill_type;
-    chart->fvg = next;
-    if (recompute) chart->fvg_dirty = true;
+extern "C" void vroom_chart_clear_layers(VroomChart* chart) {
+    if (!chart || chart->layers.empty()) return;
+    chart->layers.clear();
     chart->mark_dirty();
 }
 

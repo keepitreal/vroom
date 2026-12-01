@@ -11,7 +11,7 @@ type ScrollToLatestOptions = {
 };
 ```
 
-Source: [types/src/index.ts:323](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L323)
+Source: [types/src/index.ts:358](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L358)
 
 How [ChartControls.scrollToLatest](ChartControls.md#scrolltolatest) gets there.
 
@@ -23,7 +23,7 @@ How [ChartControls.scrollToLatest](ChartControls.md#scrolltolatest) gets there.
 optional animated?: boolean;
 ```
 
-Source: [types/src/index.ts:328](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L328)
+Source: [types/src/index.ts:363](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L363)
 
 Glide to the newest candle rather than jumping. Default `true`. Always
 jumps when the OS requests reduced motion or `reduceMotion` is set.
@@ -36,7 +36,7 @@ jumps when the OS requests reduced motion or `reduceMotion` is set.
 optional durationMs?: number;
 ```
 
-Source: [types/src/index.ts:330](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L330)
+Source: [types/src/index.ts:365](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L365)
 
 Length of the glide in ms. Default 500. `0` jumps.
 
@@ -48,6 +48,6 @@ Length of the glide in ms. Default 500. `0` jumps.
 optional easing?: TransitionEasing;
 ```
 
-Source: [types/src/index.ts:332](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L332)
+Source: [types/src/index.ts:367](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L367)
 
 Curve of the glide. Default `'ease-out'`.
