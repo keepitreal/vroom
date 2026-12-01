@@ -165,9 +165,10 @@ void draw(SkCanvas* canvas,
     const SkColor disc = SkColorSetA(chart.theme.colors[VROOM_COLOR_BACKGROUND], 0xFF);
     const SkColor disc_edge = chart.theme.colors[VROOM_COLOR_GRID];
 
-    // Badges are clipped exactly like the series they ride on, and drawn before
-    // the axis masks, so wherever a bar is still visible — into a hidden axis's
-    // gutter, or fading out under the labels — its badge is too.
+    // Badges are clipped exactly like the series they ride on, and faded with it
+    // under the axis (see chart.cpp, step 6.7), so wherever a bar is still
+    // visible — into a hidden axis's gutter, or fading out under the labels —
+    // its badge is too.
     canvas->save();
     canvas->clipRect(SkRect::MakeLTRB(0.f, 0.f, pane_right, pane_bottom));
 

@@ -998,14 +998,6 @@ void VroomChart::draw_chart(SkCanvas* canvas) {
             vroom::drawings::draw(canvas, *this, lay, bounds, candle_right,
                                   candle_area_h);
 
-            // 5.75. Footprint badges, over the candles and overlays they ride
-            //       on. Here rather than with the price lines so the axis masks
-            //       (6) and an incoming fade cover them exactly as they do the
-            //       series. No snapshot of the old buckets, so a fade's outgoing
-            //       half has none to draw.
-            ensure_footprint_buckets();
-            vroom::footprints::draw(canvas, *this, lay, bounds, window_ms);
-
             // 5.8. Line-mode tip marker. The saveLayer this branch may be
             //      wrapped in doesn't reach step 6.5, so fold its alpha in.
             if (fade > 0.f) {
@@ -1065,6 +1057,29 @@ void VroomChart::draw_chart(SkCanvas* canvas) {
             theme.floats[VROOM_FLOAT_LINE_TIP_PULSE_OPACITY], tip_from,
             tip_from_n, tip_morph_t);
     }
+
+    // 6.6. Loading line, stage 3. After the masks because, in line mode, it
+    //      carries the tip marker 6.5 would draw; before the right fade's, so
+    //      it fades under the axis like the settled line.
+    if (loading_line_revealing) {
+        tip_left = vroom::loading_line::draw_reveal(canvas, *this, lay,
+                                                    tip_clip_right);
+    }
+
+    // 6.7. Footprint badges, over the series, its tip and the loading line.
+    //      Clipped where the series is (series_clip_right) and under the same
+    //      right fade, so a badge goes wherever its bar does. Under the labels
+    //      and price lines, which stay legible over them. No snapshot of the
+    //      old buckets, so a fade's outgoing half has none to draw; the
+    //      incoming half's layer closed with the series, so fold it in here.
+    const float footprint_alpha = fade_in ? axis_phase.opacity : 1.f;
+    if (!fade_out && footprint_alpha > 0.f && !footprints.empty()) {
+        ensure_footprint_buckets();
+        if (footprint_alpha < 1.f) canvas->saveLayerAlphaf(nullptr, footprint_alpha);
+        vroom::footprints::draw(canvas, *this, lay, bounds, window_ms);
+        if (footprint_alpha < 1.f) canvas->restore();
+    }
+
     if (right_fade) {
         // Shrinks onto the plot edge with the axis, so hiding it doesn't pop.
         const float x0 = plot_right - kRightFadeOverhangPx * lay.y_axis_opacity;
@@ -1085,13 +1100,6 @@ void VroomChart::draw_chart(SkCanvas* canvas) {
                 SkRect::MakeLTRB(plot_right, 0.f, width_px, height_px), dim);
         }
         canvas->restore();
-    }
-
-    // 6.6. Loading line, stage 3. After the masks because, in line mode, it
-    //      carries the tip marker 6.5 would draw.
-    if (loading_line_revealing) {
-        tip_left = vroom::loading_line::draw_reveal(canvas, *this, lay,
-                                                    tip_clip_right);
     }
 
     // 7. Labels (read from y_fades / x_fades, no state mutation here)
