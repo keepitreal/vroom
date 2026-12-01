@@ -54,34 +54,52 @@ def useGraphite = skiaMajor >= 3 || new File(skiaPkgDir, "libs/.graphite").exist
 def skiaProject = rootProject.findProject(":react-native-skia") != null
     ? ":react-native-skia"
     : ":shopify_react-native-skia"
-def skiaAndroidPkgName = useGraphite
-    ? "react-native-skia-graphite-android"
-    : "react-native-skia-android"
-def skiaAndroidPkgJson = providers.exec {
-  workingDir(rootDir)
-  commandLine("node", "--print",
-      "require.resolve('${skiaAndroidPkgName}/package.json', { paths: ['${skiaPkgDir}'] })")
-}.standardOutput.asText.get().trim()
-def skiaAndroidLibsDir = new File(file(skiaAndroidPkgJson).parentFile, "libs")
-
-// RN-Skia 3.x keeps Dawn (the WebGPU implementation Graphite renders with) out of
-// libskia.a: it is a shared library from react-native-webgpu-dawn that RN-Skia links
-// dynamically. We link libskia.a statically, so link the very same libwebgpu_dawn.so.
-// RN-Skia declares the Dawn package as a dependency exactly when it needs this, and
-// a Dawn built locally with `yarn build-dawn` takes precedence over the package, as
-// it does in RN-Skia's own build.gradle.
+def skiaGradleProject = project(skiaProject)
+// Newer Skia releases prepare both libraries from the same checksummed release
+// in the Skia Gradle project. Older releases still use sibling npm packages.
+def usesGradleBinaries = new File(skiaPkgDir, "binaries.json").isFile()
+def skiaAndroidLibsDir
 def dawnLibsDir = null
-if (skiaPkgJson.dependencies?.get("react-native-webgpu-dawn") != null) {
-  def localDawnLibsDir = new File(skiaPkgDir, "libs/dawn/android")
-  if (localDawnLibsDir.exists()) {
-    dawnLibsDir = localDawnLibsDir
-  } else {
-    def dawnPkgJsonPath = providers.exec {
-      workingDir(rootDir)
-      commandLine("node", "--print",
-          "require.resolve('react-native-webgpu-dawn/package.json', { paths: ['${skiaPkgDir}'] })")
-    }.standardOutput.asText.get().trim()
-    dawnLibsDir = new File(file(dawnPkgJsonPath).parentFile, "libs/android")
+if (usesGradleBinaries) {
+  def preparedLibs = skiaGradleProject.layout.buildDirectory.dir("binaries").get().asFile
+  def localSkiaLibs = new File(skiaPkgDir, "libs/android")
+  def localDawnLibs = new File(skiaPkgDir, "libs/dawn/android")
+  skiaAndroidLibsDir = localSkiaLibs.exists() ? localSkiaLibs : preparedLibs
+  dawnLibsDir = localDawnLibs.exists() ? localDawnLibs : preparedLibs
+
+  // CMake imports both files directly; make them available before configure,
+  // including when a native task is invoked without assembling the whole app.
+  if (skiaAndroidLibsDir == preparedLibs || dawnLibsDir == preparedLibs) {
+    tasks.configureEach { task ->
+      if (task.name.startsWith("configureCMake") || task.name.startsWith("buildCMake")) {
+        task.dependsOn("${skiaProject}:prepareSkiaBinaries")
+      }
+    }
+  }
+} else {
+  def skiaAndroidPkgName = useGraphite
+      ? "react-native-skia-graphite-android"
+      : "react-native-skia-android"
+  def skiaAndroidPkgJson = providers.exec {
+    workingDir(rootDir)
+    commandLine("node", "--print",
+        "require.resolve('${skiaAndroidPkgName}/package.json', { paths: ['${skiaPkgDir}'] })")
+  }.standardOutput.asText.get().trim()
+  skiaAndroidLibsDir = new File(file(skiaAndroidPkgJson).parentFile, "libs")
+
+  // Older Graphite releases ship Dawn as a separate npm package.
+  if (skiaPkgJson.dependencies?.get("react-native-webgpu-dawn") != null) {
+    def localDawnLibsDir = new File(skiaPkgDir, "libs/dawn/android")
+    if (localDawnLibsDir.exists()) {
+      dawnLibsDir = localDawnLibsDir
+    } else {
+      def dawnPkgJsonPath = providers.exec {
+        workingDir(rootDir)
+        commandLine("node", "--print",
+            "require.resolve('react-native-webgpu-dawn/package.json', { paths: ['${skiaPkgDir}'] })")
+      }.standardOutput.asText.get().trim()
+      dawnLibsDir = new File(file(dawnPkgJsonPath).parentFile, "libs/android")
+    }
   }
 }
 
