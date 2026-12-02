@@ -15,7 +15,7 @@ type CloudPrimitive = {
 };
 ```
 
-Source: [types/src/index.ts:1554](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1554)
+Source: [types/src/index.ts:1564](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1564)
 
 A fill between two per-candle series, in `aboveColor` where `a` is over `b`
 and `belowColor` where it is under (the Ichimoku cloud). Price pane only.
@@ -28,7 +28,7 @@ and `belowColor` where it is under (the Ichimoku cloud). Price pane only.
 a: ArrayLike<number>;
 ```
 
-Source: [types/src/index.ts:1556](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1556)
+Source: [types/src/index.ts:1566](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1566)
 
 ***
 
@@ -38,7 +38,7 @@ Source: [types/src/index.ts:1556](https://github.com/keepitreal/vroom/blob/main/
 aboveColor: VroomColor;
 ```
 
-Source: [types/src/index.ts:1558](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1558)
+Source: [types/src/index.ts:1568](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1568)
 
 ***
 
@@ -48,7 +48,7 @@ Source: [types/src/index.ts:1558](https://github.com/keepitreal/vroom/blob/main/
 b: ArrayLike<number>;
 ```
 
-Source: [types/src/index.ts:1557](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1557)
+Source: [types/src/index.ts:1567](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1567)
 
 ***
 
@@ -58,7 +58,7 @@ Source: [types/src/index.ts:1557](https://github.com/keepitreal/vroom/blob/main/
 belowColor: VroomColor;
 ```
 
-Source: [types/src/index.ts:1559](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1559)
+Source: [types/src/index.ts:1569](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1569)
 
 ***
 
@@ -68,7 +68,7 @@ Source: [types/src/index.ts:1559](https://github.com/keepitreal/vroom/blob/main/
 optional opacity?: number;
 ```
 
-Source: [types/src/index.ts:1561](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1561)
+Source: [types/src/index.ts:1571](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1571)
 
 Multiplies both colors' alpha. Default 1.
 
@@ -80,7 +80,7 @@ Multiplies both colors' alpha. Default 1.
 optional shift?: number;
 ```
 
-Source: [types/src/index.ts:1563](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1563)
+Source: [types/src/index.ts:1573](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1573)
 
 As `LinePrimitive.shift`.
 
@@ -92,4 +92,4 @@ As `LinePrimitive.shift`.
 type: "cloud";
 ```
 
-Source: [types/src/index.ts:1555](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1555)
+Source: [types/src/index.ts:1565](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1565)

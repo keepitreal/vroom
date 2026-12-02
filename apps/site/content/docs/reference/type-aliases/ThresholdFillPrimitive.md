@@ -14,7 +14,7 @@ type ThresholdFillPrimitive = {
 };
 ```
 
-Source: [types/src/index.ts:1571](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1571)
+Source: [types/src/index.ts:1581](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1581)
 
 Shades where a per-candle series passes a level, fading in from transparent
 at `from` to `opacity` at `to` (RSI's overbought / oversold glow). Shades
@@ -28,7 +28,7 @@ above `from` when `to > from`, else below. Sub-panes only.
 color: VroomColor;
 ```
 
-Source: [types/src/index.ts:1576](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1576)
+Source: [types/src/index.ts:1586](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1586)
 
 ***
 
@@ -38,7 +38,7 @@ Source: [types/src/index.ts:1576](https://github.com/keepitreal/vroom/blob/main/
 from: number;
 ```
 
-Source: [types/src/index.ts:1574](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1574)
+Source: [types/src/index.ts:1584](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1584)
 
 ***
 
@@ -48,7 +48,7 @@ Source: [types/src/index.ts:1574](https://github.com/keepitreal/vroom/blob/main/
 optional opacity?: number;
 ```
 
-Source: [types/src/index.ts:1578](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1578)
+Source: [types/src/index.ts:1588](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1588)
 
 Default 0.7.
 
@@ -60,7 +60,7 @@ Default 0.7.
 to: number;
 ```
 
-Source: [types/src/index.ts:1575](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1575)
+Source: [types/src/index.ts:1585](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1585)
 
 ***
 
@@ -70,7 +70,7 @@ Source: [types/src/index.ts:1575](https://github.com/keepitreal/vroom/blob/main/
 type: "thresholdFill";
 ```
 
-Source: [types/src/index.ts:1572](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1572)
+Source: [types/src/index.ts:1582](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1582)
 
 ***
 
@@ -80,4 +80,4 @@ Source: [types/src/index.ts:1572](https://github.com/keepitreal/vroom/blob/main/
 values: ArrayLike<number>;
 ```
 
-Source: [types/src/index.ts:1573](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1573)
+Source: [types/src/index.ts:1583](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1583)

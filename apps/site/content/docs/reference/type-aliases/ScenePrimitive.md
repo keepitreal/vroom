@@ -14,4 +14,4 @@ type ScenePrimitive =
   | TextPrimitive;
 ```
 
-Source: [types/src/index.ts:1629](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1629)
+Source: [types/src/index.ts:1639](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1639)

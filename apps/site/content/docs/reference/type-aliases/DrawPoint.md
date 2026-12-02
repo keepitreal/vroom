@@ -10,7 +10,7 @@ type DrawPoint = {
 };
 ```
 
-Source: [types/src/index.ts:384](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L384)
+Source: [types/src/index.ts:394](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L394)
 
 A drawing anchor in data space, so it stays glued to the candles on pan/zoom.
 
@@ -22,7 +22,7 @@ A drawing anchor in data space, so it stays glued to the candles on pan/zoom.
 price: number;
 ```
 
-Source: [types/src/index.ts:388](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L388)
+Source: [types/src/index.ts:398](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L398)
 
 Anchor price.
 
@@ -34,6 +34,6 @@ Anchor price.
 timeMs: number;
 ```
 
-Source: [types/src/index.ts:386](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L386)
+Source: [types/src/index.ts:396](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L396)
 
 Anchor time as Unix epoch milliseconds (not snapped to a candle slot).

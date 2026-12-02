@@ -7,6 +7,6 @@ description: "Which side of a position a footprint marks."
 type FootprintSide = "buy" | "sell";
 ```
 
-Source: [types/src/index.ts:803](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L803)
+Source: [types/src/index.ts:813](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L813)
 
 Which side of a position a footprint marks.

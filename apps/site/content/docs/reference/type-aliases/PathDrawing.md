@@ -10,7 +10,7 @@ type PathDrawing = DrawingBase & {
 };
 ```
 
-Source: [types/src/index.ts:466](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L466)
+Source: [types/src/index.ts:476](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L476)
 
 A multi-segment path: straight segments through `points`, in order, ending in
 an arrowhead on the last vertex. Like a pencil stroke it holds a variable
@@ -21,5 +21,5 @@ each is an individually draggable handle once the path is committed.
 
 | Name | Type | Description | Source |
 | ------ | ------ | ------ | ------ |
-| `points` | [`DrawPoint`](DrawPoint.md)[] | The path's vertices in draw order (at least 2), in data space. | [types/src/index.ts:469](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L469) |
-| `type` | `"path"` | - | [types/src/index.ts:467](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L467) |
+| `points` | [`DrawPoint`](DrawPoint.md)[] | The path's vertices in draw order (at least 2), in data space. | [types/src/index.ts:479](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L479) |
+| `type` | `"path"` | - | [types/src/index.ts:477](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L477) |

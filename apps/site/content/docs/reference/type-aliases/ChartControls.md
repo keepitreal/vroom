@@ -23,7 +23,7 @@ prop.
 dismissFootprint(): void;
 ```
 
-Source: [types/src/index.ts:360](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L360)
+Source: [types/src/index.ts:370](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L370)
 
 Dismiss the open footprint badge, as a tap that misses every badge does:
 the highlight comes off and `onFootprint` fires once with
