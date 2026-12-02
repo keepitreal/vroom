@@ -11,7 +11,6 @@ import type {
   CrosshairButtonConfig,
   CrosshairButtonEvent,
   CrosshairEvent,
-  CrosshairIndicatorKind,
   CrosshairMode,
   DefaultDrawingStyle,
   Drawing,
@@ -36,17 +35,26 @@ import type {
 } from '@vroomchart/core-wasm';
 
 import { newDrawingAttrs, resolveDrawingStyle } from './drawingStyle';
+import type { IndicatorHost } from './indicatorHost';
 import { simplifyIndices } from './simplify';
 
 type Region = 'chart' | 'price-axis' | 'time-axis' | 'indicator' | 'separator' | 'indicator-axis';
 
-// Mirrors VroomCrosshairInfo.indicator_kind in packages/core/include/vroom/vroom_chart.h.
-const INDICATOR_KINDS: readonly CrosshairIndicatorKind[] = ['rsi', 'macd', 'atr'];
+function crosshairIndicator(
+  info: CrosshairInfo | null,
+  host: IndicatorHost | undefined,
+): CrosshairEvent['indicator'] {
+  if (!info || info.indicatorValue == null) return null;
+  const owner = host?.paneAt(info.paneIndex);
+  return owner ? { ...owner, value: info.indicatorValue } : null;
+}
 
-function crosshairIndicator(info: CrosshairInfo | null): CrosshairEvent['indicator'] {
-  const kind = info ? INDICATOR_KINDS[info.indicatorKind] : undefined;
-  if (!info || !kind || info.indicatorValue == null) return null;
-  return { kind, value: info.indicatorValue };
+function crosshairReadouts(
+  info: CrosshairInfo | null,
+  host: IndicatorHost | undefined,
+): CrosshairEvent['readouts'] {
+  if (!info?.candle || !host) return [];
+  return host.readouts(host.indexOf(info.candle.timeMs));
 }
 
 export type GestureOptions = {
@@ -66,6 +74,8 @@ export type GestureOptions = {
   /** Default appearance for newly drawn shapes (not paste). */
   drawingStyle?: DefaultDrawingStyle;
   onCrosshair?: (e: CrosshairEvent) => void;
+  /** Maps the crosshair's layer pane to its indicator, and supplies readouts. */
+  indicatorHost?: IndicatorHost;
   /** External crosshair to mirror (data space), or null. See VroomChartCoreProps. */
   crosshairOverride?: { timeMs: number; price: number } | null;
   onViewportChange?: (startMs: number, endMs: number) => void;
@@ -646,7 +656,7 @@ export function useGestures(
       // Only a price-pane reading anchors a paste; over an indicator pane the
       // price is just the candle's close, not where the cursor is.
       const cur =
-        info && info.price != null && info.indicatorKind < 0
+        info && info.price != null && info.paneIndex < 0
           ? { timeMs: info.timeMs, price: info.price }
           : null;
       const moved =
@@ -813,7 +823,7 @@ export function useGestures(
           ...(d.type === 'box' ? { fill: d.fill } : {}),
           t: selectedTRef.current,
           crosshair:
-            info && info.price != null && info.indicatorKind < 0
+            info && info.price != null && info.paneIndex < 0
               ? { timeMs: info.timeMs, price: info.price }
               : null,
         };
@@ -900,6 +910,7 @@ export function useGestures(
     let lastCrosshairTime: number | null = null;
     let lastCrosshairPrice: number | null = null;
     let lastCrosshairIndicator: number | null = null;
+    let lastCrosshairPane: string | null = null;
     let longPressTimer: ReturnType<typeof setTimeout> | null = null;
     let downX = 0;
     let downY = 0;
@@ -1076,29 +1087,34 @@ export function useGestures(
       const info = h.getCrosshairInfo();
       const t = info?.timeMs ?? null;
       const p = info?.price ?? null;
-      const indicator = reason === 'hide' ? null : crosshairIndicator(info);
+      const host = optsRef.current.indicatorHost;
+      const indicator = reason === 'hide' ? null : crosshairIndicator(info, host);
       const iv = indicator?.value ?? null;
+      const pane = indicator ? `${indicator.indicatorId}:${indicator.paneId}` : null;
       // Fire on any positional change — a different candle (time) OR a vertical
-      // move within the same candle (price, or the indicator value over a pane,
-      // where `price` is the candle's close). Deduping on time alone would
+      // move within the same candle (price, or the pane and its value over a
+      // sub-pane, where `price` is the candle's close). Deduping on time alone would
       // freeze the reported value mid-candle, which breaks cross-chart sync.
       if (
         reason === 'move' &&
         t === lastCrosshairTime &&
         p === lastCrosshairPrice &&
-        iv === lastCrosshairIndicator
+        iv === lastCrosshairIndicator &&
+        pane === lastCrosshairPane
       ) {
         return;
       }
       lastCrosshairTime = t;
       lastCrosshairPrice = p;
       lastCrosshairIndicator = iv;
+      lastCrosshairPane = pane;
       optsRef.current.onCrosshair?.({
         active: reason !== 'hide',
         candle: info?.candle ?? null,
         timeMs: t,
         price: reason === 'hide' ? null : p,
         indicator,
+        readouts: reason === 'hide' ? [] : crosshairReadouts(info, host),
         reason,
       });
     };

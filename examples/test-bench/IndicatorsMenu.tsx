@@ -22,7 +22,7 @@ import {
   SafeAreaProvider,
   SafeAreaView,
 } from 'react-native-safe-area-context';
-import type { ATRSmoothing, MAKind, MASource } from 'react-native-vroom-chart';
+import type { ATRSmoothing, MAKind, MASource } from '@vroomchart/core-indicators';
 
 export type IndicatorId =
   | 'atr'

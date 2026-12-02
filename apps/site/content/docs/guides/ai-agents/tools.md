@@ -38,6 +38,11 @@ RSI band outside 0 to 100, a lower band at or above the upper band, or a MACD
 fast period that isn't shorter than the slow one. Unknown indicator names and
 settings are rejected too.
 
+In `ChartState`, each indicator is a JSON spec in the `indicators` list, such as
+`{ "type": "rsi", "period": 14 }`. Turning one on appends it, so its pane stacks
+below the ones already shown; changing it merges in place, and `enabled: false`
+removes it. `volume` stays its own setting.
+
 ### `add_moving_average` and `remove_moving_average`
 
 Adds an SMA or EMA line to the price pane:
@@ -47,7 +52,9 @@ Adds an SMA or EMA line to the price pane:
 ```
 
 The id defaults to `<maType>-<period>`, such as `ema-200`. Adding with an id that
-already exists replaces that line. Remove a line with `{ "id": "ema-200" }`.
+already exists replaces that line. Remove a line with `{ "id": "ema-200" }`. In
+`ChartState` the line is a spec like
+`{ "type": "movingAverage", "id": "ema-200", "maType": "ema", "period": 200 }`.
 
 ## Drawings
 
@@ -154,8 +161,8 @@ then the window the agent set, then the last 100 candles.
 
 ### `get_chart_state`
 
-Returns the current configuration as JSON: indicators, moving averages, the
-agent's price levels, drawings, and display settings.
+Returns the current configuration as JSON: the indicator specs (moving averages
+included), the agent's price levels, drawings, and display settings.
 
 ## Helpers
 

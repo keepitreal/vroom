@@ -10,238 +10,27 @@ import {
   isPinnedToLatest,
   timeframeWindow,
 } from './dataTransitions';
+import type { VroomIndicator } from '@vroomchart/types';
+
 import { ease } from './easing';
+import { IndicatorHost, indicatorTheme } from './indicatorHost';
 import type { ChartFrame, ChartHandle } from './jsi.d';
 import { packCandles } from './packCandles';
 import { applyTheme, parseColor } from './theme';
 import type {
-  BollingerBandsConfig,
-  ATRConfig,
   Candle,
   ChartType,
-  FairValueGapsConfig,
-  IchimokuConfig,
-  MACDConfig,
-  MovingAverageOverlay,
   PriceLine,
   PriceLinesStyle,
   Footprint,
   FootprintsStyle,
-  RSIConfig,
   TransitionEasing,
   IntervalTransition,
   StreamTransition,
   VisibleRange,
   VolumeConfig,
   VroomTheme,
-  VWAPConfig,
 } from './types';
-
-// Mirrors vroom::ma::Source order in packages/core/src/ma.h.
-const MA_SOURCES = [
-  'close',
-  'open',
-  'high',
-  'low',
-  'hl2',
-  'hlc3',
-  'ohlc4',
-] as const;
-
-// Mirrors vroom::atr::Smoothing order in packages/core/src/atr.h.
-const ATR_SMOOTHINGS = ['rma', 'sma', 'ema'] as const;
-
-// An unset style color marshals as the core's transparent inherit sentinel.
-const inheritColor = (v: string | number | undefined): number =>
-  (v != null ? parseColor(v) : null) ?? 0;
-
-function overlayToNumeric(o: MovingAverageOverlay) {
-  const srcIdx = o.source ? MA_SOURCES.indexOf(o.source) : 0;
-  return {
-    kind: o.maType === 'ema' ? 1 : 0,
-    period: o.period,
-    source: srcIdx < 0 ? 0 : srcIdx,
-    color: (o.color != null ? parseColor(o.color) : null) ?? 0xff2962ff,
-    width: o.width ?? 1.5,
-  };
-}
-
-function rsiToSpec(cfg: RSIConfig | undefined) {
-  return {
-    enabled: cfg?.enabled ?? false,
-    period: cfg?.period ?? 14,
-    upperBand: cfg?.upperBand ?? 70,
-    lowerBand: cfg?.lowerBand ?? 30,
-    maPeriod: cfg?.maPeriod ?? 14,
-    maKind: cfg?.maType === 'ema' ? 1 : 0,
-    maVisible: cfg?.maVisible ?? true,
-    lineColor: inheritColor(cfg?.lineColor),
-    lineWidth: cfg?.lineWidth ?? -1,
-    lineVisible: cfg?.lineVisible ?? true,
-    maColor: inheritColor(cfg?.maColor),
-    maWidth: cfg?.maWidth ?? -1,
-    bandColor: inheritColor(cfg?.bandColor),
-    bandsVisible: cfg?.bandsVisible ?? true,
-    extremeFill: cfg?.extremeFill ?? true,
-  };
-}
-
-function vwapToSpec(cfg: VWAPConfig | undefined) {
-  return {
-    enabled: cfg?.enabled ?? false,
-    resetOffsetMin: cfg?.resetMinutes ?? 0,
-    color: inheritColor(cfg?.color),
-    width: cfg?.width ?? -1,
-  };
-}
-
-// Bollinger defaults: blue bands / orange basis, matching the repo palette.
-const DEFAULT_BB_BAND_COLOR = 0xff2962ff;
-const DEFAULT_BB_BASIS_COLOR = 0xffff6d00;
-
-function bollingerToSpec(cfg: BollingerBandsConfig | undefined) {
-  const srcIdx = cfg?.source ? MA_SOURCES.indexOf(cfg.source) : 0;
-  return {
-    enabled: cfg?.enabled ?? false,
-    period: cfg?.period ?? 20,
-    mult: cfg?.stdDev ?? 2,
-    source: srcIdx < 0 ? 0 : srcIdx,
-    basisKind: cfg?.maType === 'ema' ? 1 : 0,
-    upperColor:
-      (cfg?.upperColor != null ? parseColor(cfg.upperColor) : null) ??
-      DEFAULT_BB_BAND_COLOR,
-    upperWidth: cfg?.upperWidth ?? 1,
-    middleColor:
-      (cfg?.middleColor != null ? parseColor(cfg.middleColor) : null) ??
-      DEFAULT_BB_BASIS_COLOR,
-    middleWidth: cfg?.middleWidth ?? 1,
-    lowerColor:
-      (cfg?.lowerColor != null ? parseColor(cfg.lowerColor) : null) ??
-      DEFAULT_BB_BAND_COLOR,
-    lowerWidth: cfg?.lowerWidth ?? 1,
-    fillEnabled: cfg?.fillVisible ?? true,
-    fillOpacity: cfg?.fillOpacity ?? 0.1,
-  };
-}
-
-// Ichimoku defaults. Green and red do double duty: they color span A and kijun,
-// and tint the cloud for whichever span is on top.
-const DEFAULT_ICH_GREEN = 0xff26a69a;
-const DEFAULT_ICH_RED = 0xffef5350;
-const DEFAULT_ICH_BLUE = 0xff2962ff;
-const DEFAULT_ICH_ORANGE = 0xffff6d00;
-const DEFAULT_ICH_TEAL = 0xff00bcd4;
-
-function ichimokuToSpec(cfg: IchimokuConfig | undefined) {
-  const color = (v: string | number | undefined, fallback: number) =>
-    (v != null ? parseColor(v) : null) ?? fallback;
-  return {
-    enabled: cfg?.enabled ?? false,
-    tenkanPeriod: cfg?.tenkanPeriod ?? 9,
-    kijunPeriod: cfg?.kijunPeriod ?? 26,
-    senkouBPeriod: cfg?.senkouBPeriod ?? 52,
-    displacement: cfg?.displacement ?? 26,
-    tenkanColor: color(cfg?.tenkanColor, DEFAULT_ICH_BLUE),
-    tenkanWidth: cfg?.tenkanWidth ?? 1,
-    tenkanEnabled: cfg?.tenkanVisible ?? true,
-    kijunColor: color(cfg?.kijunColor, DEFAULT_ICH_RED),
-    kijunWidth: cfg?.kijunWidth ?? 1,
-    kijunEnabled: cfg?.kijunVisible ?? true,
-    senkouAColor: color(cfg?.senkouAColor, DEFAULT_ICH_GREEN),
-    senkouAWidth: cfg?.senkouAWidth ?? 1,
-    senkouAEnabled: cfg?.senkouAVisible ?? true,
-    senkouBColor: color(cfg?.senkouBColor, DEFAULT_ICH_ORANGE),
-    senkouBWidth: cfg?.senkouBWidth ?? 1,
-    senkouBEnabled: cfg?.senkouBVisible ?? true,
-    chikouColor: color(cfg?.chikouColor, DEFAULT_ICH_TEAL),
-    chikouWidth: cfg?.chikouWidth ?? 1,
-    chikouEnabled: cfg?.chikouVisible ?? true,
-    cloudEnabled: cfg?.cloudVisible ?? true,
-    bullishCloudColor: color(cfg?.bullishCloudColor, DEFAULT_ICH_GREEN),
-    bearishCloudColor: color(cfg?.bearishCloudColor, DEFAULT_ICH_RED),
-    cloudOpacity: cfg?.cloudOpacity ?? 0.15,
-  };
-}
-
-// Fair Value Gap defaults. The border colors fall back to the fill color, so a
-// config that only restyles the fill keeps its outline in the same hue.
-const DEFAULT_FVG_GREEN = 0xff26a69a;
-const DEFAULT_FVG_RED = 0xffef5350;
-const FVG_FILL_TYPES = ['close', 'wick'] as const;
-const FVG_BORDER_STYLES = ['solid', 'dotted', 'dashed'] as const;
-
-function fvgToSpec(cfg: FairValueGapsConfig | undefined) {
-  const color = (v: string | number | undefined, fallback: number) =>
-    (v != null ? parseColor(v) : null) ?? fallback;
-  const bullish = color(cfg?.bullishColor, DEFAULT_FVG_GREEN);
-  const bearish = color(cfg?.bearishColor, DEFAULT_FVG_RED);
-  return {
-    enabled: cfg?.enabled ?? false,
-    maxBarsBack: cfg?.maxBarsBack ?? 300,
-    waitForClose: cfg?.waitForClose ?? false,
-    fillType: Math.max(0, FVG_FILL_TYPES.indexOf(cfg?.fillType ?? 'close')),
-    deleteAfterFill: cfg?.deleteAfterFill ?? true,
-    extendBoxes: cfg?.extendBoxes ?? false,
-    boxLength: cfg?.boxLength ?? 20,
-    bullishColor: bullish,
-    bearishColor: bearish,
-    opacity: cfg?.opacity ?? 0.15,
-    borderEnabled: cfg?.borderVisible ?? true,
-    borderStyle: Math.max(
-      0,
-      FVG_BORDER_STYLES.indexOf(cfg?.borderStyle ?? 'solid'),
-    ),
-    borderWidth: cfg?.borderWidth ?? 1,
-    bullishBorderColor: color(cfg?.bullishBorderColor, bullish),
-    bearishBorderColor: color(cfg?.bearishBorderColor, bearish),
-    labelsEnabled: cfg?.showLabels ?? true,
-    label: cfg?.label ?? 'FVG',
-    labelDistance: cfg?.labelDistance ?? 10,
-    // Alpha 0 is the core's "inherit the border color" sentinel.
-    labelColor: color(cfg?.labelColor, 0),
-    labelFontSize: cfg?.labelFontSize ?? 0,
-    showInverse: cfg?.showInverse ?? false,
-    inverseBullishColor: color(cfg?.inverseBullishColor, bullish),
-    inverseBearishColor: color(cfg?.inverseBearishColor, bearish),
-    inverseLabel: cfg?.inverseLabel ?? 'iFVG',
-  };
-}
-
-function macdToSpec(cfg: MACDConfig | undefined) {
-  const srcIdx = cfg?.source ? MA_SOURCES.indexOf(cfg.source) : 0;
-  return {
-    enabled: cfg?.enabled ?? false,
-    fast: cfg?.fast ?? 12,
-    slow: cfg?.slow ?? 26,
-    signal: cfg?.signal ?? 9,
-    source: srcIdx < 0 ? 0 : srcIdx,
-    maKind: cfg?.maType === 'sma' ? 0 : 1,
-    signalMaKind: cfg?.signalMaType === 'sma' ? 0 : 1,
-    lineColor: inheritColor(cfg?.lineColor),
-    lineWidth: cfg?.lineWidth ?? -1,
-    lineVisible: cfg?.lineVisible ?? true,
-    signalColor: inheritColor(cfg?.signalColor),
-    signalWidth: cfg?.signalWidth ?? -1,
-    signalVisible: cfg?.signalVisible ?? true,
-    histVisible: cfg?.histogramVisible ?? true,
-    histUpColor: inheritColor(cfg?.histogramUpColor),
-    histUpFadingColor: inheritColor(cfg?.histogramUpFadingColor),
-    histDownColor: inheritColor(cfg?.histogramDownColor),
-    histDownFadingColor: inheritColor(cfg?.histogramDownFadingColor),
-    zeroColor: inheritColor(cfg?.zeroLineColor),
-    zeroVisible: cfg?.zeroLineVisible ?? true,
-  };
-}
-
-function atrToSpec(cfg: ATRConfig | undefined) {
-  return {
-    enabled: cfg?.enabled ?? false,
-    period: cfg?.period ?? 14,
-    smoothing: Math.max(0, ATR_SMOOTHINGS.indexOf(cfg?.smoothing ?? 'rma')),
-    lineColor: inheritColor(cfg?.lineColor),
-    lineWidth: cfg?.lineWidth ?? -1,
-  };
-}
 
 // Unset style fields go down as the core's inherit sentinels (negative float,
 // transparent color) rather than as literal defaults, so the theme keys stay in
@@ -412,7 +201,11 @@ export type ChartCoreState = {
   volumeCollapseRef: MutableRefObject<VolumeCollapse | null>;
   /** Lands any in-flight live-update slide, so another driver can take the window. */
   settleStream: () => void;
+  /** Runs the `indicators` prop; the crosshair reads its panes and readouts. */
+  indicatorHost: IndicatorHost;
 };
+
+const NO_INDICATORS: readonly VroomIndicator<unknown>[] = [];
 
 // Owns a ChartHandle and produces an "initial" picture whenever data, size,
 // or the externally-controlled visible range changes. Gesture-driven updates
@@ -425,14 +218,6 @@ export function useChartCore(
   defaultCandleWidth?: number,
   chartType?: ChartType,
   theme?: VroomTheme,
-  rsi?: RSIConfig,
-  macd?: MACDConfig,
-  atr?: ATRConfig,
-  movingAverages?: MovingAverageOverlay[],
-  vwap?: VWAPConfig,
-  bollingerBands?: BollingerBandsConfig,
-  ichimoku?: IchimokuConfig,
-  fairValueGaps?: FairValueGapsConfig,
   volume?: VolumeConfig,
   priceLines?: PriceLinesProp,
   footprints?: FootprintsProp,
@@ -440,8 +225,11 @@ export function useChartCore(
   // Trails the config params because it's data state, not configuration: it
   // pairs with `candles` above (see showLoadingLine below).
   loading?: boolean,
+  indicators: readonly VroomIndicator<unknown>[] = NO_INDICATORS,
 ): ChartCoreState {
   const handleRef = useRef<ChartHandle | null>(null);
+  const indicatorHostRef = useRef<IndicatorHost>(null!);
+  indicatorHostRef.current ??= new IndicatorHost();
   // Push setDefaultCandleWidth only once (first load): setCandles re-runs on
   // every data change, and the core setter re-frames when candles are present,
   // so re-pushing would snap the view away from the user's pan/zoom.
@@ -660,17 +448,12 @@ export function useChartCore(
   const lineMissedRef = useRef(false);
   if (showLoadingLine && !handleRef.current) lineMissedRef.current = true;
 
-  // Stable deps so inline `theme={{...}}` / `rsi={{...}}` literals don't re-run
+  // Stable deps so inline `theme={{...}}` / `volume={{...}}` literals don't re-run
   // the effect every render — only when the actual values change.
   const themeKey = theme ? JSON.stringify(theme) : '';
-  const rsiKey = rsi ? JSON.stringify(rsi) : '';
-  const macdKey = macd ? JSON.stringify(macd) : '';
-  const atrKey = atr ? JSON.stringify(atr) : '';
-  const maKey = movingAverages ? JSON.stringify(movingAverages) : '';
-  const vwapKey = vwap ? JSON.stringify(vwap) : '';
-  const bollingerKey = bollingerBands ? JSON.stringify(bollingerBands) : '';
-  const ichimokuKey = ichimoku ? JSON.stringify(ichimoku) : '';
-  const fvgKey = fairValueGaps ? JSON.stringify(fairValueGaps) : '';
+  // An indicator recomputes when its `key` changes, so that's what the data
+  // effect has to notice.
+  const indicatorsKey = indicators.map((i) => `${i.id}\u0000${i.key ?? ''}`).join('\u0001');
   const volumeKey = volume ? JSON.stringify(volume) : '';
   const priceLinesKey = priceLines ? JSON.stringify(priceLines) : '';
   const footprintsKey = footprints ? JSON.stringify(footprints) : '';
@@ -687,10 +470,6 @@ export function useChartCore(
       h.setAxisCollapse(theme?.showYAxis === false ? 1 : 0, theme?.showXAxis === false ? 1 : 0);
     }
     h.setSize(size.width, size.height, size.pxRatio ?? 1);
-    // Ahead of setCandles, like setDefaultCandleWidth below: the default framing
-    // runs inside setCandles and reserves room past the newest candle for
-    // Ichimoku's leading spans, so it has to already know they're coming.
-    h.setIchimoku(ichimokuToSpec(ichimoku));
     // Drive the initial zoom from a target candle width. Pushed once, before the
     // first setCandles (while the core window is still 0/0), and only when the
     // caller isn't explicitly controlling the range.
@@ -875,6 +654,9 @@ export function useChartCore(
           // it can't be set up until they're there.
           if (!handOff) h.setLoading(false, true);
         }
+        // A fresh core frames itself inside setCandles, so it has to hold the
+        // layers by then to leave the room they draw into past the newest bar.
+        if (freshHandle) indicatorHostRef.current.sync(h, indicators, candles, indicatorTheme(theme));
 
         h.setCandles(packCandles(candles));
 
@@ -940,13 +722,11 @@ export function useChartCore(
     if (theme) {
       applyTheme(h, theme);
     }
-    h.setRSI(rsiToSpec(rsi));
-    h.setMACD(macdToSpec(macd));
-    h.setATR(atrToSpec(atr));
-    h.setOverlays((movingAverages ?? []).map(overlayToNumeric));
-    h.setVWAP(vwapToSpec(vwap));
-    h.setBollinger(bollingerToSpec(bollingerBands));
-    h.setFairValueGaps(fvgToSpec(fairValueGaps));
+    // Against the candles the core holds, which an empty push leaves in place.
+    // After setCandles above: the core only draws a series that lines up with
+    // its candles, so the layers have to be restated before the next render.
+    const held = prevDataRef.current?.handle === h ? prevDataRef.current.candles : [];
+    indicatorHostRef.current.sync(h, indicators, held, indicatorTheme(theme));
     h.setVolume(volumeToSpec(volume));
     // setVolume snaps the collapse scalar to its `enabled`, which would cut a
     // toggle animation short whenever this effect re-runs (a streaming candle, a
@@ -967,13 +747,18 @@ export function useChartCore(
     // frame 0 is pixel-identical to what's on screen, so there's nothing to show
     // in the meantime anyway.
     if (!morphing) setPicture(h.render());
-    // theme/rsi/macd/atr/movingAverages/vwap/bollingerBands/ichimoku/
-    // fairValueGaps/volume/priceLines/footprints are represented by their *Key
-    // deps. chartType is omitted on purpose: only a fresh handle and the
+    // theme/indicators/volume/priceLines/footprints are represented by their
+    // *Key deps. chartType is omitted on purpose: only a fresh handle and the
     // price-line morph capture read it, and a later change belongs to
     // VroomChart's morph.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [candles, showLoadingLine, seriesKey, size.width, size.height, size.pxRatio, explicit, startMs, endMs, defaultCandleWidth, themeKey, theme?.fontData, theme?.badgeFontData, rsiKey, macdKey, atrKey, maKey, vwapKey, bollingerKey, ichimokuKey, fvgKey, volumeKey, priceLinesKey, footprintsKey, startIntervalMorph, startLoadingHandoff, endIntervalMorph, startStreamAnim, settleStream]);
+  }, [candles, showLoadingLine, seriesKey, size.width, size.height, size.pxRatio, explicit, startMs, endMs, defaultCandleWidth, themeKey, theme?.fontData, theme?.badgeFontData, indicatorsKey, volumeKey, priceLinesKey, footprintsKey, startIntervalMorph, startLoadingHandoff, endIntervalMorph, startStreamAnim, settleStream]);
 
-  return { handle: handleRef.current, picture, volumeCollapseRef, settleStream };
+  return {
+    handle: handleRef.current,
+    picture,
+    volumeCollapseRef,
+    settleStream,
+    indicatorHost: indicatorHostRef.current,
+  };
 }

@@ -1,0 +1,56 @@
+{
+  "name": "@vroomchart/core-indicators",
+  "version": "0.0.0",
+  "description": "The standard vroom chart indicators — moving averages, VWAP, Bollinger Bands, Ichimoku, RSI, MACD and ATR — as plugins for the `indicators` prop.",
+  "license": "MIT",
+  "author": "Darion Welch",
+  "homepage": "https://github.com/keepitreal/vroom#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/keepitreal/vroom.git",
+    "directory": "packages/core-indicators"
+  },
+  "keywords": [
+    "chart",
+    "candlestick",
+    "indicators",
+    "rsi",
+    "macd",
+    "atr",
+    "bollinger-bands",
+    "ichimoku",
+    "vwap",
+    "technical-analysis"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsup",
+    "prepublishOnly": "tsup"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@vroomchart/types": "workspace:*",
+    "tsup": "^8.5.1",
+    "typescript": "~5.9.2",
+    "vitest": "^4.1.11"
+  }
+}

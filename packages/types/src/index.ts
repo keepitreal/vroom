@@ -20,8 +20,12 @@ export type Candle = {
   volume: number;
 };
 
-/** A below-chart indicator pane the crosshair can read. */
-export type CrosshairIndicatorKind = 'rsi' | 'macd' | 'atr';
+/** An indicator's values at the crosshair's candle. */
+export type CrosshairReadout = {
+  /** The `VroomIndicator.id` they belong to. */
+  indicatorId: string;
+  values: IndicatorReadout[];
+};
 
 /** Payload passed to `onCrosshair` as the crosshair shows, moves, or hides. */
 export type CrosshairEvent = {
@@ -50,11 +54,17 @@ export type CrosshairEvent = {
    */
   price: number | null;
   /**
-   * The indicator pane under the crosshair and its value at the horizontal line
-   * (what that pane's badge shows), or null over the price pane. `value` is in
-   * the pane's own units: RSI on its 0–100 scale, MACD and ATR in price units.
+   * The indicator sub-pane under the crosshair and its value at the horizontal
+   * line (what that pane's badge shows), or null over the price pane. `value`
+   * is in the pane's own units, e.g. RSI on its 0–100 scale.
    */
-  indicator: { kind: CrosshairIndicatorKind; value: number } | null;
+  indicator: { indicatorId: string; paneId: string; value: number } | null;
+  /**
+   * Each indicator's values at the candle under the crosshair, in `indicators`
+   * order — for a legend. Empty when inactive, on a future slot, or for
+   * indicators without a `readout`.
+   */
+  readouts: CrosshairReadout[];
   /**
    * Why this event fired — lets the host react differently (e.g. haptics):
    *   'show' — long-press activated the crosshair
@@ -630,355 +640,12 @@ export type DrawingControls = {
  */
 export type UndoRedoControls = DrawingControls;
 
-/*
- * Indicator configs
- * -----------------
- * The eight indicator configs below follow one set of conventions, so a field
- * name means the same thing wherever it appears:
- *
- * - `enabled` turns the whole indicator on or off.
- * - `<element>Visible` hides a single drawn element of an indicator that draws
- *   several (the MACD histogram, the RSI trendline, the Bollinger fill).
- * - An indicator that draws one line takes a bare `color` / `width`; one that
- *   draws several prefixes them per element, with its primary series under
- *   `lineColor` / `lineWidth` / `lineVisible`.
- * - A lookback is a `period`, except where a series has several and each needs
- *   its own name (`fast`, `slow`, `signal`, `maPeriod`).
- * - The choice between a simple and an exponential average is always `maType`
- *   (or `<series>MaType`), typed {@link MAKind}.
- * - Every style field is optional. Leaving one unset keeps the stock look
- *   rather than freezing in a literal, so the theme stays in charge of the
- *   colors it owns.
- */
-
-/** Price source for a moving average. */
-export type MASource =
-  | 'close'
-  | 'open'
-  | 'high'
-  | 'low'
-  | 'hl2'
-  | 'hlc3'
-  | 'ohlc4';
-
-/** Averaging used by a moving average: simple or exponential. */
-export type MAKind = 'sma' | 'ema';
-
-/**
- * RSI indicator config. Rendered in a pane below the candles when enabled: the
- * RSI line, an optional moving-average trendline over it, and two dashed rules
- * at the overbought and oversold levels.
- *
- * RSI reads closes only — Wilder's definition is built on close-to-close
- * change — so unlike the moving-average, Bollinger, and MACD configs it takes
- * no {@link MASource}.
- */
-export type RSIConfig = {
-  /** Draw the pane. Default false. */
-  enabled?: boolean;
-  /** Lookback period in candle counts. Default 14, clamped to >= 2. */
-  period?: number;
-  /** Overbought band level (0..100). Default 70. */
-  upperBand?: number;
-  /** Oversold band level (0..100). Default 30. */
-  lowerBand?: number;
-  /** Trendline (MA of RSI) length. Default 14, clamped to >= 1. */
-  maPeriod?: number;
-  /** Averaging used for the trendline ({@link MAKind}). Default 'sma'. */
-  maType?: MAKind;
-  /** Draw the moving-average trendline. Default true. */
-  maVisible?: boolean;
-
-  /** RSI line color (hex string or packed ARGB number). Default violet. */
-  lineColor?: string | number;
-  /** RSI line stroke width in px. Default 1.5. */
-  lineWidth?: number;
-  /** Draw the RSI line. Default true. */
-  lineVisible?: boolean;
-  /** Trendline color. Default amber. */
-  maColor?: string | number;
-  /** Trendline stroke width in px. Default 1.5. */
-  maWidth?: number;
-  /** Color of both dashed band rules. Default gray. */
-  bandColor?: string | number;
-  /** Draw the overbought/oversold rules. Default true. */
-  bandsVisible?: boolean;
-  /**
-   * Shade the stretches where the RSI line sits past a band, fading out at the
-   * rule and deepening toward the end of the scale, so how far a reading went
-   * past the threshold reads at a glance. Default true.
-   *
-   * Colored from the theme's `accentBull` (overbought) and `accentBear`
-   * (oversold), the same pair the volume bars and MACD histogram use. Never
-   * reaches full opacity — the line and its rule stay legible through it.
-   */
-  extremeFill?: boolean;
-};
-
-/**
- * A moving-average overlay line drawn on the price pane. Provide an array of
- * these via `movingAverages` to render a ribbon of SMA/EMA lines.
- */
-export type MovingAverageOverlay = {
-  /**
-   * Optional stable id, so a host or AI agent can update or remove one line in
-   * the ribbon without matching on its settings. Not used by the renderer.
-   */
-  id?: string;
-  /** Averaging for this line ({@link MAKind}). */
-  maType: MAKind;
-  /** Lookback in candles. */
-  period: number;
-  /** Price source ({@link MASource}). Default 'close'. */
-  source?: MASource;
-  /** Line color (hex string or packed ARGB number). */
-  color?: string | number;
-  /** Stroke width in px. Default 1.5. */
-  width?: number;
-};
-
-/**
- * VWAP overlay config (session anchor). Drawn as a single line on the price
- * pane, resetting each session.
- */
-export type VWAPConfig = {
-  /** Draw the line. Default false. */
-  enabled?: boolean;
-  /** Session reset offset from UTC midnight, in minutes (default 0). */
-  resetMinutes?: number;
-  /** Line color (hex string or packed ARGB number). */
-  color?: string | number;
-  /** Stroke width in px. Default 1.5. */
-  width?: number;
-};
-
-/**
- * Bollinger Bands overlay config. A basis moving average of `source` over
- * `period`, banded at ± `stdDev` × population standard deviation of the same
- * window, drawn as three lines on the price pane with an optional translucent
- * fill between the bands. No pane is reserved.
- */
-export type BollingerBandsConfig = {
-  /** Draw the bands. Default false. */
-  enabled?: boolean;
-  /** Lookback in candles. Default 20, clamped to >= 1. */
-  period?: number;
-  /** Standard-deviation multiplier. Default 2. */
-  stdDev?: number;
-  /** Price source ({@link MASource}). Default 'close'. */
-  source?: MASource;
-  /**
-   * Averaging for the basis (middle) line ({@link MAKind}). Default 'sma'. The
-   * stdev always uses the window's arithmetic mean, even with an EMA basis
-   * (the standard semantics).
-   */
-  maType?: MAKind;
-  /** Upper band color (hex string or packed ARGB number). Default blue. */
-  upperColor?: string | number;
-  /** Upper band stroke width in px. Default 1. */
-  upperWidth?: number;
-  /** Basis (middle) line color. Default orange. */
-  middleColor?: string | number;
-  /** Basis line stroke width in px. Default 1. */
-  middleWidth?: number;
-  /** Lower band color. Default blue. */
-  lowerColor?: string | number;
-  /** Lower band stroke width in px. Default 1. */
-  lowerWidth?: number;
-  /** Draw the translucent fill between the bands. Default true. */
-  fillVisible?: boolean;
-  /** Fill opacity 0..1, applied to the upper band color. Default 0.1. */
-  fillOpacity?: number;
-};
-
-/**
- * Ichimoku Kinko Hyo overlay config. Five lines on the price pane plus the
- * cloud (kumo) shaded between the two leading spans. No pane is reserved.
- *
- * Unlike the other overlays, three of the lines are drawn away from the bar
- * they were computed on:
- *
- * - Senkou A and B lead by `displacement` bars, so the cloud extends past the
- *   newest candle into empty time. The chart reserves that space when it frames
- *   itself, so the forward cloud is on screen without panning.
- * - Chikou lags by `displacement` bars.
- *
- * Ichimoku is built on highs and lows rather than a single price series, so it
- * takes no {@link MASource} or {@link MAKind}.
- *
- * Like the other price-pane overlays, its values don't feed the automatic
- * y-axis fit — the cloud can run off the top or bottom of the pane on a chart
- * scaled to the candles alone.
- */
-export type IchimokuConfig = {
-  /** Draw the indicator. Default false. */
-  enabled?: boolean;
-  /** Tenkan-sen (conversion) lookback. Default 9, clamped to >= 1. */
-  tenkanPeriod?: number;
-  /** Kijun-sen (base) lookback. Default 26, clamped to >= 1. */
-  kijunPeriod?: number;
-  /** Senkou Span B lookback. Default 52, clamped to >= 1. */
-  senkouBPeriod?: number;
-  /**
-   * Bars the cloud leads by and Chikou lags by. Default 26, clamped to >= 0.
-   * Changing it only moves what's already drawn — the lines themselves don't
-   * recompute.
-   */
-  displacement?: number;
-
-  /** Tenkan-sen color (hex string or packed ARGB number). Default blue. */
-  tenkanColor?: string | number;
-  /** Tenkan-sen stroke width in px. Default 1. */
-  tenkanWidth?: number;
-  /** Draw the Tenkan-sen. Default true. */
-  tenkanVisible?: boolean;
-  /** Kijun-sen color. Default red. */
-  kijunColor?: string | number;
-  /** Kijun-sen stroke width in px. Default 1. */
-  kijunWidth?: number;
-  /** Draw the Kijun-sen. Default true. */
-  kijunVisible?: boolean;
-  /** Senkou Span A color. Default green. */
-  senkouAColor?: string | number;
-  /** Senkou Span A stroke width in px. Default 1. */
-  senkouAWidth?: number;
-  /** Draw the Senkou Span A edge. Default true. */
-  senkouAVisible?: boolean;
-  /** Senkou Span B color. Default orange. */
-  senkouBColor?: string | number;
-  /** Senkou Span B stroke width in px. Default 1. */
-  senkouBWidth?: number;
-  /** Draw the Senkou Span B edge. Default true. */
-  senkouBVisible?: boolean;
-  /** Chikou span color. Default teal. */
-  chikouColor?: string | number;
-  /** Chikou span stroke width in px. Default 1. */
-  chikouWidth?: number;
-  /** Draw the Chikou span. Default true. */
-  chikouVisible?: boolean;
-
-  /** Draw the cloud between the two leading spans. Default true. */
-  cloudVisible?: boolean;
-  /** Cloud fill where Senkou A is above Senkou B. Default green. */
-  bullishCloudColor?: string | number;
-  /** Cloud fill where Senkou A is below Senkou B. Default red. */
-  bearishCloudColor?: string | number;
-  /** Cloud opacity 0..1, applied to whichever cloud color is in play. Default 0.15. */
-  cloudOpacity?: number;
-};
-
-/**
- * Fair Value Gap overlay config. Shaded boxes on the price pane marking
- * three-candle imbalances — a run so fast the first and third candles' wicks
- * never overlap, leaving a band of price that was skipped.
- *
- * A gap is bullish when `candles[i - 1].high < candles[i + 1].low` and bearish
- * when `candles[i - 1].low > candles[i + 1].high`, and spans the untouched
- * range between those two wicks. Each box is anchored to the middle bar's open
- * and runs `boxLength` bars to the right, or to the pane's edge under
- * `extendBoxes`.
- *
- * Gaps are tracked until price trades back through them — see `fillType` for
- * which price settles that, and `deleteAfterFill` for what happens once it
- * does. With `showInverse`, a filled gap carries on as a zone of the opposite
- * polarity. Unlike the line overlays, the boxes are pure geometry: they don't
- * feed the automatic y-axis fit.
- */
-export type FairValueGapsConfig = {
-  /** Draw the indicator. Default false. */
-  enabled?: boolean;
-  /** How many bars back to scan for gaps. Default 300, clamped to >= 0. */
-  maxBarsBack?: number;
-  /**
-   * Withhold a gap until its third candle closes. Default false, so a gap
-   * formed by the still-forming bar appears immediately and disappears again
-   * if that bar fills back in.
-   */
-  waitForClose?: boolean;
-  /**
-   * Which price counts as trading back through the gap. `'close'` (default)
-   * needs a candle to close past the far edge; `'wick'` settles it the moment
-   * a high or low reaches through.
-   */
-  fillType?: 'close' | 'wick';
-  /**
-   * Hide a gap once it's been filled. Default true. When false the box stays
-   * but stops at the bar that filled it, leaving a record of the rebalance.
-   */
-  deleteAfterFill?: boolean;
-  /**
-   * Run every box to the right edge of the pane instead of ending it after
-   * `boxLength` bars. Default false. A filled box still stops at its fill bar.
-   */
-  extendBoxes?: boolean;
-  /** Box width in bars when `extendBoxes` is off. Default 20, clamped to >= 1. */
-  boxLength?: number;
-
-  /** Fill color for bullish gaps (hex string or packed ARGB). Default green. */
-  bullishColor?: VroomColor;
-  /** Fill color for bearish gaps. Default red. */
-  bearishColor?: VroomColor;
-  /** Fill opacity 0..1, applied to whichever fill color is in play. Default 0.15. */
-  opacity?: number;
-
-  /** Draw the box outline. Default true. */
-  borderVisible?: boolean;
-  /** Outline style. Default `'solid'`. */
-  borderStyle?: 'solid' | 'dotted' | 'dashed';
-  /** Outline stroke width in px. Default 1. */
-  borderWidth?: number;
-  /** Outline color for bullish gaps. Defaults to `bullishColor` at full alpha. */
-  bullishBorderColor?: VroomColor;
-  /** Outline color for bearish gaps. Defaults to `bearishColor` at full alpha. */
-  bearishBorderColor?: VroomColor;
-
-  /** Draw a text label on each box. Default true. */
-  showLabels?: boolean;
-  /** Label text. Default `'FVG'`. */
-  label?: string;
-  /**
-   * Bars of clearance between the box and its label, used only under
-   * `extendBoxes` — a fixed-length box places the label inside its right end.
-   * Default 10, clamped to >= 0.
-   */
-  labelDistance?: number;
-  /** Label color. Defaults to the box's border color. */
-  labelColor?: VroomColor;
-  /** Label font size in px. Defaults to the axis font size. */
-  labelFontSize?: number;
-
-  /**
-   * Keep drawing a gap after it's been filled, with its polarity flipped — the
-   * band price rejected on the way through becomes a zone of the opposite
-   * kind. Default false.
-   *
-   * The inverse box starts where the original one stops, at the close of the
-   * bar that filled the gap, and lasts until price reclaims the band the other
-   * way (by the same rule `fillType` sets). This pairs with the default
-   * `deleteAfterFill: true`: the original box vanishes at the fill and the
-   * inverse takes over from there.
-   */
-  showInverse?: boolean;
-  /**
-   * Fill color for inverted zones that are bullish — that is, for *bearish*
-   * gaps price has broken above. Defaults to `bullishColor`.
-   */
-  inverseBullishColor?: VroomColor;
-  /**
-   * Fill color for inverted zones that are bearish — that is, for *bullish*
-   * gaps price has broken below. Defaults to `bearishColor`.
-   */
-  inverseBearishColor?: VroomColor;
-  /** Label text on inverted boxes. Default `'iFVG'`. */
-  inverseLabel?: string;
-};
-
 /**
  * Volume bar config. One bottom-anchored bar per candle on the price pane,
  * drawn under the candles and sharing their x position and body width.
  *
- * Unlike the other indicator configs the bars are on by default, so omitting
- * this prop leaves the chart looking as it always has.
+ * The bars are on by default, so omitting this prop leaves the chart looking
+ * as it always has.
  */
 export type VolumeConfig = {
   /** Draw the bars. Default true. */
@@ -1420,103 +1087,6 @@ export type CrosshairConfig = {
 };
 
 /**
- * MACD indicator config. Rendered in its own pane below the candles: the gap
- * between a fast and a slow moving average, a signal line smoothing that gap,
- * and a histogram of the distance between the two.
- *
- * Every style field is optional and falls back to the stock look, so an
- * untouched config renders exactly as it always has.
- */
-export type MACDConfig = {
-  /** Draw the pane. Default false. */
-  enabled?: boolean;
-  /** Fast moving-average length. Default 12. */
-  fast?: number;
-  /** Slow moving-average length (forced > fast). Default 26. */
-  slow?: number;
-  /** Signal-line length. Default 9. */
-  signal?: number;
-  /** Price source for the fast/slow legs ({@link MASource}). Default 'close'. */
-  source?: MASource;
-  /** Averaging used for the fast and slow legs ({@link MAKind}). Default 'ema'. */
-  maType?: MAKind;
-  /** Averaging applied to the MACD series for the signal line. Default 'ema'. */
-  signalMaType?: MAKind;
-
-  /** MACD line color (hex string or packed ARGB number). Default blue. */
-  lineColor?: string | number;
-  /** MACD line stroke width in px. Default 1.5. */
-  lineWidth?: number;
-  /** Draw the MACD line. Default true. */
-  lineVisible?: boolean;
-  /** Signal line color. Default orange. */
-  signalColor?: string | number;
-  /** Signal line stroke width in px. Default 1.5. */
-  signalWidth?: number;
-  /** Draw the signal line. Default true. */
-  signalVisible?: boolean;
-
-  /** Draw the histogram bars. Default true. */
-  histogramVisible?: boolean;
-  /**
-   * Bars above zero that are still growing away from it. Defaults to
-   * `theme.accentBull`. Set all four histogram colors alike for a flat,
-   * single-color histogram.
-   */
-  histogramUpColor?: string | number;
-  /**
-   * Bars above zero that are falling back toward it, i.e. momentum easing.
-   * Defaults to `histogramUpColor` at half opacity.
-   */
-  histogramUpFadingColor?: string | number;
-  /** Bars below zero still growing away from it. Defaults to `theme.accentBear`. */
-  histogramDownColor?: string | number;
-  /**
-   * Bars below zero rising back toward it. Defaults to `histogramDownColor` at
-   * half opacity.
-   */
-  histogramDownFadingColor?: string | number;
-
-  /** Zero-reference line color. Default gray. */
-  zeroLineColor?: string | number;
-  /** Draw the zero-reference line. Default true. */
-  zeroLineVisible?: boolean;
-};
-
-/**
- * How the true-range series is smoothed into ATR. `'rma'` is Wilder's original
- * (alpha = 1/period) and the conventional default; the other two are the
- * ordinary moving averages applied to the same series.
- *
- * Distinct from {@link MAKind}, which the other indicators use — RMA is
- * specific to Wilder's indicators and isn't offered elsewhere.
- */
-export type ATRSmoothing = 'rma' | 'sma' | 'ema';
-
-/**
- * ATR (Average True Range) indicator config. Rendered in its own pane below the
- * candles: a single line measuring volatility in price units.
- *
- * True Range is the widest of the bar's own high-low span and the two gaps from
- * its extremes to the previous close, so an overnight jump the bar's range
- * misses still counts. ATR smooths that series over `period` bars. It is
- * strictly positive and unbounded, so the pane fits 0..peak from its bottom
- * edge rather than centering on a reference level.
- */
-export type ATRConfig = {
-  /** Draw the pane. Default false. */
-  enabled?: boolean;
-  /** Lookback in candles. Default 14. */
-  period?: number;
-  /** Smoothing applied to the true-range series. Default `'rma'`. */
-  smoothing?: ATRSmoothing;
-  /** Line color (hex string or packed ARGB number). Default teal. */
-  lineColor?: string | number;
-  /** Line stroke width in px. Default 1.5. */
-  lineWidth?: number;
-};
-
-/**
  * Platform-agnostic props shared by every vroom chart component. Each platform
  * extends this with its own `style` typing (and any platform-only props) to
  * form its public `VroomChartProps`.
@@ -1667,22 +1237,13 @@ export type VroomChartCoreProps = {
    */
   reduceMotion?: boolean;
   theme?: VroomTheme;
-  /** RSI indicator (pane below the candles). Omit/disable to hide it. */
-  rsi?: RSIConfig;
-  /** MACD indicator (its own pane below the candles). Omit/disable to hide it. */
-  macd?: MACDConfig;
-  /** ATR indicator (its own pane below the candles). Omit/disable to hide it. */
-  atr?: ATRConfig;
-  /** Moving-average overlay lines (SMA/EMA) drawn on the price pane. */
-  movingAverages?: MovingAverageOverlay[];
-  /** VWAP overlay (session anchor, configurable reset). */
-  vwap?: VWAPConfig;
-  /** Bollinger Bands overlay (three lines + fill on the price pane). */
-  bollingerBands?: BollingerBandsConfig;
-  /** Ichimoku Kinko Hyo overlay (five lines + the cloud on the price pane). */
-  ichimoku?: IchimokuConfig;
-  /** Fair Value Gap overlay (shaded imbalance boxes on the price pane). */
-  fairValueGaps?: FairValueGapsConfig;
+  /**
+   * Indicator plugins, drawn in this order — e.g.
+   * `[rsi({ period: 14 }), fairValueGaps()]` from `@vroomchart/core-indicators`
+   * and `@vroomchart/fair-value-gaps`, or your own `VroomIndicator`. Their
+   * sub-panes stack below the price pane in the same order.
+   */
+  indicators?: readonly VroomIndicator<any>[];
   /** Volume bars under the candles. On by default; disable or restyle them here. */
   volume?: VolumeConfig;
   /** Resting-order / order-book liquidity bands drawn behind the candles. */
@@ -1898,4 +1459,336 @@ export type VroomChartCoreProps = {
    * fully off screen.
    */
   awayFromLatestBars?: number;
+};
+
+// The indicator plugin contract. An indicator is plain TypeScript: it computes
+// from the candles, then describes what to draw as a *scene* of primitives in
+// data coordinates (one value per candle, or times and prices). The chart
+// stores the scene natively and handles pan, zoom, autoscale, clipping, the
+// interval morph and the crosshair readout itself, so no JavaScript runs per
+// frame. Scenes are rebuilt only when the candles, the theme or the
+// indicator's `key` change.
+
+/**
+ * How a sub-pane maps values onto its height.
+ *   - `fixed` — a fixed `min`..`max` domain (RSI's 0–100).
+ *   - `symmetric` — zero at the middle, fitted to the largest |value| on
+ *     screen (MACD).
+ *   - `baseline` — zero at the bottom, fitted to the largest value on screen
+ *     (ATR).
+ *
+ * `pad` is the share of the half-height (symmetric) or height (baseline) the
+ * fitted peak fills. Default 0.85.
+ */
+export type IndicatorPaneScale =
+  | { mode: 'fixed'; min: number; max: number }
+  | { mode: 'symmetric'; pad?: number }
+  | { mode: 'baseline'; pad?: number };
+
+/** A sub-pane an indicator owns, stacked below the price pane. */
+export type PaneSpec = {
+  /** Unique within the indicator. Layers target it via `SceneLayer.pane`. */
+  id: string;
+  scale: IndicatorPaneScale;
+  /** Text drawn top-left in the pane, e.g. `'RSI 14'`. */
+  caption?: string;
+  /**
+   * Decimals for the crosshair badge over this pane. Defaults to the price
+   * axis's own formatting.
+   */
+  decimals?: number;
+  /**
+   * `baseline` panes only: label the fitted peak on the y-axis strip, as the
+   * ATR pane does.
+   */
+  peakLabel?: boolean;
+};
+
+/** A stroke pattern. */
+export type IndicatorLineStyle = 'solid' | 'dotted' | 'dashed';
+
+/**
+ * A polyline with one value per candle (NaN for gaps). Works on the price pane
+ * and in sub-panes.
+ */
+export type LinePrimitive = {
+  type: 'line';
+  values: ArrayLike<number>;
+  color: VroomColor;
+  /** Stroke px. Default 1.5. */
+  width?: number;
+  /**
+   * Per candle: truthy starts a new segment at that candle (VWAP's session
+   * resets). Price pane only.
+   */
+  breaks?: ArrayLike<number | boolean>;
+  /**
+   * Draw each value this many bars to the right (negative: left) of its own
+   * candle, as Ichimoku's leading and lagging spans do. Price pane only.
+   */
+  shift?: number;
+};
+
+/**
+ * Bars from zero, one value per candle. Each bar takes `upColor` / `downColor`
+ * while it grows away from zero and the fading color while it shrinks back
+ * (the MACD histogram). Sub-panes only.
+ */
+export type HistogramPrimitive = {
+  type: 'histogram';
+  values: ArrayLike<number>;
+  upColor: VroomColor;
+  downColor: VroomColor;
+  /** Bars above zero easing back toward it. Default `upColor` at half opacity. */
+  upFadingColor?: VroomColor;
+  /** Bars below zero easing back toward it. Default `downColor` at half opacity. */
+  downFadingColor?: VroomColor;
+};
+
+/** A fill between two per-candle series (the Bollinger band). Price pane only. */
+export type FillBetweenPrimitive = {
+  type: 'fillBetween';
+  upper: ArrayLike<number>;
+  lower: ArrayLike<number>;
+  color: VroomColor;
+  /** Multiplies the color's alpha. Default 1. */
+  opacity?: number;
+  /** As `LinePrimitive.shift`. */
+  shift?: number;
+};
+
+/**
+ * A fill between two per-candle series, in `aboveColor` where `a` is over `b`
+ * and `belowColor` where it is under (the Ichimoku cloud). Price pane only.
+ */
+export type CloudPrimitive = {
+  type: 'cloud';
+  a: ArrayLike<number>;
+  b: ArrayLike<number>;
+  aboveColor: VroomColor;
+  belowColor: VroomColor;
+  /** Multiplies both colors' alpha. Default 1. */
+  opacity?: number;
+  /** As `LinePrimitive.shift`. */
+  shift?: number;
+};
+
+/**
+ * Shades where a per-candle series passes a level, fading in from transparent
+ * at `from` to `opacity` at `to` (RSI's overbought / oversold glow). Shades
+ * above `from` when `to > from`, else below. Sub-panes only.
+ */
+export type ThresholdFillPrimitive = {
+  type: 'thresholdFill';
+  values: ArrayLike<number>;
+  from: number;
+  to: number;
+  color: VroomColor;
+  /** Default 0.7. */
+  opacity?: number;
+};
+
+/** A horizontal rule at a value, with an optional y-axis label. */
+export type HLinePrimitive = {
+  type: 'hline';
+  value: number;
+  /** A transparent color draws the label alone. */
+  color: VroomColor;
+  /** Stroke px. Default 1. */
+  width?: number;
+  style?: IndicatorLineStyle;
+  /** Shown on the y-axis strip at this level. Sub-panes only. */
+  label?: string;
+};
+
+/** A box from a time range by a price range. Price pane only. */
+export type RectPrimitive = {
+  type: 'rect';
+  startMs: number;
+  endMs: number;
+  top: number;
+  bottom: number;
+  color: VroomColor;
+  /** Multiplies the fill color's alpha. Default 1. */
+  opacity?: number;
+  /** No border when unset. */
+  borderColor?: VroomColor;
+  /** Default 1. */
+  borderWidth?: number;
+  borderStyle?: IndicatorLineStyle;
+};
+
+/**
+ * A text label centered vertically on `price`, aligned to the right end of the
+ * time span `startMs`..`endMs`. Set `outsideMs` to place it starting at that
+ * time instead whenever it fits on screen there. Skipped while the span is off
+ * screen. Price pane only.
+ */
+export type TextPrimitive = {
+  type: 'text';
+  text: string;
+  price: number;
+  startMs: number;
+  endMs: number;
+  outsideMs?: number;
+  color: VroomColor;
+  /** Default: the axis font size. */
+  fontSize?: number;
+};
+
+export type ScenePrimitive =
+  | LinePrimitive
+  | HistogramPrimitive
+  | FillBetweenPrimitive
+  | CloudPrimitive
+  | ThresholdFillPrimitive
+  | HLinePrimitive
+  | RectPrimitive
+  | TextPrimitive;
+
+/**
+ * Where a price-pane layer sits in the chart's z-order:
+ *   - `underCandles` — behind the candles (bands, clouds, boxes).
+ *   - `overCandles` — over them (lines). The default.
+ *   - `labels` — over everything on the price pane, axis labels included.
+ */
+export type SceneLayerSlot = 'underCandles' | 'overCandles' | 'labels';
+
+/** One group of primitives drawn together. */
+export type SceneLayer = {
+  /** Unique within the indicator. */
+  id: string;
+  /** A `PaneSpec.id` of this indicator; omit for the price pane. */
+  pane?: string;
+  /** Price pane only. Default `'overCandles'`. */
+  slot?: SceneLayerSlot;
+  /**
+   * Empty bars this layer draws into past the newest candle (Ichimoku's
+   * displacement). The chart keeps that much room on the right.
+   */
+  futureBars?: number;
+  primitives: ScenePrimitive[];
+};
+
+/** What an indicator draws. */
+export type IndicatorScene = SceneLayer[];
+
+/** Theme colors an indicator can default to, with the chart's defaults filled in. */
+export type IndicatorTheme = {
+  background: VroomColor;
+  axisText: VroomColor;
+  accentBull: VroomColor;
+  accentBear: VroomColor;
+  lineColor: VroomColor;
+};
+
+/** What `compute`, `update` and `draw` receive. */
+export type IndicatorContext = {
+  candles: readonly Candle[];
+  /**
+   * The bar interval in ms, inferred from the candles the same way the chart
+   * does. 0 with fewer than two candles.
+   */
+  stepMs: number;
+  theme: IndicatorTheme;
+};
+
+/** One value for the legend or crosshair readout. */
+export type IndicatorReadout = {
+  label: string;
+  /** Null where the series is undefined (warmup). */
+  value: number | null;
+  color?: VroomColor;
+};
+
+/**
+ * An indicator plugin. Pass instances via the chart's `indicators` prop, e.g.
+ * `indicators={[rsi({ period: 14 }), myIndicator]}`.
+ */
+export interface VroomIndicator<S = unknown> {
+  /** Unique among the chart's indicators. */
+  id: string;
+  /**
+   * Fingerprint of the configuration: the chart recomputes when it changes.
+   * Indicators are usually recreated on every render, so without one a
+   * configuration change only shows on the next candle change.
+   */
+  key?: string;
+  /** Sub-panes this indicator owns, stacked in `indicators` order. */
+  panes?: PaneSpec[];
+  /** Full computation, on the first run and whenever the candles are replaced. */
+  compute(ctx: IndicatorContext): S;
+  /**
+   * Fast path for a live update — the last candle changed, or one was
+   * appended. Falls back to `compute` when absent.
+   */
+  update?(prev: S, ctx: IndicatorContext): S;
+  /** Describes what to draw from the computed state. */
+  draw(state: S, ctx: IndicatorContext): IndicatorScene;
+  /** Values at candle `index`, for `CrosshairEvent.readouts`. */
+  readout?(state: S, index: number): IndicatorReadout[];
+}
+
+// The layer + pane wire format: what the indicator host hands a chart handle
+// (core-wasm on the web, JSI on React Native). A field-for-field mirror of the
+// C structs in packages/core/include/vroom/vroom_chart.h's Layers section, in
+// camelCase with colors packed as 0xAARRGGBB and the enums as their numbers.
+// Internal — consumers write an IndicatorScene and the host translates.
+
+/** Mirrors `VroomPane`. `scaleMode` is a `VroomPaneScaleMode`. */
+export type PaneWire = {
+  id: string;
+  scaleMode: number;
+  min: number;
+  max: number;
+  pad: number;
+  decimals: number;
+  caption: string;
+  peakLabel: boolean;
+};
+
+/**
+ * Mirrors `VroomPrimitive`. `kind` is a `VroomPrimitiveKind`, `flags` a
+ * `VroomPrimitiveFlags` mask. Fields a kind doesn't read may be omitted.
+ */
+export type PrimitiveWire = {
+  kind: number;
+  values?: Float64Array;
+  values2?: Float64Array;
+  breaks?: Uint8Array;
+  shiftSlots?: number;
+  color?: number;
+  color2?: number;
+  color3?: number;
+  color4?: number;
+  width?: number;
+  opacity?: number;
+  lineStyle?: number;
+  level?: number;
+  level2?: number;
+  flags?: number;
+  t0?: number;
+  t1?: number;
+  t2?: number;
+  y0?: number;
+  y1?: number;
+  fontSize?: number;
+  text?: string;
+};
+
+/** Mirrors `VroomLayer`. `slot` is a `VroomLayerSlot`; no `pane` = the price pane. */
+export type LayerWire = {
+  id: string;
+  pane?: string;
+  slot: number;
+  futureSlots: number;
+  primitives: PrimitiveWire[];
+};
+
+/** The layer calls every chart handle implements. */
+export type LayerTarget = {
+  setPanes(panes: PaneWire[]): void;
+  setLayer(layer: LayerWire): void;
+  removeLayer(id: string): void;
+  clearLayers(): void;
 };

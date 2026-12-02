@@ -40,9 +40,7 @@ describe('latestRSI', () => {
 describe('describeChart', () => {
   it('summarizes the interval, window, and enabled indicators', () => {
     const text = describeChart(ranging, {
-      rsi: { enabled: true },
-      movingAverages: [{ id: 'ma', maType: 'sma', period: 20 }],
-      vwap: { enabled: true },
+      indicators: [{ type: 'rsi' }, { type: 'movingAverage', id: 'ma', maType: 'sma', period: 20 }, { type: 'vwap' }],
     });
     expect(text).toMatch(/Interval: 1h\. 120 candles loaded/);
     expect(text).toMatch(/In view: 100 bars/);

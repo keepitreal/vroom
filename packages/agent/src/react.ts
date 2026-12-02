@@ -2,9 +2,19 @@
 // props to spread into <VroomChart>.
 
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type { Candle, Drawing, DrawingControls, PriceLine, VisibleRange } from '@vroomchart/types';
+import { fromSpec as coreFromSpec } from '@vroomchart/core-indicators';
+import { fromSpec as fvgFromSpec } from '@vroomchart/fair-value-gaps';
+import type {
+  Candle,
+  Drawing,
+  DrawingControls,
+  PriceLine,
+  VisibleRange,
+  VroomIndicator,
+} from '@vroomchart/types';
 
 import { describeChart } from './market';
+import type { IndicatorSpec } from './schemas';
 import type { ChartState } from './state';
 import type { HostTool, ToolDefinition, ToolResult } from './tools';
 import { runTool, toolDefinitions } from './tools';
@@ -30,7 +40,9 @@ export type UseAgentChartOptions = {
 };
 
 /** Props for `<VroomChart>`. Spread them, then pass `candles` and anything else you own. */
-export type AgentChartProps = Omit<ChartState, 'drawings'> & {
+export type AgentChartProps = Omit<ChartState, 'drawings' | 'indicators'> & {
+  /** `state.indicators` as plugins. */
+  indicators: VroomIndicator<any>[];
   priceLines: PriceLine[];
   onViewportChange: (startMs: number, endMs: number) => void;
   drawings?: Drawing[];
@@ -53,6 +65,11 @@ export type AgentChart = {
   /** The same summary `get_market_context` starts with, for a system prompt. */
   describe: () => string;
 };
+
+/** The plugin for one spec, from whichever indicator package owns its type. */
+function toPlugin(spec: IndicatorSpec): VroomIndicator<any> | null {
+  return coreFromSpec(spec) ?? fvgFromSpec(spec);
+}
 
 /** Diff two drawing lists by id and apply the difference through the chart's controls. */
 function syncDrawings(controls: DrawingControls, before: Drawing[], after: Drawing[]) {
@@ -143,15 +160,20 @@ export function useAgentChart(options: UseAgentChartOptions): AgentChart {
     [setState],
   );
 
+  const indicators = useMemo(
+    () => (state.indicators ?? []).map(toPlugin).filter((p): p is VroomIndicator<any> => p != null),
+    [state.indicators],
+  );
   const managed = options.drawingControls != null;
   const hostPriceLines = options.priceLines;
   const chartProps = useMemo<AgentChartProps>(() => {
-    const { drawings, priceLines, ...rest } = state;
+    const { drawings, priceLines, indicators: _specs, ...rest } = state;
     const lines = [...(hostPriceLines ?? []), ...(priceLines ?? [])];
     return managed
-      ? { ...rest, priceLines: lines, onViewportChange }
+      ? { ...rest, indicators, priceLines: lines, onViewportChange }
       : {
           ...rest,
+          indicators,
           priceLines: lines,
           onViewportChange,
           drawings: drawings ?? [],
@@ -159,7 +181,7 @@ export function useAgentChart(options: UseAgentChartOptions): AgentChart {
           onDrawingChange,
           onDrawingDelete,
         };
-  }, [state, managed, hostPriceLines, onViewportChange, onDrawingComplete, onDrawingChange, onDrawingDelete]);
+  }, [state, indicators, managed, hostPriceLines, onViewportChange, onDrawingComplete, onDrawingChange, onDrawingDelete]);
 
   const hostTools = options.hostTools;
   const tools = useMemo(() => toolDefinitions(hostTools), [hostTools]);

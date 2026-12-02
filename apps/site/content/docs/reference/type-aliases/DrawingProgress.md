@@ -10,7 +10,7 @@ type DrawingProgress = {
 };
 ```
 
-Source: [react-native/src/types.ts:85](https://github.com/keepitreal/vroom/blob/main/packages/react-native/src/types.ts#L85)
+Source: [react-native/src/types.ts:93](https://github.com/keepitreal/vroom/blob/main/packages/react-native/src/types.ts#L93)
 
 Where the user is in placing a drawing on touch. Line, box and path place
 points one tap at a time at a cursor the user drags into position; a pencil
@@ -24,7 +24,7 @@ stroke follows the finger and reports 0 until it is committed.
 pointsPlaced: number;
 ```
 
-Source: [react-native/src/types.ts:89](https://github.com/keepitreal/vroom/blob/main/packages/react-native/src/types.ts#L89)
+Source: [react-native/src/types.ts:97](https://github.com/keepitreal/vroom/blob/main/packages/react-native/src/types.ts#L97)
 
 Points placed so far: 0 or 1 for a line or box, 0+ for a path.
 
@@ -36,6 +36,6 @@ Points placed so far: 0 or 1 for a line or box, 0+ for a path.
 tool: NonNullable<DrawTool>;
 ```
 
-Source: [react-native/src/types.ts:87](https://github.com/keepitreal/vroom/blob/main/packages/react-native/src/types.ts#L87)
+Source: [react-native/src/types.ts:95](https://github.com/keepitreal/vroom/blob/main/packages/react-native/src/types.ts#L95)
 
 The tool being used.

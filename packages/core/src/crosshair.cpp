@@ -247,14 +247,15 @@ void draw_price_badge(SkCanvas* canvas,
     }
 }
 
-// RSI reads on its fixed 0..100 scale; MACD and ATR are in price units, so
-// they share the price axis's precision. Empty when there's no value.
+// A pane uses its own decimals when it sets them, else the price axis's
+// precision. Empty when there's no value.
 void format_readout(const VroomChart& chart, const IndicatorReadout& r,
                     char* buf, size_t len) {
     buf[0] = '\0';
     if (!std::isfinite(r.value)) return;
-    if (r.kind == PaneKind::Rsi) {
-        std::snprintf(buf, len, "%.2f", r.value);
+    const int decimals = chart.panes[static_cast<size_t>(r.index)].decimals;
+    if (decimals >= 0) {
+        std::snprintf(buf, len, "%.*f", decimals, r.value);
     } else {
         vroom::format_price(buf, len, r.value, chart.price_fmt);
     }
@@ -340,7 +341,7 @@ bool button_rect(const VroomChart& chart,
     }
     // Over an indicator pane the badge reads that pane, and there's no button.
     if (!chart.crosshair_pinned &&
-        chart.pane_rect_at(lay, chart.crosshair_y_px, nullptr, nullptr, nullptr)) {
+        chart.pane_rect_at(lay, chart.crosshair_y_px, nullptr, nullptr)) {
         return false;
     }
     const float cy = line_y(chart, lay, bounds, candle_area_h);

@@ -1,7 +1,7 @@
 // Ambient declaration for the JSI HostObject installed by VroomChartModule.
 
 import type { SkImage, SkPicture } from './skia';
-import type { IntervalTransition } from '@vroomchart/types';
+import type { IntervalTransition, LayerWire, PaneWire } from '@vroomchart/types';
 
 /** Frame the JSI handle returns: an SkPicture on iOS, an SkImage on Android. */
 export type ChartFrame = SkPicture | SkImage;
@@ -234,9 +234,9 @@ export interface ChartHandle {
     timeMs: number;
     /** Price at the line; the candle close over an indicator pane (null on a future slot). */
     price: number | null;
-    /** -1 over the price pane; 0 = RSI, 1 = MACD, 2 = ATR. */
-    indicatorKind: number;
     indicatorValue: number | null;
+    /** Index into the last `setPanes` call of the pane under the line, else -1. */
+    paneIndex: number;
     candle: {
       timeMs: number;
       open: number;
@@ -247,180 +247,20 @@ export interface ChartHandle {
     } | null;
   } | null;
   /**
-   * Configures the RSI pane. maKind mirrors setOverlays' kind encoding; colors
-   * are packed 0xAARRGGBB where 0 means inherit, and a non-positive width
-   * inherits the default stroke.
+   * Replaces the layer sub-panes, stacked below the price pane in this order.
+   * A pane that keeps its id keeps the user's y-axis zoom. No render.
    */
-  setRSI(spec: {
-    enabled: boolean;
-    period: number;
-    upperBand: number;
-    lowerBand: number;
-    maPeriod: number;
-    maKind: number;
-    maVisible: boolean;
-    lineColor: number;
-    lineWidth: number;
-    lineVisible: boolean;
-    maColor: number;
-    maWidth: number;
-    bandColor: number;
-    bandsVisible: boolean;
-    extremeFill: boolean;
-  }): void;
+  setPanes(panes: PaneWire[]): void;
   /**
-   * Configures the MACD pane. source/maKind mirror setOverlays' encodings;
-   * colors are packed 0xAARRGGBB where 0 means inherit, and a non-positive
-   * width inherits the default stroke.
+   * Inserts or replaces (by id) a layer of host-computed primitives. Series
+   * values must have one entry per candle; restate the layer after every
+   * setCandles. Buffers are copied. No render.
    */
-  setMACD(spec: {
-    enabled: boolean;
-    fast: number;
-    slow: number;
-    signal: number;
-    source: number;
-    maKind: number;
-    signalMaKind: number;
-    lineColor: number;
-    lineWidth: number;
-    lineVisible: boolean;
-    signalColor: number;
-    signalWidth: number;
-    signalVisible: boolean;
-    histVisible: boolean;
-    histUpColor: number;
-    histUpFadingColor: number;
-    histDownColor: number;
-    histDownFadingColor: number;
-    zeroColor: number;
-    zeroVisible: boolean;
-  }): void;
-  /**
-   * Configures the ATR pane. smoothing: 0=RMA (Wilder), 1=SMA, 2=EMA;
-   * lineColor is packed 0xAARRGGBB where 0 means inherit, and a non-positive
-   * width inherits the default stroke.
-   */
-  setATR(spec: {
-    enabled: boolean;
-    period: number;
-    smoothing: number;
-    lineColor: number;
-    lineWidth: number;
-  }): void;
-  /**
-   * Replaces the full set of MA/EMA overlay lines drawn on the price pane.
-   * kind: 0=SMA, 1=EMA; source: 0=close,1=open,2=high,3=low,4=hl2,5=hlc3,6=ohlc4;
-   * color: packed 0xAARRGGBB; width: stroke px.
-   */
-  setOverlays(
-    overlays: {
-      kind: number;
-      period: number;
-      source: number;
-      color: number;
-      width: number;
-    }[],
-  ): void;
-  /**
-   * Configures the session VWAP overlay. `resetOffsetMin` shifts the session
-   * boundary from UTC midnight (minutes); `color` is packed 0xAARRGGBB.
-   */
-  setVWAP(spec: {
-    enabled: boolean;
-    resetOffsetMin: number;
-    color: number;
-    width: number;
-  }): void;
-  /**
-   * Configures the Bollinger Bands overlay (three price-pane lines + optional
-   * fill between the bands). source/basisKind mirror setOverlays' encodings;
-   * colors are packed 0xAARRGGBB; fillOpacity is 0..1.
-   */
-  setBollinger(spec: {
-    enabled: boolean;
-    period: number;
-    mult: number;
-    source: number;
-    basisKind: number;
-    upperColor: number;
-    upperWidth: number;
-    middleColor: number;
-    middleWidth: number;
-    lowerColor: number;
-    lowerWidth: number;
-    fillEnabled: boolean;
-    fillOpacity: number;
-  }): void;
-  /**
-   * Configures the Ichimoku overlay (five price-pane lines + the cloud between
-   * the leading spans). Colors are packed 0xAARRGGBB; cloudOpacity is 0..1.
-   *
-   * `displacement` is in candle slots and applies at draw time: the leading
-   * spans plot that many slots ahead of the bar they came from, past the newest
-   * candle, and chikou that many behind. Enabling the overlay also pulls the
-   * view forward far enough to show them.
-   */
-  setIchimoku(spec: {
-    enabled: boolean;
-    tenkanPeriod: number;
-    kijunPeriod: number;
-    senkouBPeriod: number;
-    displacement: number;
-    tenkanColor: number;
-    tenkanWidth: number;
-    tenkanEnabled: boolean;
-    kijunColor: number;
-    kijunWidth: number;
-    kijunEnabled: boolean;
-    senkouAColor: number;
-    senkouAWidth: number;
-    senkouAEnabled: boolean;
-    senkouBColor: number;
-    senkouBWidth: number;
-    senkouBEnabled: boolean;
-    chikouColor: number;
-    chikouWidth: number;
-    chikouEnabled: boolean;
-    cloudEnabled: boolean;
-    bullishCloudColor: number;
-    bearishCloudColor: number;
-    cloudOpacity: number;
-  }): void;
-  /**
-   * Configures the Fair Value Gap overlay (shaded imbalance boxes on the price
-   * pane). Colors are packed 0xAARRGGBB; opacity is 0..1.
-   *
-   * `maxBarsBack`, `boxLength` and `labelDistance` are all counted in candle
-   * slots. `fillType` is 0 for a close past the far edge or 1 for a wick
-   * reaching it, and `borderStyle` is 0 solid / 1 dotted / 2 dashed. Only
-   * enabled, maxBarsBack, waitForClose and fillType rescan for gaps.
-   */
-  setFairValueGaps(spec: {
-    enabled: boolean;
-    maxBarsBack: number;
-    waitForClose: boolean;
-    fillType: number;
-    deleteAfterFill: boolean;
-    extendBoxes: boolean;
-    boxLength: number;
-    bullishColor: number;
-    bearishColor: number;
-    opacity: number;
-    borderEnabled: boolean;
-    borderStyle: number;
-    borderWidth: number;
-    bullishBorderColor: number;
-    bearishBorderColor: number;
-    labelsEnabled: boolean;
-    label: string;
-    labelDistance: number;
-    labelColor: number;
-    labelFontSize: number;
-    showInverse: boolean;
-    inverseBullishColor: number;
-    inverseBearishColor: number;
-    inverseLabel: string;
-  }): void;
+  setLayer(layer: LayerWire): void;
+  /** Removes the layer with this id. No render. */
+  removeLayer(id: string): void;
+  /** Removes every layer. No render. */
+  clearLayers(): void;
   /**
    * Configures the volume bars under the candles. `heightFrac` is the tallest
    * bar as a fraction of the price pane. The style fields carry an inherit

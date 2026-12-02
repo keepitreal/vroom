@@ -53,7 +53,6 @@ import type {
   CrosshairButtonEvent,
   CrosshairConfig,
   CrosshairEvent,
-  CrosshairIndicatorKind,
   CrosshairLineStyle,
   CrosshairMode,
   CrosshairTimeFormat,
@@ -62,29 +61,42 @@ import type {
   VisibleRange,
   VroomChartProps,
 } from './types';
+import type { IndicatorHost } from './indicatorHost';
 import './jsi.d';
 
 // Mirrors VroomFootprintSide in packages/core/include/vroom/vroom_chart.h.
 const FOOTPRINT_SELL = 1;
 const FOOTPRINT_BOTH = 2;
 
-// Mirrors VroomCrosshairInfo.indicator_kind in packages/core/include/vroom/vroom_chart.h.
-const INDICATOR_KINDS: readonly CrosshairIndicatorKind[] = ['rsi', 'macd', 'atr'];
-
 function crosshairEvent(
   info: ReturnType<ChartHandle['getCrosshairInfo']>,
   reason: CrosshairEvent['reason'],
+  host?: IndicatorHost,
 ): CrosshairEvent {
   if (!info || reason === 'hide') {
-    return { active: reason !== 'hide', candle: null, timeMs: null, price: null, indicator: null, reason };
+    return {
+      active: reason !== 'hide',
+      candle: null,
+      timeMs: null,
+      price: null,
+      indicator: null,
+      readouts: [],
+      reason,
+    };
   }
-  const kind = INDICATOR_KINDS[info.indicatorKind];
+  let indicator: CrosshairEvent['indicator'] = null;
+  if (info.indicatorValue != null) {
+    const owner = host?.paneAt(info.paneIndex);
+    if (owner) indicator = { ...owner, value: info.indicatorValue };
+  }
+  const candle = info.candle ?? null;
   return {
     active: true,
-    candle: info.candle ?? null,
+    candle,
     timeMs: info.timeMs,
     price: info.price,
-    indicator: kind && info.indicatorValue != null ? { kind, value: info.indicatorValue } : null,
+    indicator,
+    readouts: candle && host ? host.readouts(host.indexOf(candle.timeMs)) : [],
     reason,
   };
 }
@@ -146,9 +158,8 @@ function isSkImage(frame: ChartFrame): frame is SkImage {
 /**
  * Skia-rendered candlestick chart. Pass OHLCV `candles` and size it via `style`
  * (it fills its parent by default). Pan to scroll, pinch to zoom, drag the
- * price/time axes to rescale, and long-press for the crosshair. Optional
- * indicators (`rsi`, `macd`, `movingAverages`, `vwap`, `bollingerBands`,
- * `ichimoku`, and more), colors (`theme`), and events (`onCrosshair`,
+ * price/time axes to rescale, and long-press for the crosshair. Indicator
+ * plugins (`indicators`), colors (`theme`), and events (`onCrosshair`,
  * `onViewportChange`) are configured through props.
  *
  * @see {@link VroomChartProps} for the full prop reference.
@@ -173,14 +184,7 @@ export function VroomChart(props: VroomChartProps) {
     streamTransitionMs,
     reduceMotion: reduceMotionProp,
     theme,
-    rsi,
-    macd,
-    atr,
-    movingAverages,
-    vwap,
-    bollingerBands,
-    ichimoku,
-    fairValueGaps,
+    indicators,
     volume,
     crosshair: crosshairProp,
     crosshairOffset: legacyCrosshairOffset,
@@ -351,8 +355,8 @@ export function VroomChart(props: VroomChartProps) {
   // JS is dropped and the UI thread draws the core as it is now instead, so
   // the SharedValues only ever have one writer and never step back a frame.
   // What scrollToLatest and the away check measure against, read at frame time.
-  const latestRef = useRef({ candles, ichimoku, awayBars: props.awayFromLatestBars });
-  latestRef.current = { candles, ichimoku, awayBars: props.awayFromLatestBars };
+  const latestRef = useRef({ candles, awayBars: props.awayFromLatestBars });
+  latestRef.current = { candles, awayBars: props.awayFromLatestBars };
   const onAwayRef = useRef(props.onAwayFromLatestChange);
   onAwayRef.current = props.onAwayFromLatestChange;
   const awayRef = useRef(false);
@@ -401,21 +405,13 @@ export function VroomChart(props: VroomChartProps) {
     [applyFrame],
   );
 
-  const { handle, picture, volumeCollapseRef, settleStream } = useChartCore(
+  const { handle, picture, volumeCollapseRef, settleStream, indicatorHost } = useChartCore(
     candles,
     { width, height, pxRatio: PixelRatio.get() },
     visibleRange,
     defaultCandleWidth,
     chartType,
     theme,
-    rsi,
-    macd,
-    atr,
-    movingAverages,
-    vwap,
-    bollingerBands,
-    ichimoku,
-    fairValueGaps,
     volume,
     priceLinesProp,
     footprintsProp,
@@ -430,6 +426,7 @@ export function VroomChart(props: VroomChartProps) {
       onFrame,
     },
     loading,
+    indicators,
   );
   coreHandle.current = handle;
 
@@ -602,11 +599,10 @@ export function VroomChart(props: VroomChartProps) {
     (options?: ScrollToLatestOptions) => {
       if (!handle) return;
       const targetFor = (): VisibleRange | null => {
-        const { candles: c, ichimoku: ich } = latestRef.current;
+        const { candles: c } = latestRef.current;
         const stepMs = inferStepMs(c);
         if (stepMs == null) return null;
-        const displacement = ich?.enabled ? ich.displacement ?? 26 : 0;
-        const futureMs = Math.max(0, displacement) * stepMs;
+        const futureMs = Math.max(0, indicatorHost.futureBars()) * stepMs;
         return latestWindow(handle.getVisibleRange(), c[c.length - 1].timeMs, stepMs, futureMs);
       };
       const target = targetFor();
@@ -657,7 +653,7 @@ export function VroomChart(props: VroomChartProps) {
       };
       scrollRaf.current = requestAnimationFrame(step);
     },
-    [handle, cancelScroll, cancelDecay, settleStream, applyFrame, maybeStartAnim, reduceMotion, onViewportChange],
+    [handle, indicatorHost, cancelScroll, cancelDecay, settleStream, applyFrame, maybeStartAnim, reduceMotion, onViewportChange],
   );
   useEffect(() => {
     if (!chartRef || !handle) return;
@@ -1144,9 +1140,9 @@ export function VroomChart(props: VroomChartProps) {
         // The line follows the finger every frame (above), but only notify the
         // host when what it reports changes: the slot (which has a timeMs even
         // in the empty space ahead of the last candle), the price, or the
-        // indicator value.
-        const ev = crosshairEvent(handle.getCrosshairInfo(), 'move');
-        const key = `${ev.timeMs}|${ev.price}|${ev.indicator?.value ?? ''}`;
+        // pane and its value.
+        const ev = crosshairEvent(handle.getCrosshairInfo(), 'move', indicatorHost);
+        const key = `${ev.timeMs}|${ev.price}|${ev.indicator?.value ?? ''}|${ev.indicator?.indicatorId ?? ''}:${ev.indicator?.paneId ?? ''}`;
         if (key !== lastCrosshairKey.current) {
           lastCrosshairKey.current = key;
           onCrosshair?.(ev);
@@ -1326,7 +1322,7 @@ export function VroomChart(props: VroomChartProps) {
       crosshairActive.current = true;
       const ch = handle.setCrosshair(e.x, e.y - crosshairOffset);
       applyFrame(ch);
-      const ev = crosshairEvent(handle.getCrosshairInfo(), 'show');
+      const ev = crosshairEvent(handle.getCrosshairInfo(), 'show', indicatorHost);
       lastCrosshairKey.current = `${ev.timeMs}|${ev.price}|${ev.indicator?.value ?? ''}`;
       onCrosshair?.(ev);
     },

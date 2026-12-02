@@ -1,5 +1,6 @@
 #include "VroomChartHostObject.h"
 
+#include <cmath>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -82,14 +83,10 @@ std::vector<jsi::PropNameID> ChartHostObject::getPropertyNames(
   out.push_back(jsi::PropNameID::forAscii(rt, "clearCrosshair"));
   out.push_back(jsi::PropNameID::forAscii(rt, "getCrosshairCandle"));
   out.push_back(jsi::PropNameID::forAscii(rt, "getCrosshairInfo"));
-  out.push_back(jsi::PropNameID::forAscii(rt, "setRSI"));
-  out.push_back(jsi::PropNameID::forAscii(rt, "setMACD"));
-  out.push_back(jsi::PropNameID::forAscii(rt, "setATR"));
-  out.push_back(jsi::PropNameID::forAscii(rt, "setOverlays"));
-  out.push_back(jsi::PropNameID::forAscii(rt, "setVWAP"));
-  out.push_back(jsi::PropNameID::forAscii(rt, "setBollinger"));
-  out.push_back(jsi::PropNameID::forAscii(rt, "setIchimoku"));
-  out.push_back(jsi::PropNameID::forAscii(rt, "setFairValueGaps"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "setPanes"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "setLayer"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "removeLayer"));
+  out.push_back(jsi::PropNameID::forAscii(rt, "clearLayers"));
   out.push_back(jsi::PropNameID::forAscii(rt, "setVolume"));
   out.push_back(jsi::PropNameID::forAscii(rt, "setVolumeCollapse"));
   out.push_back(jsi::PropNameID::forAscii(rt, "setAxisCollapse"));
@@ -148,6 +145,42 @@ double numberProp(jsi::Runtime& rt, const jsi::Object& o, const char* key,
                   double fallback) {
   auto v = o.getProperty(rt, key);
   return v.isNumber() ? v.asNumber() : fallback;
+}
+
+std::string stringProp(jsi::Runtime& rt, const jsi::Object& o, const char* key) {
+  auto v = o.getProperty(rt, key);
+  return v.isString() ? v.asString(rt).utf8(rt) : std::string();
+}
+
+// Copies a JS typed array (`Float64Array`, `Uint8Array`) of T into `out`
+// through its backing ArrayBuffer. JSI has no typed-array API of its own, so
+// this reads `buffer` / `byteOffset` / `length`. Empty when absent.
+template <typename T>
+void copyTypedArray(jsi::Runtime& rt, const jsi::Object& o, const char* key,
+                    std::vector<T>& out) {
+  out.clear();
+  auto v = o.getProperty(rt, key);
+  if (!v.isObject()) return;
+  auto arr = v.asObject(rt);
+  auto bufVal = arr.getProperty(rt, "buffer");
+  if (!bufVal.isObject() || !bufVal.asObject(rt).isArrayBuffer(rt)) return;
+  auto buf = bufVal.asObject(rt).getArrayBuffer(rt);
+  if (numberProp(rt, arr, "BYTES_PER_ELEMENT", 0.0) != sizeof(T)) return;
+  const size_t size = buf.size(rt);
+  const double offsetNum = numberProp(rt, arr, "byteOffset", 0.0);
+  const double lenNum = numberProp(rt, arr, "length", 0.0);
+  // Rejects NaN, negatives and fractions before the size_t casts.
+  if (!(offsetNum >= 0.0 && offsetNum <= static_cast<double>(size)) ||
+      std::floor(offsetNum) != offsetNum)
+    return;
+  if (!(lenNum >= 0.0 && lenNum <= static_cast<double>(size)) ||
+      std::floor(lenNum) != lenNum)
+    return;
+  const size_t offset = static_cast<size_t>(offsetNum);
+  const size_t len = static_cast<size_t>(lenNum);
+  if (len > (size - offset) / sizeof(T)) return;
+  out.resize(len);
+  if (len > 0) std::memcpy(out.data(), buf.data(rt) + offset, len * sizeof(T));
 }
 }  // namespace
 
@@ -1034,7 +1067,7 @@ jsi::Value ChartHostObject::get(jsi::Runtime& rt,
   }
 
   if (name == "getCrosshairInfo") {
-    // getCrosshairInfo() -> { timeMs, price, indicatorKind, indicatorValue,
+    // getCrosshairInfo() -> { timeMs, price, indicatorValue, paneIndex,
     // candle: {...} | null } | null. The slot
     // the crosshair snaps to (real candle or a future candle-aligned slot past
     // the last bar); null when the crosshair is inactive. `candle` is null in
@@ -1056,12 +1089,12 @@ jsi::Value ChartHostObject::get(jsi::Runtime& rt,
           obj.setProperty(rt2, "price",
                           std::isfinite(info.price) ? jsi::Value(info.price)
                                                     : jsi::Value::null());
-          obj.setProperty(rt2, "indicatorKind",
-                          static_cast<double>(info.indicator_kind));
           obj.setProperty(rt2, "indicatorValue",
                           std::isfinite(info.indicator_value)
                               ? jsi::Value(info.indicator_value)
                               : jsi::Value::null());
+          obj.setProperty(rt2, "paneIndex",
+                          static_cast<double>(info.pane_index));
           if (info.has_candle) {
             jsi::Object c(rt2);
             c.setProperty(rt2, "timeMs",
@@ -1079,148 +1112,12 @@ jsi::Value ChartHostObject::get(jsi::Runtime& rt,
         });
   }
 
-  if (name == "setRSI") {
-    // setRSI({enabled, period, upperBand, lowerBand, maPeriod, maKind,
-    // maVisible, lineColor, lineWidth, lineVisible, maColor, maWidth,
-    // bandColor, bandsVisible, extremeFill}) — configures the RSI pane. No
-    // render; the next
-    // render() picks it up.
+  if (name == "setPanes") {
+    // setPanes([{id, scaleMode, min, max, pad, decimals, caption, peakLabel}])
+    // — replaces the layer sub-panes. No render.
     return lockedFunction(
         rt,
-        jsi::PropNameID::forAscii(rt, "setRSI"),
-        1,
-        [this](jsi::Runtime& rt2,
-               const jsi::Value& /*thisVal*/,
-               const jsi::Value* args,
-               size_t count) -> jsi::Value {
-          if (count < 1 || !args[0].isObject()) return jsi::Value::undefined();
-          auto s = args[0].asObject(rt2);
-          VroomRSI cfg{};
-          cfg.enabled = s.getProperty(rt2, "enabled").asBool() ? 1 : 0;
-          cfg.period = static_cast<int32_t>(
-              s.getProperty(rt2, "period").asNumber());
-          cfg.upper_band = s.getProperty(rt2, "upperBand").asNumber();
-          cfg.lower_band = s.getProperty(rt2, "lowerBand").asNumber();
-          cfg.ma_period = static_cast<int32_t>(
-              s.getProperty(rt2, "maPeriod").asNumber());
-          cfg.ma_kind = static_cast<int32_t>(
-              s.getProperty(rt2, "maKind").asNumber());
-          cfg.ma_visible = s.getProperty(rt2, "maVisible").asBool() ? 1 : 0;
-          cfg.line_color = static_cast<uint32_t>(
-              s.getProperty(rt2, "lineColor").asNumber());
-          cfg.line_width = static_cast<float>(
-              s.getProperty(rt2, "lineWidth").asNumber());
-          cfg.line_visible = s.getProperty(rt2, "lineVisible").asBool() ? 1 : 0;
-          cfg.ma_color = static_cast<uint32_t>(
-              s.getProperty(rt2, "maColor").asNumber());
-          cfg.ma_width = static_cast<float>(
-              s.getProperty(rt2, "maWidth").asNumber());
-          cfg.band_color = static_cast<uint32_t>(
-              s.getProperty(rt2, "bandColor").asNumber());
-          cfg.bands_visible =
-              s.getProperty(rt2, "bandsVisible").asBool() ? 1 : 0;
-          cfg.extreme_fill =
-              s.getProperty(rt2, "extremeFill").asBool() ? 1 : 0;
-          vroom_chart_set_rsi(chart_, &cfg);
-          return jsi::Value::undefined();
-        });
-  }
-
-  if (name == "setMACD") {
-    // setMACD({enabled, fast, slow, signal, source, maKind, signalMaKind,
-    // lineColor, lineWidth, lineVisible, signalColor, signalWidth,
-    // signalVisible, histVisible, histUpColor, histUpFadingColor,
-    // histDownColor, histDownFadingColor, zeroColor, zeroVisible}) — configures
-    // the MACD pane. No render; the next render() picks it up.
-    return lockedFunction(
-        rt,
-        jsi::PropNameID::forAscii(rt, "setMACD"),
-        1,
-        [this](jsi::Runtime& rt2,
-               const jsi::Value& /*thisVal*/,
-               const jsi::Value* args,
-               size_t count) -> jsi::Value {
-          if (count < 1 || !args[0].isObject()) return jsi::Value::undefined();
-          auto s = args[0].asObject(rt2);
-          VroomMACD cfg{};
-          cfg.enabled = s.getProperty(rt2, "enabled").asBool() ? 1 : 0;
-          cfg.fast = static_cast<int32_t>(
-              s.getProperty(rt2, "fast").asNumber());
-          cfg.slow = static_cast<int32_t>(
-              s.getProperty(rt2, "slow").asNumber());
-          cfg.signal = static_cast<int32_t>(
-              s.getProperty(rt2, "signal").asNumber());
-          cfg.source = static_cast<int32_t>(
-              s.getProperty(rt2, "source").asNumber());
-          cfg.ma_kind = static_cast<int32_t>(
-              s.getProperty(rt2, "maKind").asNumber());
-          cfg.signal_ma_kind = static_cast<int32_t>(
-              s.getProperty(rt2, "signalMaKind").asNumber());
-          cfg.line_color = static_cast<uint32_t>(
-              s.getProperty(rt2, "lineColor").asNumber());
-          cfg.line_width = static_cast<float>(
-              s.getProperty(rt2, "lineWidth").asNumber());
-          cfg.line_visible =
-              s.getProperty(rt2, "lineVisible").asBool() ? 1 : 0;
-          cfg.signal_color = static_cast<uint32_t>(
-              s.getProperty(rt2, "signalColor").asNumber());
-          cfg.signal_width = static_cast<float>(
-              s.getProperty(rt2, "signalWidth").asNumber());
-          cfg.signal_visible =
-              s.getProperty(rt2, "signalVisible").asBool() ? 1 : 0;
-          cfg.hist_visible =
-              s.getProperty(rt2, "histVisible").asBool() ? 1 : 0;
-          cfg.hist_up_color = static_cast<uint32_t>(
-              s.getProperty(rt2, "histUpColor").asNumber());
-          cfg.hist_up_fading_color = static_cast<uint32_t>(
-              s.getProperty(rt2, "histUpFadingColor").asNumber());
-          cfg.hist_down_color = static_cast<uint32_t>(
-              s.getProperty(rt2, "histDownColor").asNumber());
-          cfg.hist_down_fading_color = static_cast<uint32_t>(
-              s.getProperty(rt2, "histDownFadingColor").asNumber());
-          cfg.zero_color = static_cast<uint32_t>(
-              s.getProperty(rt2, "zeroColor").asNumber());
-          cfg.zero_visible =
-              s.getProperty(rt2, "zeroVisible").asBool() ? 1 : 0;
-          vroom_chart_set_macd(chart_, &cfg);
-          return jsi::Value::undefined();
-        });
-  }
-
-  if (name == "setATR") {
-    // setATR({enabled, period, smoothing, lineColor, lineWidth}) — configures
-    // the ATR pane. No render; the next render() picks it up.
-    return lockedFunction(
-        rt,
-        jsi::PropNameID::forAscii(rt, "setATR"),
-        1,
-        [this](jsi::Runtime& rt2,
-               const jsi::Value& /*thisVal*/,
-               const jsi::Value* args,
-               size_t count) -> jsi::Value {
-          if (count < 1 || !args[0].isObject()) return jsi::Value::undefined();
-          auto s = args[0].asObject(rt2);
-          VroomATR cfg{};
-          cfg.enabled = s.getProperty(rt2, "enabled").asBool() ? 1 : 0;
-          cfg.period = static_cast<int32_t>(
-              s.getProperty(rt2, "period").asNumber());
-          cfg.smoothing = static_cast<int32_t>(
-              s.getProperty(rt2, "smoothing").asNumber());
-          cfg.line_color = static_cast<uint32_t>(
-              s.getProperty(rt2, "lineColor").asNumber());
-          cfg.line_width = static_cast<float>(
-              s.getProperty(rt2, "lineWidth").asNumber());
-          vroom_chart_set_atr(chart_, &cfg);
-          return jsi::Value::undefined();
-        });
-  }
-
-  if (name == "setOverlays") {
-    // setOverlays([{ kind, period, source, color, width }, ...]) — replaces the
-    // full set of MA/EMA overlay lines. No render; the next render() picks it up.
-    return lockedFunction(
-        rt,
-        jsi::PropNameID::forAscii(rt, "setOverlays"),
+        jsi::PropNameID::forAscii(rt, "setPanes"),
         1,
         [this](jsi::Runtime& rt2,
                const jsi::Value& /*thisVal*/,
@@ -1230,213 +1127,137 @@ jsi::Value ChartHostObject::get(jsi::Runtime& rt,
           auto obj = args[0].asObject(rt2);
           if (!obj.isArray(rt2)) return jsi::Value::undefined();
           auto arr = obj.asArray(rt2);
-          const size_t len = arr.size(rt2);
-          std::vector<VroomOverlay> overlays;
-          overlays.reserve(len);
-          for (size_t i = 0; i < len; ++i) {
-            auto o = arr.getValueAtIndex(rt2, i).asObject(rt2);
-            VroomOverlay ov;
-            ov.kind = static_cast<int32_t>(
-                o.getProperty(rt2, "kind").asNumber());
-            ov.period = static_cast<int32_t>(
-                o.getProperty(rt2, "period").asNumber());
-            ov.source = static_cast<int32_t>(
-                o.getProperty(rt2, "source").asNumber());
-            ov.color = static_cast<uint32_t>(
-                o.getProperty(rt2, "color").asNumber());
-            ov.width = static_cast<float>(
-                o.getProperty(rt2, "width").asNumber());
-            overlays.push_back(ov);
+          const size_t n = arr.size(rt2);
+          std::vector<std::string> ids(n), captions(n);
+          std::vector<VroomPane> panes(n);
+          for (size_t i = 0; i < n; ++i) {
+            auto p = arr.getValueAtIndex(rt2, i).asObject(rt2);
+            ids[i] = stringProp(rt2, p, "id");
+            captions[i] = stringProp(rt2, p, "caption");
+            VroomPane& o = panes[i];
+            o.id = ids[i].c_str();
+            o.scale_mode = static_cast<int32_t>(
+                numberProp(rt2, p, "scaleMode", VROOM_PANE_SCALE_FIXED));
+            o.min = numberProp(rt2, p, "min", 0.0);
+            o.max = numberProp(rt2, p, "max", 100.0);
+            o.pad = static_cast<float>(numberProp(rt2, p, "pad", 0.0));
+            o.decimals = static_cast<int32_t>(numberProp(rt2, p, "decimals", -1));
+            o.caption = captions[i].c_str();
+            auto peak = p.getProperty(rt2, "peakLabel");
+            o.peak_label = peak.isBool() && peak.getBool() ? 1 : 0;
           }
-          vroom_chart_set_overlays(chart_, overlays.data(), overlays.size());
+          vroom_chart_set_panes(chart_, panes.data(), n);
           return jsi::Value::undefined();
         });
   }
 
-  if (name == "setVWAP") {
-    // setVWAP({enabled, resetOffsetMin, color, width}) — session VWAP overlay.
+  if (name == "setLayer") {
+    // setLayer({id, pane?, slot, futureSlots, primitives: [...]}) — inserts or
+    // replaces a layer. Each primitive mirrors VroomPrimitive in camelCase,
+    // with `values` / `values2` as Float64Arrays and `breaks` as a Uint8Array.
+    // Everything is copied. No render.
     return lockedFunction(
         rt,
-        jsi::PropNameID::forAscii(rt, "setVWAP"),
+        jsi::PropNameID::forAscii(rt, "setLayer"),
         1,
         [this](jsi::Runtime& rt2,
                const jsi::Value& /*thisVal*/,
                const jsi::Value* args,
                size_t count) -> jsi::Value {
           if (count < 1 || !args[0].isObject()) return jsi::Value::undefined();
-          auto s = args[0].asObject(rt2);
-          VroomVWAP cfg{};
-          cfg.enabled = s.getProperty(rt2, "enabled").asBool() ? 1 : 0;
-          cfg.reset_offset_min = static_cast<int32_t>(
-              s.getProperty(rt2, "resetOffsetMin").asNumber());
-          cfg.color = static_cast<uint32_t>(
-              s.getProperty(rt2, "color").asNumber());
-          cfg.width = static_cast<float>(
-              s.getProperty(rt2, "width").asNumber());
-          vroom_chart_set_vwap(chart_, &cfg);
+          auto l = args[0].asObject(rt2);
+          const std::string id = stringProp(rt2, l, "id");
+          const std::string pane = stringProp(rt2, l, "pane");
+          auto primsVal = l.getProperty(rt2, "primitives");
+          const bool hasPrims =
+              primsVal.isObject() && primsVal.asObject(rt2).isArray(rt2);
+          auto prims = hasPrims ? primsVal.asObject(rt2).asArray(rt2)
+                                : jsi::Array(rt2, 0);
+          const size_t n = prims.size(rt2);
+          std::vector<std::vector<double>> values(n), values2(n);
+          std::vector<std::vector<uint8_t>> breaks(n);
+          std::vector<std::string> texts(n);
+          std::vector<VroomPrimitive> out(n);
+          for (size_t i = 0; i < n; ++i) {
+            auto p = prims.getValueAtIndex(rt2, i).asObject(rt2);
+            copyTypedArray(rt2, p, "values", values[i]);
+            copyTypedArray(rt2, p, "values2", values2[i]);
+            copyTypedArray(rt2, p, "breaks", breaks[i]);
+            texts[i] = stringProp(rt2, p, "text");
+            VroomPrimitive& o = out[i];
+            const auto num = [&](const char* key, double fallback) {
+              return numberProp(rt2, p, key, fallback);
+            };
+            o.kind = static_cast<int32_t>(num("kind", VROOM_PRIM_LINE));
+            o.count = values[i].size();
+            o.values = values[i].empty() ? nullptr : values[i].data();
+            o.values2 = o.count > 0 && values2[i].size() == o.count
+                            ? values2[i].data()
+                            : nullptr;
+            o.breaks = o.count > 0 && breaks[i].size() == o.count
+                           ? breaks[i].data()
+                           : nullptr;
+            o.shift_slots = static_cast<int32_t>(num("shiftSlots", 0));
+            o.color = static_cast<uint32_t>(num("color", 0));
+            o.color2 = static_cast<uint32_t>(num("color2", 0));
+            o.color3 = static_cast<uint32_t>(num("color3", 0));
+            o.color4 = static_cast<uint32_t>(num("color4", 0));
+            o.width = static_cast<float>(num("width", 0));
+            o.opacity = static_cast<float>(num("opacity", 1));
+            o.line_style = static_cast<int32_t>(num("lineStyle", 0));
+            o.level = num("level", 0);
+            o.level2 = num("level2", 0);
+            o.flags = static_cast<int32_t>(num("flags", 0));
+            o.t0 = static_cast<int64_t>(num("t0", 0));
+            o.t1 = static_cast<int64_t>(num("t1", 0));
+            o.t2 = static_cast<int64_t>(num("t2", 0));
+            o.y0 = num("y0", 0);
+            o.y1 = num("y1", 0);
+            o.font_size = static_cast<float>(num("fontSize", 0));
+            o.text = texts[i].c_str();
+          }
+          VroomLayer layer{};
+          layer.id = id.c_str();
+          layer.pane = pane.empty() ? nullptr : pane.c_str();
+          layer.slot = static_cast<int32_t>(
+              numberProp(rt2, l, "slot", VROOM_LAYER_OVER_CANDLES));
+          layer.future_slots =
+              static_cast<int32_t>(numberProp(rt2, l, "futureSlots", 0));
+          layer.primitives = out.data();
+          layer.count = n;
+          vroom_chart_set_layer(chart_, &layer);
           return jsi::Value::undefined();
         });
   }
 
-  if (name == "setBollinger") {
-    // setBollinger({enabled, period, mult, source, basisKind, upperColor,
-    // upperWidth, middleColor, middleWidth, lowerColor, lowerWidth,
-    // fillEnabled, fillOpacity}) — Bollinger Bands overlay. No render; the
-    // next render() picks it up.
+  if (name == "removeLayer") {
+    // removeLayer(id) — drops the layer with this id. No render.
     return lockedFunction(
         rt,
-        jsi::PropNameID::forAscii(rt, "setBollinger"),
+        jsi::PropNameID::forAscii(rt, "removeLayer"),
         1,
         [this](jsi::Runtime& rt2,
                const jsi::Value& /*thisVal*/,
                const jsi::Value* args,
                size_t count) -> jsi::Value {
-          if (count < 1 || !args[0].isObject()) return jsi::Value::undefined();
-          auto s = args[0].asObject(rt2);
-          VroomBollinger cfg{};
-          cfg.enabled = s.getProperty(rt2, "enabled").asBool() ? 1 : 0;
-          cfg.period = static_cast<int32_t>(
-              s.getProperty(rt2, "period").asNumber());
-          cfg.mult = static_cast<float>(
-              s.getProperty(rt2, "mult").asNumber());
-          cfg.source = static_cast<int32_t>(
-              s.getProperty(rt2, "source").asNumber());
-          cfg.basis_kind = static_cast<int32_t>(
-              s.getProperty(rt2, "basisKind").asNumber());
-          cfg.upper_color = static_cast<uint32_t>(
-              s.getProperty(rt2, "upperColor").asNumber());
-          cfg.upper_width = static_cast<float>(
-              s.getProperty(rt2, "upperWidth").asNumber());
-          cfg.middle_color = static_cast<uint32_t>(
-              s.getProperty(rt2, "middleColor").asNumber());
-          cfg.middle_width = static_cast<float>(
-              s.getProperty(rt2, "middleWidth").asNumber());
-          cfg.lower_color = static_cast<uint32_t>(
-              s.getProperty(rt2, "lowerColor").asNumber());
-          cfg.lower_width = static_cast<float>(
-              s.getProperty(rt2, "lowerWidth").asNumber());
-          cfg.fill_enabled =
-              s.getProperty(rt2, "fillEnabled").asBool() ? 1 : 0;
-          cfg.fill_opacity = static_cast<float>(
-              s.getProperty(rt2, "fillOpacity").asNumber());
-          vroom_chart_set_bollinger(chart_, &cfg);
+          if (count < 1 || !args[0].isString()) return jsi::Value::undefined();
+          const std::string id = args[0].asString(rt2).utf8(rt2);
+          vroom_chart_remove_layer(chart_, id.c_str());
           return jsi::Value::undefined();
         });
   }
 
-  if (name == "setIchimoku") {
-    // setIchimoku({enabled, tenkanPeriod, kijunPeriod, senkouBPeriod,
-    // displacement, <line>Color/<line>Width/<line>Enabled for tenkan, kijun,
-    // senkouA, senkouB and chikou, cloudEnabled, bullishCloudColor,
-    // bearishCloudColor, cloudOpacity}) — the Ichimoku overlay. No render; the
-    // next render() picks it up.
+  if (name == "clearLayers") {
+    // clearLayers() — drops every layer. No render.
     return lockedFunction(
         rt,
-        jsi::PropNameID::forAscii(rt, "setIchimoku"),
-        1,
-        [this](jsi::Runtime& rt2,
+        jsi::PropNameID::forAscii(rt, "clearLayers"),
+        0,
+        [this](jsi::Runtime& /*rt2*/,
                const jsi::Value& /*thisVal*/,
-               const jsi::Value* args,
-               size_t count) -> jsi::Value {
-          if (count < 1 || !args[0].isObject()) return jsi::Value::undefined();
-          auto s = args[0].asObject(rt2);
-          const auto num = [&](const char* k) {
-            return s.getProperty(rt2, k).asNumber();
-          };
-          const auto flag = [&](const char* k) {
-            return s.getProperty(rt2, k).asBool() ? 1 : 0;
-          };
-          VroomIchimoku cfg{};
-          cfg.enabled = flag("enabled");
-          cfg.tenkan_period = static_cast<int32_t>(num("tenkanPeriod"));
-          cfg.kijun_period = static_cast<int32_t>(num("kijunPeriod"));
-          cfg.senkou_b_period = static_cast<int32_t>(num("senkouBPeriod"));
-          cfg.displacement = static_cast<int32_t>(num("displacement"));
-          cfg.tenkan_color = static_cast<uint32_t>(num("tenkanColor"));
-          cfg.tenkan_width = static_cast<float>(num("tenkanWidth"));
-          cfg.tenkan_enabled = flag("tenkanEnabled");
-          cfg.kijun_color = static_cast<uint32_t>(num("kijunColor"));
-          cfg.kijun_width = static_cast<float>(num("kijunWidth"));
-          cfg.kijun_enabled = flag("kijunEnabled");
-          cfg.senkou_a_color = static_cast<uint32_t>(num("senkouAColor"));
-          cfg.senkou_a_width = static_cast<float>(num("senkouAWidth"));
-          cfg.senkou_a_enabled = flag("senkouAEnabled");
-          cfg.senkou_b_color = static_cast<uint32_t>(num("senkouBColor"));
-          cfg.senkou_b_width = static_cast<float>(num("senkouBWidth"));
-          cfg.senkou_b_enabled = flag("senkouBEnabled");
-          cfg.chikou_color = static_cast<uint32_t>(num("chikouColor"));
-          cfg.chikou_width = static_cast<float>(num("chikouWidth"));
-          cfg.chikou_enabled = flag("chikouEnabled");
-          cfg.cloud_enabled = flag("cloudEnabled");
-          cfg.bullish_cloud_color =
-              static_cast<uint32_t>(num("bullishCloudColor"));
-          cfg.bearish_cloud_color =
-              static_cast<uint32_t>(num("bearishCloudColor"));
-          cfg.cloud_opacity = static_cast<float>(num("cloudOpacity"));
-          vroom_chart_set_ichimoku(chart_, &cfg);
-          return jsi::Value::undefined();
-        });
-  }
-
-  if (name == "setFairValueGaps") {
-    // setFairValueGaps({enabled, maxBarsBack, waitForClose, fillType,
-    // deleteAfterFill, extendBoxes, boxLength, bullishColor, bearishColor,
-    // opacity, borderEnabled, borderStyle, borderWidth, bullishBorderColor,
-    // bearishBorderColor, labelsEnabled, label, labelDistance, labelColor,
-    // labelFontSize, showInverse, inverseBullishColor, inverseBearishColor,
-    // inverseLabel}) — the Fair Value Gap overlay. No render; the next
-    // render() picks it up.
-    return lockedFunction(
-        rt,
-        jsi::PropNameID::forAscii(rt, "setFairValueGaps"),
-        1,
-        [this](jsi::Runtime& rt2,
-               const jsi::Value& /*thisVal*/,
-               const jsi::Value* args,
-               size_t count) -> jsi::Value {
-          if (count < 1 || !args[0].isObject()) return jsi::Value::undefined();
-          auto s = args[0].asObject(rt2);
-          const auto num = [&](const char* k) {
-            return s.getProperty(rt2, k).asNumber();
-          };
-          const auto flag = [&](const char* k) {
-            return s.getProperty(rt2, k).asBool() ? 1 : 0;
-          };
-          VroomFairValueGaps cfg{};
-          cfg.enabled = flag("enabled");
-          cfg.max_bars_back = static_cast<int32_t>(num("maxBarsBack"));
-          cfg.wait_for_close = flag("waitForClose");
-          cfg.fill_type = static_cast<int32_t>(num("fillType"));
-          cfg.delete_after_fill = flag("deleteAfterFill");
-          cfg.extend_boxes = flag("extendBoxes");
-          cfg.box_length = static_cast<int32_t>(num("boxLength"));
-          cfg.bullish_color = static_cast<uint32_t>(num("bullishColor"));
-          cfg.bearish_color = static_cast<uint32_t>(num("bearishColor"));
-          cfg.opacity = static_cast<float>(num("opacity"));
-          cfg.border_enabled = flag("borderEnabled");
-          cfg.border_style = static_cast<int32_t>(num("borderStyle"));
-          cfg.border_width = static_cast<float>(num("borderWidth"));
-          cfg.bullish_border_color =
-              static_cast<uint32_t>(num("bullishBorderColor"));
-          cfg.bearish_border_color =
-              static_cast<uint32_t>(num("bearishBorderColor"));
-          cfg.labels_enabled = flag("labelsEnabled");
-          // Held alive until the setter, which copies them.
-          const std::string label =
-              s.getProperty(rt2, "label").asString(rt2).utf8(rt2);
-          cfg.label = label.c_str();
-          cfg.label_distance = static_cast<int32_t>(num("labelDistance"));
-          cfg.label_color = static_cast<uint32_t>(num("labelColor"));
-          cfg.label_font_size = static_cast<float>(num("labelFontSize"));
-          cfg.show_inverse = flag("showInverse");
-          cfg.inverse_bullish_color =
-              static_cast<uint32_t>(num("inverseBullishColor"));
-          cfg.inverse_bearish_color =
-              static_cast<uint32_t>(num("inverseBearishColor"));
-          const std::string inverse_label =
-              s.getProperty(rt2, "inverseLabel").asString(rt2).utf8(rt2);
-          cfg.inverse_label = inverse_label.c_str();
-          vroom_chart_set_fair_value_gaps(chart_, &cfg);
+               const jsi::Value* /*args*/,
+               size_t /*count*/) -> jsi::Value {
+          vroom_chart_clear_layers(chart_);
           return jsi::Value::undefined();
         });
   }

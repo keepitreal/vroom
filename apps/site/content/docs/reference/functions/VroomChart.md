@@ -7,13 +7,12 @@ description: "Skia-rendered candlestick chart."
 function VroomChart(props): Element;
 ```
 
-Source: [react-native/src/VroomChart.tsx:156](https://github.com/keepitreal/vroom/blob/main/packages/react-native/src/VroomChart.tsx#L156)
+Source: [react-native/src/VroomChart.tsx:167](https://github.com/keepitreal/vroom/blob/main/packages/react-native/src/VroomChart.tsx#L167)
 
 Skia-rendered candlestick chart. Pass OHLCV `candles` and size it via `style`
 (it fills its parent by default). Pan to scroll, pinch to zoom, drag the
-price/time axes to rescale, and long-press for the crosshair. Optional
-indicators (`rsi`, `macd`, `movingAverages`, `vwap`, `bollingerBands`,
-`ichimoku`, and more), colors (`theme`), and events (`onCrosshair`,
+price/time axes to rescale, and long-press for the crosshair. Indicator
+plugins (`indicators`), colors (`theme`), and events (`onCrosshair`,
 `onViewportChange`) are configured through props.
 
 ## Parameters

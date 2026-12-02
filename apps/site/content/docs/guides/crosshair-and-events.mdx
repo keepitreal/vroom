@@ -57,6 +57,33 @@ import * as Haptics from 'expo-haptics';
   most recent candle, so you can read the future time when `candle` is `null`.
 - `reason` — `'show'` (activated), `'move'` (snapped to a different slot — one
   event per slot crossed, not per frame), or `'hide'` (dismissed).
+- `price` — the price at the horizontal line. Over an indicator pane, the close
+  of the candle under the vertical line instead.
+- `indicator` — over an indicator's sub-pane, which indicator and pane it is
+  (`indicatorId`, `paneId`) and the `value` at the horizontal line, in the
+  pane's own units. `null` over the price pane.
+- `readouts` — every indicator's values at the candle under the crosshair, in
+  `indicators` order, price-pane overlays included. Empty when inactive or on a
+  future slot.
+
+### Building a legend
+
+`readouts` has what a legend row needs. Each entry names its indicator, and each
+value carries a label, the value (`null` through the warmup), and the color it's
+drawn in:
+
+```tsx
+onCrosshair={(e) => {
+  setLegend(
+    e.readouts.flatMap((r) =>
+      r.values.map((v) => `${v.label} ${v.value == null ? '–' : v.value.toFixed(2)}`),
+    ),
+  );
+}}
+```
+
+The values come from each indicator's `readout`, so a
+[custom indicator](./custom-indicators.md) shows up here too.
 
 ### Snapping into the future
 

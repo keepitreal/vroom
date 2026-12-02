@@ -6,7 +6,9 @@
 // surface, so mutations are `void` and `present()` paints. Backed by the
 // Skia-WASM module (./wasm).
 
-import type { IntervalTransition } from '@vroomchart/types';
+import type { IntervalTransition, LayerWire, PaneWire } from '@vroomchart/types';
+
+export type { LayerWire, PaneWire, PrimitiveWire } from '@vroomchart/types';
 
 /** Theme color slots — mirrors the `VroomColorKey` enum in the C facade. */
 export enum ColorKey {
@@ -89,10 +91,10 @@ export type CrosshairInfo = {
    * a future slot there.
    */
   price: number | null;
-  /** -1 over the price pane; 0 = RSI, 1 = MACD, 2 = ATR. */
-  indicatorKind: number;
   /** The indicator pane's value at the line; null over the price pane or with nothing to scale. */
   indicatorValue: number | null;
+  /** Index into the last `setPanes` call of the pane under the line, else -1. */
+  paneIndex: number;
   candle: CrosshairCandle | null;
 };
 
@@ -102,224 +104,6 @@ export type AxisMetrics = {
   xAxisHeight: number;
   /** Below-chart indicator pane height; 0 when no pane is shown. */
   indicatorHeight: number;
-};
-
-/** A moving-average overlay line, in the core's numeric encoding. */
-export type OverlaySpec = {
-  /** 0 = SMA, 1 = EMA. */
-  kind: number;
-  period: number;
-  /** 0=close,1=open,2=high,3=low,4=hl2,5=hlc3,6=ohlc4 */
-  source: number;
-  /** Packed 0xAARRGGBB. */
-  color: number;
-  /** Stroke width in px. */
-  width: number;
-};
-
-/**
- * The RSI pane, in the core's numeric encoding. The style fields carry an
- * inherit sentinel — a non-positive width or a fully transparent color tells
- * the core to fall back to its default.
- */
-export type RSISpec = {
-  enabled: boolean;
-  period: number;
-  upperBand: number;
-  lowerBand: number;
-  maPeriod: number;
-  /** Trendline: 0 = SMA, 1 = EMA. */
-  maKind: number;
-  maVisible: boolean;
-  /** Packed 0xAARRGGBB. */
-  lineColor: number;
-  /** Stroke width in px. */
-  lineWidth: number;
-  lineVisible: boolean;
-  maColor: number;
-  maWidth: number;
-  /** Shared by both dashed band rules. */
-  bandColor: number;
-  bandsVisible: boolean;
-  /** Shade the stretches past each band, colored from the theme accents. */
-  extremeFill: boolean;
-};
-
-/**
- * The session VWAP overlay, in the core's numeric encoding. Color and width
- * carry the same inherit sentinel as the other indicators.
- */
-export type VWAPSpec = {
-  enabled: boolean;
-  /** Session reset offset from UTC midnight, in minutes. */
-  resetOffsetMin: number;
-  /** Packed 0xAARRGGBB. */
-  color: number;
-  /** Stroke width in px. */
-  width: number;
-};
-
-/** The Bollinger Bands overlay, in the core's numeric encoding. */
-export type BollingerSpec = {
-  enabled: boolean;
-  period: number;
-  /** Standard-deviation multiplier. */
-  mult: number;
-  /** 0=close,1=open,2=high,3=low,4=hl2,5=hlc3,6=ohlc4 */
-  source: number;
-  /** Basis MA type: 0 = SMA, 1 = EMA. */
-  basisKind: number;
-  /** Packed 0xAARRGGBB. */
-  upperColor: number;
-  /** Stroke width in px. */
-  upperWidth: number;
-  middleColor: number;
-  middleWidth: number;
-  lowerColor: number;
-  lowerWidth: number;
-  /** Translucent fill between the bands. */
-  fillEnabled: boolean;
-  /** 0..1, multiplied into upperColor's alpha. */
-  fillOpacity: number;
-};
-
-/**
- * The Ichimoku overlay, in the core's numeric encoding. Colors are packed
- * 0xAARRGGBB; widths are stroke px.
- *
- * `displacement` is in candle slots and is applied when drawing, not when
- * computing: the leading spans are plotted that many slots past the bar they
- * came from (running past the newest candle into empty time) and chikou that
- * many behind.
- */
-export type IchimokuSpec = {
-  enabled: boolean;
-  tenkanPeriod: number;
-  kijunPeriod: number;
-  senkouBPeriod: number;
-  /** Slots the leading spans lead by and chikou lags by. */
-  displacement: number;
-  tenkanColor: number;
-  tenkanWidth: number;
-  tenkanEnabled: boolean;
-  kijunColor: number;
-  kijunWidth: number;
-  kijunEnabled: boolean;
-  senkouAColor: number;
-  senkouAWidth: number;
-  senkouAEnabled: boolean;
-  senkouBColor: number;
-  senkouBWidth: number;
-  senkouBEnabled: boolean;
-  chikouColor: number;
-  chikouWidth: number;
-  chikouEnabled: boolean;
-  /** Shade the cloud between the leading spans. */
-  cloudEnabled: boolean;
-  /** Fill where senkou A is above senkou B. */
-  bullishCloudColor: number;
-  /** Fill where senkou A is below senkou B. */
-  bearishCloudColor: number;
-  /** 0..1, multiplied into the cloud color's alpha. */
-  cloudOpacity: number;
-};
-
-/**
- * The Fair Value Gap overlay, in the core's numeric encoding. Colors are packed
- * 0xAARRGGBB.
- *
- * `boxLength`, `maxBarsBack` and `labelDistance` are all counted in candle
- * slots. Only `enabled`, `maxBarsBack`, `waitForClose` and `fillType` make the
- * core rescan for gaps — everything else is applied when drawing.
- */
-export type FairValueGapsSpec = {
-  enabled: boolean;
-  /** Slots back to scan for gaps. */
-  maxBarsBack: number;
-  /** Withhold a gap until its third candle closes. */
-  waitForClose: boolean;
-  /** 0 = a close past the far edge fills the gap, 1 = a wick reaching it does. */
-  fillType: number;
-  /** Hide a filled gap outright, rather than truncating it at its fill bar. */
-  deleteAfterFill: boolean;
-  /** Run boxes to the newest bar instead of ending them after boxLength slots. */
-  extendBoxes: boolean;
-  boxLength: number;
-  bullishColor: number;
-  bearishColor: number;
-  /** 0..1, multiplied into the fill color's alpha. */
-  opacity: number;
-  borderEnabled: boolean;
-  /** 0 = solid, 1 = dotted, 2 = dashed. */
-  borderStyle: number;
-  borderWidth: number;
-  bullishBorderColor: number;
-  bearishBorderColor: number;
-  labelsEnabled: boolean;
-  label: string;
-  /** Slots of clearance past the newest bar, used only under extendBoxes. */
-  labelDistance: number;
-  /** Alpha 0 falls back to the box's border color. */
-  labelColor: number;
-  /** Non-positive falls back to the axis font size. */
-  labelFontSize: number;
-  /** Keep drawing a filled gap with its polarity flipped, until price reclaims it. */
-  showInverse: boolean;
-  /** Fill for an inverted zone that is bullish, i.e. a violated bearish gap. */
-  inverseBullishColor: number;
-  /** Fill for an inverted zone that is bearish, i.e. a violated bullish gap. */
-  inverseBearishColor: number;
-  inverseLabel: string;
-};
-
-/**
- * The MACD pane, in the core's numeric encoding. The style fields carry an
- * inherit sentinel — a non-positive width or a fully transparent color tells
- * the core to fall back to its default (or, for the histogram, to the theme
- * accent, and for the fading shades to their base color at half alpha).
- */
-export type MACDSpec = {
-  enabled: boolean;
-  fast: number;
-  slow: number;
-  signal: number;
-  /** 0=close,1=open,2=high,3=low,4=hl2,5=hlc3,6=ohlc4 */
-  source: number;
-  /** Fast/slow legs: 0 = SMA, 1 = EMA. */
-  maKind: number;
-  /** Signal line: 0 = SMA, 1 = EMA. */
-  signalMaKind: number;
-  /** MACD line, packed 0xAARRGGBB. */
-  lineColor: number;
-  /** Stroke width in px. */
-  lineWidth: number;
-  lineVisible: boolean;
-  signalColor: number;
-  signalWidth: number;
-  signalVisible: boolean;
-  histVisible: boolean;
-  histUpColor: number;
-  histUpFadingColor: number;
-  histDownColor: number;
-  histDownFadingColor: number;
-  zeroColor: number;
-  zeroVisible: boolean;
-};
-
-/**
- * The ATR pane, in the core's numeric encoding. The style fields carry the same
- * inherit sentinel as MACD — a non-positive width or a fully transparent color
- * tells the core to fall back to its default.
- */
-export type ATRSpec = {
-  enabled: boolean;
-  period: number;
-  /** 0 = Wilder's RMA, 1 = SMA, 2 = EMA. */
-  smoothing: number;
-  /** Packed 0xAARRGGBB. */
-  lineColor: number;
-  /** Stroke width in px. */
-  lineWidth: number;
 };
 
 /**
@@ -743,8 +527,9 @@ export interface VroomChartHandle {
   resizeIndicatorPane(dy: number): void;
   /**
    * Scale the y-axis of the below-chart indicator pane containing `y` (px).
-   * dy>0 (drag down) zooms out (widens the value range); dy<0 zooms in. RSI
-   * scales about 50, MACD about its zero line. No-op when `y` is not over a pane.
+   * dy>0 (drag down) zooms out (widens the value range); dy<0 zooms in, about
+   * the pane's anchor (the middle of a fixed or symmetric scale, the baseline
+   * of a baseline one). No-op when `y` is not over a pane.
    */
   scaleIndicatorAxis(y: number, dy: number): void;
 
@@ -775,19 +560,21 @@ export interface VroomChartHandle {
    */
   getCrosshairInfo(): CrosshairInfo | null;
 
-  setRSI(spec: RSISpec): void;
-  setMACD(spec: MACDSpec): void;
-  setATR(spec: ATRSpec): void;
-  setOverlays(overlays: OverlaySpec[]): void;
-  setVWAP(spec: VWAPSpec): void;
-  setBollinger(spec: BollingerSpec): void;
   /**
-   * The Ichimoku overlay. Enabling it also pulls the view forward far enough to
-   * show the leading spans, which sit past the newest candle.
+   * Replace the layer sub-panes, stacked below the price pane in this order.
+   * A pane that keeps its id keeps the user's y-axis zoom.
    */
-  setIchimoku(spec: IchimokuSpec): void;
-  /** The Fair Value Gap overlay (shaded imbalance boxes on the price pane). */
-  setFairValueGaps(spec: FairValueGapsSpec): void;
+  setPanes(panes: PaneWire[]): void;
+  /**
+   * Insert or replace (by id) a layer of host-computed primitives. Series
+   * values must have one entry per candle; restate the layer after every
+   * setCandles. Buffers are copied.
+   */
+  setLayer(layer: LayerWire): void;
+  /** Remove the layer with this id. */
+  removeLayer(id: string): void;
+  /** Remove every layer. */
+  clearLayers(): void;
   setVolume(spec: VolumeSpec): void;
   /**
    * Staggered volume-bar collapse: 0 = full height, 1 = all bars flat. Bars fall

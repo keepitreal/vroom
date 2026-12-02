@@ -41,6 +41,8 @@ export default defineConfig({
       '@vroomchart/react': src('../../packages/react/src/index.ts'),
       '@vroomchart/core-wasm': src('../../packages/core-wasm/src/index.ts'),
       '@vroomchart/types': src('../../packages/types/src/index.ts'),
+      '@vroomchart/core-indicators': src('../../packages/core-indicators/src/index.ts'),
+      '@vroomchart/fair-value-gaps': src('../../packages/fair-value-gaps/src/index.ts'),
     },
   },
   server: { headers: { ...coopCoep, 'Content-Security-Policy': csp(true) } },

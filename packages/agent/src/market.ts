@@ -2,6 +2,7 @@
 // chart, and support/resistance levels derived from swing points. Both exist so
 // the model reasons from real prices instead of inventing them.
 
+import { computeATR, computeMA, computeMACD, computeRSI } from '@vroomchart/core-indicators';
 import type { Candle, VisibleRange } from '@vroomchart/types';
 
 import type { ChartState } from './state';
@@ -46,61 +47,22 @@ export function visibleCandles(
 }
 
 // ── Indicator readings ───────────────────────────────────────────────────────
-// Latest values only, matching the chart's definitions closely enough for an
-// agent to talk about them ("RSI is 72, overbought").
+// Latest values only, from the same functions the chart's indicators draw
+// with, so an agent talks about what's on screen ("RSI is 72, overbought").
 
-function sma(values: number[], period: number): number | null {
-  if (values.length < period || period < 1) return null;
-  let sum = 0;
-  for (let i = values.length - period; i < values.length; i++) sum += values[i]!;
-  return sum / period;
-}
-
-function emaSeries(values: number[], period: number): number[] {
-  if (values.length < period || period < 1) return [];
-  const k = 2 / (period + 1);
-  let prev = values.slice(0, period).reduce((a, b) => a + b, 0) / period;
-  const out = [prev];
-  for (let i = period; i < values.length; i++) {
-    prev = values[i]! * k + prev * (1 - k);
-    out.push(prev);
-  }
-  return out;
-}
+const last = (series: ArrayLike<number>): number | null => {
+  const v = series[series.length - 1];
+  return v != null && Number.isFinite(v) ? v : null;
+};
 
 /** Wilder's RSI of the closes, latest value. */
 export function latestRSI(candles: Candle[], period = 14): number | null {
-  if (candles.length <= period) return null;
-  let gain = 0;
-  let loss = 0;
-  for (let i = 1; i <= period; i++) {
-    const d = candles[i]!.close - candles[i - 1]!.close;
-    if (d > 0) gain += d;
-    else loss -= d;
-  }
-  gain /= period;
-  loss /= period;
-  for (let i = period + 1; i < candles.length; i++) {
-    const d = candles[i]!.close - candles[i - 1]!.close;
-    gain = (gain * (period - 1) + Math.max(d, 0)) / period;
-    loss = (loss * (period - 1) + Math.max(-d, 0)) / period;
-  }
-  if (loss === 0) return gain === 0 ? 50 : 100;
-  return 100 - 100 / (1 + gain / loss);
+  return last(computeRSI(candles, period));
 }
 
 /** Wilder's ATR, latest value. */
 export function latestATR(candles: Candle[], period = 14): number | null {
-  if (candles.length <= period) return null;
-  const tr: number[] = [];
-  for (let i = 1; i < candles.length; i++) {
-    const c = candles[i]!;
-    const prevClose = candles[i - 1]!.close;
-    tr.push(Math.max(c.high - c.low, Math.abs(c.high - prevClose), Math.abs(c.low - prevClose)));
-  }
-  let atr = tr.slice(0, period).reduce((a, b) => a + b, 0) / period;
-  for (let i = period; i < tr.length; i++) atr = (atr * (period - 1) + tr[i]!) / period;
-  return atr;
+  return last(computeATR(candles, period));
 }
 
 /** MACD line, signal, and histogram (EMA legs), latest values. */
@@ -110,25 +72,16 @@ export function latestMACD(
   slow = 26,
   signal = 9,
 ): { macd: number; signal: number; histogram: number } | null {
-  const closes = candles.map((c) => c.close);
-  const f = emaSeries(closes, fast);
-  const s = emaSeries(closes, slow);
-  if (s.length === 0) return null;
-  const offset = slow - fast;
-  const line = s.map((v, i) => f[i + offset]! - v);
-  const sig = emaSeries(line, signal);
-  if (sig.length === 0) return null;
-  const m = line[line.length - 1]!;
-  const g = sig[sig.length - 1]!;
-  return { macd: m, signal: g, histogram: m - g };
+  const s = computeMACD(candles, { fast, slow, signal });
+  const m = last(s.macd);
+  const g = last(s.signal);
+  const h = last(s.histogram);
+  return m != null && g != null && h != null ? { macd: m, signal: g, histogram: h } : null;
 }
 
 /** Latest SMA or EMA of the closes. */
 export function latestMA(candles: Candle[], maType: 'sma' | 'ema', period: number): number | null {
-  const closes = candles.map((c) => c.close);
-  if (maType === 'sma') return sma(closes, period);
-  const e = emaSeries(closes, period);
-  return e.length > 0 ? e[e.length - 1]! : null;
+  return last(computeMA(candles, maType, period));
 }
 
 // ── Support and resistance ───────────────────────────────────────────────────
@@ -262,43 +215,53 @@ export function describeChart(
   lines.push(`Last candle ${iso(last.timeMs)}: O ${formatPrice(last.open)} H ${formatPrice(last.high)} L ${formatPrice(last.low)} C ${formatPrice(last.close)}.`);
 
   const readings: string[] = [];
-  if (state.rsi?.enabled) {
-    const v = latestRSI(candles, state.rsi.period ?? 14);
-    if (v != null) {
-      const up = state.rsi.upperBand ?? 70;
-      const down = state.rsi.lowerBand ?? 30;
-      const zone = v >= up ? ' (overbought)' : v <= down ? ' (oversold)' : '';
-      readings.push(`RSI(${state.rsi.period ?? 14}) ${v.toFixed(1)}${zone}, bands ${down}/${up}`);
+  const overlays: string[] = [];
+  for (const spec of state.indicators ?? []) {
+    switch (spec.type) {
+      case 'rsi': {
+        const period = spec.period ?? 14;
+        const v = latestRSI(candles, period);
+        if (v == null) break;
+        const up = spec.upperBand ?? 70;
+        const down = spec.lowerBand ?? 30;
+        const zone = v >= up ? ' (overbought)' : v <= down ? ' (oversold)' : '';
+        readings.push(`RSI(${period}) ${v.toFixed(1)}${zone}, bands ${down}/${up}`);
+        break;
+      }
+      case 'macd': {
+        const m = latestMACD(candles, spec.fast ?? 12, spec.slow ?? 26, spec.signal ?? 9);
+        if (m) {
+          readings.push(
+            `MACD ${formatPrice(m.macd)}, signal ${formatPrice(m.signal)}, histogram ${formatPrice(m.histogram)}`,
+          );
+        }
+        break;
+      }
+      case 'atr': {
+        const period = spec.period ?? 14;
+        const v = latestATR(candles, period);
+        if (v != null) readings.push(`ATR(${period}) ${formatPrice(v)}`);
+        break;
+      }
+      case 'movingAverage': {
+        const v = latestMA(candles, spec.maType, spec.period);
+        if (v != null) readings.push(`${spec.maType.toUpperCase()}(${spec.period}) ${formatPrice(v)} [id ${spec.id}]`);
+        break;
+      }
+      case 'vwap':
+        overlays.push('VWAP');
+        break;
+      case 'bollingerBands':
+        overlays.push('Bollinger Bands');
+        break;
+      case 'ichimoku':
+        overlays.push('Ichimoku');
+        break;
+      case 'fairValueGaps':
+        overlays.push('Fair value gaps');
+        break;
     }
   }
-  if (state.macd?.enabled) {
-    const m = latestMACD(candles, state.macd.fast ?? 12, state.macd.slow ?? 26, state.macd.signal ?? 9);
-    if (m) {
-      readings.push(
-        `MACD ${formatPrice(m.macd)}, signal ${formatPrice(m.signal)}, histogram ${formatPrice(m.histogram)}`,
-      );
-    }
-  }
-  if (state.atr?.enabled) {
-    const v = latestATR(candles, state.atr.period ?? 14);
-    if (v != null) readings.push(`ATR(${state.atr.period ?? 14}) ${formatPrice(v)}`);
-  }
-  for (const ma of state.movingAverages ?? []) {
-    const v = latestMA(candles, ma.maType, ma.period);
-    if (v != null) {
-      readings.push(`${ma.maType.toUpperCase()}(${ma.period}) ${formatPrice(v)}${ma.id ? ` [id ${ma.id}]` : ''}`);
-    }
-  }
-  const overlays = (
-    [
-      ['VWAP', state.vwap?.enabled],
-      ['Bollinger Bands', state.bollingerBands?.enabled],
-      ['Ichimoku', state.ichimoku?.enabled],
-      ['Fair value gaps', state.fairValueGaps?.enabled],
-    ] as const
-  )
-    .filter(([, on]) => on)
-    .map(([name]) => name);
   if (readings.length > 0) lines.push(`Indicators: ${readings.join('; ')}.`);
   if (overlays.length > 0) lines.push(`Also shown: ${overlays.join(', ')}.`);
   if (state.volume?.enabled === false) lines.push('Volume bars are hidden.');

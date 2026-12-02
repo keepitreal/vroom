@@ -25,9 +25,9 @@
 #pragma clang diagnostic pop
 
 #include "crosshair_style.h"
-#include "fair_value_gaps.h"
 #include "footprints_layout.h"
 #include "labels.h"
+#include "layers.h"
 #include "line_morph.h"
 #include "price_format.h"
 #include "price_indicator.h"
@@ -38,26 +38,16 @@ class SkCanvas;
 
 namespace vroom {
 
-// Which indicator owns a below-chart pane. Panes are otherwise
-// interchangeable: they are all the same height and stack in enable order.
-enum class PaneKind { Rsi, Macd, Atr };
-
-// Count of PaneKind values — the most panes that can be stacked at once.
-constexpr int kMaxPanes = 3;
-
-// One enabled pane and the sequence number it claimed when it was turned on.
-struct IndicatorPane {
-    int order;
-    PaneKind kind;
-};
+// The most panes (see vroom_chart_set_panes) the stack takes; more are ignored.
+constexpr int kMaxLayerPanes = 16;
 
 // The pane under the crosshair and its value at the crosshair's height, read
-// through the pane's own mapping (fixed RSI domain or visible autoscale, plus
-// the user's y-zoom). `active` is false over the price pane. `value` is NaN
-// when the pane has nothing on show yet to scale against.
+// through the pane's own mapping (its scale mode, plus the user's y-zoom).
+// `active` is false over the price pane. `value` is NaN when the pane has
+// nothing on show yet to scale against.
 struct IndicatorReadout {
     bool active = false;
-    PaneKind kind = PaneKind::Rsi;
+    int index = -1;  // into VroomChart::panes
     double value = 0.0;
     float pane_top = 0.f;
     float pane_bottom = 0.f;
@@ -255,126 +245,11 @@ struct VroomChart {
     double crosshair_pin_price = 0.0;
 
     // --- indicators ---------------------------------------------------------
-    // RSI, drawn in a pane below the candles. rsi_cache is aligned to `candles`
-    // (one value per candle, NaN where undefined) and recomputed lazily by
-    // ensure_rsi() when rsi_dirty (set on any data or config change).
-    // Defaults: 14-period RSI with 70/30 bands and a 14-period SMA trendline,
-    // every style field on its inherit sentinel.
-    VroomRSI rsi{0, 14, 70.0, 30.0, 14, 0, 1,
-                 0u, -1.f, 1,  // RSI line
-                 0u, -1.f,     // trendline
-                 0u, 1,        // band rules
-                 1};           // extreme shading
-    std::vector<double> rsi_cache;     // RSI per candle (NaN where undefined)
-    std::vector<double> rsi_ma_cache;  // MA of rsi_cache (empty if MA off)
-    bool rsi_dirty = true;
-    // User y-axis zoom for the RSI pane (drag on its y-axis strip). 1.0 = the
-    // default 0..100 fit; >1 zooms in (taller), <1 zooms out. Anchored at 50.
-    double rsi_y_scale = 1.0;
-
-    // MACD, drawn in its own pane. Caches aligned to `candles` (NaN warmup).
-    // Defaults: 12/26/9 EMAs of close, every style field on its inherit
-    // sentinel so an untouched chart keeps the stock look.
-    VroomMACD macd{0, 12, 26, 9, 0, 1, 1,
-                   0u, -1.f, 1,  // MACD line
-                   0u, -1.f, 1,  // signal line
-                   1, 0u, 0u, 0u, 0u,  // histogram
-                   0u, 1};             // zero line
-    std::vector<double> macd_cache;
-    std::vector<double> macd_signal_cache;
-    std::vector<double> macd_hist_cache;
-    bool macd_dirty = true;
-    // User y-axis zoom for the MACD pane (drag on its y-axis strip). 1.0 = the
-    // default auto-fit amplitude; >1 zooms in, <1 zooms out. Anchored at zero.
-    double macd_y_scale = 1.0;
-
-    // ATR, drawn in its own pane. atr_cache is aligned to `candles` (NaN
-    // warmup), recomputed lazily by ensure_atr() when atr_dirty.
-    // Defaults: 14-period true range under Wilder smoothing, style fields on
-    // their inherit sentinel.
-    VroomATR atr{0, 14, 0, 0u, -1.f};
-    std::vector<double> atr_cache;
-    bool atr_dirty = true;
-    // User y-axis zoom for the ATR pane (drag on its y-axis strip). 1.0 = the
-    // default 0..peak fit; >1 zooms in, <1 zooms out. Anchored at the baseline.
-    double atr_y_scale = 1.0;
-
-    // Stacking order for the indicator panes: each indicator gets the next
-    // sequence number on its off->on transition, so the most recently enabled
-    // pane sorts last (bottom). -1 = not currently enabled.
-    int rsi_order = -1;
-    int macd_order = -1;
-    int atr_order = -1;
-    int pane_seq = 0;
-
-    // Moving-average overlay lines (SMA/EMA) drawn on the price pane. Not panes
-    // — they don't reserve indicator_area_h. overlay_caches[i] is the computed
-    // series for overlays[i], aligned to `candles` (NaN warmup).
-    std::vector<VroomOverlay> overlays;
-    std::vector<std::vector<double>> overlay_caches;
-    bool overlays_dirty = true;
-
-    // VWAP overlay (session anchor, configurable reset time). Single line on the
-    // price pane; vwap_breaks marks session resets so the line lifts the pen.
-    // Style fields sit on their inherit sentinel (cyan, 1.5px).
-    VroomVWAP vwap{0, 0, 0u, -1.f};
-    std::vector<double> vwap_cache;
-    std::vector<unsigned char> vwap_breaks;
-    bool vwap_dirty = true;
-
-    // Bollinger Bands overlay (price pane; no pane reserved). Caches aligned to
-    // `candles` (NaN warmup), recomputed lazily by ensure_bollinger() when
-    // bollinger_dirty. Defaults: 20-period SMA of close, ±2σ, blue bands /
-    // orange basis, 10% fill.
-    VroomBollinger bollinger{0, 20, 2.f, 0, 0,
-                             0xff2962ff, 1.f,   // upper: blue
-                             0xffff6d00, 1.f,   // middle: orange
-                             0xff2962ff, 1.f,   // lower: blue
-                             1, 0.1f};
-    std::vector<double> bb_middle_cache;
-    std::vector<double> bb_upper_cache;
-    std::vector<double> bb_lower_cache;
-    bool bollinger_dirty = true;
-
-    // Ichimoku overlay (price pane; no pane reserved). Caches aligned to
-    // `candles` (NaN warmup) and indexed by the bar each value was computed
-    // from — displacement is applied when drawing, so the caches survive a
-    // change to it. Recomputed lazily by ensure_ichimoku() when ichimoku_dirty.
-    // Defaults: the standard 9/26/52/26, blue tenkan / red kijun, green span A
-    // over orange span B, teal chikou, 15% cloud.
-    VroomIchimoku ichimoku{0, 9, 26, 52, 26,
-                           0xff2962ff, 1.f, 1,   // tenkan:   blue
-                           0xffef5350, 1.f, 1,   // kijun:    red
-                           0xff26a69a, 1.f, 1,   // senkou A: green
-                           0xffff6d00, 1.f, 1,   // senkou B: orange
-                           0xff00bcd4, 1.f, 1,   // chikou:   teal
-                           1, 0xff26a69a, 0xffef5350, 0.15f};
-    std::vector<double> ich_tenkan_cache;
-    std::vector<double> ich_kijun_cache;
-    std::vector<double> ich_senkou_a_cache;
-    std::vector<double> ich_senkou_b_cache;
-    std::vector<double> ich_chikou_cache;
-    bool ichimoku_dirty = true;
-
-    // Fair Value Gap overlay (price pane; no pane reserved). The cache holds the
-    // detected imbalances in absolute time/price, oldest first, so box geometry
-    // and style are free to change without re-scanning — only the detection
-    // inputs below dirty it. Recomputed lazily by ensure_fvg() when fvg_dirty.
-    //
-    // Defaults: 300 bars back, close-settled fills, deleted once filled, 20-slot
-    // boxes in green/red at 15%, solid 1px border, labels on.
-    VroomFairValueGaps fvg{0, 300, 0, 0, 1, 0, 20,
-                           0xff26a69a, 0xffef5350, 0.15f,
-                           1, 0, 1.f, 0xff26a69a, 0xffef5350,
-                           1, nullptr, 10, 0u, 0.f,
-                           0, 0xff26a69a, 0xffef5350, nullptr};
-    // Owns the label texts, so the caller may free theirs as soon as the setter
-    // returns. `fvg.label` and `fvg.inverse_label` are left null and these are
-    // what the renderer reads.
-    std::string fvg_label = "FVG";
-    std::string fvg_inverse_label = "iFVG";
-    std::vector<vroom::fvg::Gap> fvg_cache;
-    bool fvg_dirty = true;
+    // Host-computed indicators (see vroom_chart.h's Layers section). Panes
+    // stack in the order they were set; layers draw in the order they were
+    // first set.
+    std::vector<vroom::layers::Pane> panes;
+    std::vector<vroom::layers::Layer> layers;
 
     // Volume bars (price pane, under the candles). On by default with every
     // style field left on its inherit sentinel, so an untouched chart looks
@@ -530,33 +405,6 @@ struct VroomChart {
     // Builds a Layout snapshot for the current geometry / theme / axis sizing.
     vroom::Layout layout() const;
 
-    // Recomputes rsi_cache (over the full candle series) when rsi_dirty and
-    // RSI is enabled. No-op otherwise.
-    void ensure_rsi();
-
-    // Recomputes the MACD caches when macd_dirty and MACD is enabled.
-    void ensure_macd();
-
-    // Recomputes overlay_caches (one per overlay line) when overlays_dirty.
-    void ensure_overlays();
-
-    // Recomputes the VWAP cache when vwap_dirty and VWAP is enabled.
-    void ensure_vwap();
-
-    // Recomputes the Bollinger Band caches when bollinger_dirty and the
-    // indicator is enabled.
-    void ensure_bollinger();
-
-    // Recomputes the Ichimoku caches when ichimoku_dirty and the indicator is
-    // enabled.
-    void ensure_ichimoku();
-
-    // Redetects the Fair Value Gaps when fvg_dirty and the indicator is enabled.
-    void ensure_fvg();
-
-    // Recomputes the ATR cache when atr_dirty and the indicator is enabled.
-    void ensure_atr();
-
     // Fills morph_lines with the outgoing shape of every enabled indicator,
     // normalized the way morph_from is. Called by begin_interval_morph while
     // the pre-switch candles and caches are still resident — after the swap
@@ -610,27 +458,26 @@ struct VroomChart {
     vroom::SnapResult crosshair_snap(const vroom::Layout& lay) const;
 
     // Source indices whose *displaced* plot time lands in the visible window,
-    // for an Ichimoku span drawn at `time_ms + shift_ms`. A bar of padding
-    // either side keeps a run reaching the pane edge instead of stopping at the
-    // last bar strictly inside it. Shared by the cloud, the lines and the
-    // interval-morph capture so all three slice the same bars.
-    vroom::IndexRange ichimoku_source_range(int64_t shift_ms) const;
+    // for a series drawn at `time_ms + shift_ms` (a shifted layer series). A bar of padding either side keeps a run reaching the pane
+    // edge instead of stopping at the last bar strictly inside it. Shared by
+    // the draw and the interval-morph capture so both slice the same bars.
+    vroom::IndexRange shifted_source_range(int64_t shift_ms) const;
 
-    // The enabled panes written to `out` top to bottom, returning how many.
-    // Both the draw pass and the y-axis hit test read this, so the stack they
-    // see can't drift apart.
-    int indicator_panes(vroom::IndicatorPane out[vroom::kMaxPanes]) const;
+    // How many panes stack below the price pane. Both the draw pass and the
+    // y-axis hit test read this, so the stack they see can't drift apart.
+    int pane_count() const;
 
     // Height of each stacked pane (they all share one).
     float indicator_pane_h() const;
 
     // The pane whose band holds `y_px`, from the same stack and heights the
-    // draw pass uses. False above the band or below its last pane.
-    bool pane_rect_at(const vroom::Layout& lay, float y_px, vroom::PaneKind* kind,
-                      float* top, float* bottom) const;
+    // draw pass uses. False above the band or below its last pane. `index` gets
+    // the pane's index into `panes`.
+    bool pane_rect_at(const vroom::Layout& lay, float y_px, float* top,
+                      float* bottom, int* index = nullptr) const;
 
     // What the crosshair reads at `y_px` (see IndicatorReadout). `first` / `n`
-    // are the visible slice the panes draw, so MACD and ATR autoscale the same.
+    // are the visible slice the panes draw, so the readout autoscales the same.
     vroom::IndicatorReadout indicator_readout(const vroom::Layout& lay,
                                               std::size_t first, std::size_t n,
                                               float y_px);
@@ -644,9 +491,8 @@ struct VroomChart {
                               float candle_right, float pane_top,
                               bool use_capture, float morph_t);
 
-    // The price-pane indicator overlays, split where the candles sit in the
-    // z-order: the Bollinger band and Ichimoku cloud go behind them, the moving
-    // averages, VWAP, Bollinger and Ichimoku lines over them.
+    // The price-pane layers, split where the candles sit in the z-order: the
+    // under-candles slot goes behind them, the over-candles slot over them.
     //
     // `use_capture` and `morph_t` carry the interval morph, on the same terms
     // the candles take it. A transform pairs each series with its capture (see

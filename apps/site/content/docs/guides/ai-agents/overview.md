@@ -25,7 +25,7 @@ It works with the web package, `@vroomchart/react`.
 ## Install
 
 ```sh
-npm install @vroomchart/agent @vroomchart/react
+npm install @vroomchart/agent @vroomchart/react @vroomchart/fair-value-gaps
 ```
 
 ## Wire up the chart
@@ -46,8 +46,8 @@ function Chart({ candles }) {
 ```
 
 Pass `candles` yourself, and anything else you own, such as `theme` and
-callbacks. `chartProps` covers the indicators, moving averages, display mode,
-visible window, price levels, and drawings.
+callbacks. `chartProps` covers the indicators (built from the state's indicator
+specs), display mode, visible window, price levels, and drawings.
 
 ## Run the model loop
 
@@ -157,8 +157,8 @@ model as a failed result.
   never sees them and can't move or remove them.
 - **Locked drawings.** The agent can't update or remove a drawing the user
   locked. `remove_drawings` skips locked drawings and says so in its result.
-- **Anything outside the state.** The agent can only change indicators, moving
-  averages, its own price levels, drawings, the visible window, and the display
+- **Anything outside the state.** The agent can only change indicators (moving
+  averages included), its own price levels, drawings, the visible window, and the display
   mode. Candles, theme, and callbacks stay with you.
 
 Every drawing the agent creates carries `meta: { source: "agent" }`. That's how

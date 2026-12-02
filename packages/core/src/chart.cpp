@@ -22,40 +22,28 @@
 #include "include/core/SkRect.h"
 #pragma clang diagnostic pop
 
-#include "atr.h"
-#include "atr_pane.h"
-#include "bollinger.h"
 #include "candles.h"
 #include "chart_internal.h"
 #include "crosshair.h"
 #include "drawings.h"
 #include "footprints.h"
-#include "fvg_overlay.h"
 #include "gradient.h"
-#include "ichimoku.h"
 #include "labels.h"
+#include "layer_render.h"
 #include "liquidity.h"
 #include "loading_line.h"
 #include "loading_wave.h"
-#include "ma.h"
 #include "ma_overlay.h"
-#include "macd.h"
-#include "macd_pane.h"
 #include "price_indicator.h"
 #include "price_lines.h"
-#include "rsi.h"
-#include "rsi_pane.h"
-#include "style_inherit.h"
 #include "tip_anchor.h"
 #include "tip_geometry.h"
 #include "tip_pulse.h"
 #include "volume.h"
-#include "vwap.h"
 #include "theme.h"
 #include "viewport.h"
 
 namespace {
-constexpr SkColor kVwapLine = 0xff00bcd4;  // cyan
 // With Y_AXIS_FADE on and the price axis showing, the series runs on under it,
 // fading out from this far inside the plot to the chart's right edge.
 constexpr float kRightFadeOverhangPx = 11.25f;
@@ -72,9 +60,7 @@ vroom::Layout VroomChart::layout() const {
     const float axis_w = axis_width_px > 0.f
         ? axis_width_px
         : width_px * theme.floats[VROOM_FLOAT_Y_AXIS_WIDTH_RATIO];
-    const int pane_count =
-        (rsi.enabled ? 1 : 0) + (macd.enabled ? 1 : 0) + (atr.enabled ? 1 : 0);
-    const float indicator_h = static_cast<float>(pane_count) * height_px *
+    const float indicator_h = static_cast<float>(pane_count()) * height_px *
                               theme.floats[VROOM_FLOAT_INDICATOR_HEIGHT_FRAC];
 
     // The line chart's tip dot is anchored to the newest close and overhangs the
@@ -110,47 +96,8 @@ vroom::Layout VroomChart::layout() const {
     };
 }
 
-void VroomChart::ensure_rsi() {
-    if (!rsi.enabled || !rsi_dirty) return;
-    vroom::rsi::compute(candles.data(), candles.size(), rsi.period, rsi_cache);
-    if (rsi.ma_visible) {
-        vroom::rsi::compute_ma(rsi_cache, rsi.ma_period, rsi.ma_kind,
-                               rsi_ma_cache);
-    } else {
-        rsi_ma_cache.clear();
-    }
-    rsi_dirty = false;
-}
-
-void VroomChart::ensure_macd() {
-    if (!macd.enabled || !macd_dirty) return;
-    vroom::macd::compute(candles.data(), candles.size(), macd.fast, macd.slow,
-                         macd.signal, macd.source, macd.ma_kind,
-                         macd.signal_ma_kind, macd_cache, macd_signal_cache,
-                         macd_hist_cache);
-    macd_dirty = false;
-}
-
-void VroomChart::ensure_atr() {
-    if (!atr.enabled || !atr_dirty) return;
-    vroom::atr::compute(candles.data(), candles.size(), atr.period,
-                        atr.smoothing, atr_cache);
-    atr_dirty = false;
-}
-
-int VroomChart::indicator_panes(vroom::IndicatorPane out[vroom::kMaxPanes]) const {
-    int count = 0;
-    if (rsi.enabled) out[count++] = {rsi_order, vroom::PaneKind::Rsi};
-    if (macd.enabled) out[count++] = {macd_order, vroom::PaneKind::Macd};
-    if (atr.enabled) out[count++] = {atr_order, vroom::PaneKind::Atr};
-    // Insertion sort: at most three entries, already nearly ordered.
-    for (int i = 1; i < count; ++i) {
-        const vroom::IndicatorPane key = out[i];
-        int j = i - 1;
-        for (; j >= 0 && out[j].order > key.order; --j) out[j + 1] = out[j];
-        out[j + 1] = key;
-    }
-    return count;
+int VroomChart::pane_count() const {
+    return std::min(static_cast<int>(panes.size()), vroom::kMaxLayerPanes);
 }
 
 float VroomChart::indicator_pane_h() const {
@@ -158,11 +105,9 @@ float VroomChart::indicator_pane_h() const {
 }
 
 bool VroomChart::pane_rect_at(const vroom::Layout& lay, float y_px,
-                              vroom::PaneKind* kind, float* top,
-                              float* bottom) const {
+                              float* top, float* bottom, int* index) const {
     if (lay.indicator_area_h <= 0.f) return false;
-    vroom::IndicatorPane panes[vroom::kMaxPanes];
-    const int count = indicator_panes(panes);
+    const int count = pane_count();
     const float pane_h = indicator_pane_h();
     if (count == 0 || pane_h <= 0.f) return false;
 
@@ -170,7 +115,7 @@ bool VroomChart::pane_rect_at(const vroom::Layout& lay, float y_px,
     for (int i = 0; i < count; ++i) {
         const float pane_bottom = pane_top + pane_h;
         if (y_px >= pane_top && y_px < pane_bottom) {
-            if (kind) *kind = panes[i].kind;
+            if (index) *index = i;
             if (top) *top = pane_top;
             if (bottom) *bottom = pane_bottom;
             return true;
@@ -185,36 +130,18 @@ vroom::IndicatorReadout VroomChart::indicator_readout(const vroom::Layout& lay,
                                                       std::size_t n,
                                                       float y_px) {
     vroom::IndicatorReadout r;
-    if (!pane_rect_at(lay, y_px, &r.kind, &r.pane_top, &r.pane_bottom)) return r;
+    if (!pane_rect_at(lay, y_px, &r.pane_top, &r.pane_bottom, &r.index)) {
+        return r;
+    }
     const float band_h = r.pane_bottom - r.pane_top;
     if (band_h <= 0.f) return r;
     r.active = true;
 
-    // Same slicing as draw_indicator_panes, so the autoscale matches the draw.
-    const auto slice = [&](const std::vector<double>& cache) -> const double* {
-        return cache.size() == candles.size() ? cache.data() + first : nullptr;
-    };
     const double f = static_cast<double>((r.pane_bottom - y_px) / band_h);
-    switch (r.kind) {
-        case vroom::PaneKind::Rsi:
-            r.value = vroom::rsi::value_at_fraction(f, rsi_y_scale);
-            break;
-        case vroom::PaneKind::Macd: {
-            ensure_macd();
-            const double scale = vroom::macd::autoscale(
-                macd.line_visible ? slice(macd_cache) : nullptr,
-                macd.signal_visible ? slice(macd_signal_cache) : nullptr,
-                macd.hist_visible ? slice(macd_hist_cache) : nullptr, n);
-            r.value = vroom::macd::value_at_fraction(f, scale, macd_y_scale);
-            break;
-        }
-        case vroom::PaneKind::Atr: {
-            ensure_atr();
-            const double scale = vroom::atr::autoscale(slice(atr_cache), n);
-            r.value = vroom::atr::value_at_fraction(f, scale, atr_y_scale);
-            break;
-        }
-    }
+    const auto& pane = panes[static_cast<std::size_t>(r.index)];
+    const double peak =
+        vroom::layers::autoscale(pane, layers, candles.size(), first, n);
+    r.value = vroom::layers::value_at_fraction(pane, f, peak);
     return r;
 }
 
@@ -225,102 +152,15 @@ void VroomChart::draw_indicator_panes(SkCanvas* canvas,
                                       int64_t window_ms, float candle_right,
                                       float pane_top, bool use_capture,
                                       float morph_t) {
-    vroom::IndicatorPane panes[vroom::kMaxPanes];
-    const int count = indicator_panes(panes);
+    const int count = pane_count();
     const float pane_h = indicator_pane_h();
-
-    // A cache only lines up with the candles once its ensure_* has run against
-    // the current series; until then there is nothing to plot.
-    const auto visible_slice = [&](const std::vector<double>& cache) -> const double* {
-        return cache.size() == candles.size() ? cache.data() + first : nullptr;
-    };
-    const auto capture = [&](vroom::LineKey key) -> const vroom::LineMorph* {
-        return use_capture ? vroom::find_line_morph(morph_lines, key) : nullptr;
-    };
-
     for (int i = 0; i < count; ++i) {
         const float pane_bottom = pane_top + pane_h;
-        switch (panes[i].kind) {
-            case vroom::PaneKind::Rsi: {
-                ensure_rsi();
-                vroom::rsi_pane::draw(
-                    canvas, *this, lay, visible, n, visible_slice(rsi_cache),
-                    rsi.ma_visible ? visible_slice(rsi_ma_cache) : nullptr,
-                    window_ms, visible_start_ms, candle_duration_ms,
-                    candle_right, pane_top, pane_bottom,
-                    capture({vroom::LineKind::Rsi}),
-                    rsi.ma_visible ? capture({vroom::LineKind::RsiMa}) : nullptr,
-                    morph_t);
-                break;
-            }
-            case vroom::PaneKind::Macd: {
-                ensure_macd();
-                vroom::macd_pane::draw(
-                    canvas, *this, lay, visible, n, visible_slice(macd_cache),
-                    visible_slice(macd_signal_cache),
-                    visible_slice(macd_hist_cache), window_ms, visible_start_ms,
-                    candle_duration_ms, candle_right, pane_top, pane_bottom,
-                    capture({vroom::LineKind::Macd}),
-                    capture({vroom::LineKind::MacdSignal}),
-                    capture({vroom::LineKind::MacdHistogram}), morph_t);
-                break;
-            }
-            case vroom::PaneKind::Atr: {
-                ensure_atr();
-                vroom::atr_pane::draw(canvas, *this, lay, visible, n,
-                                      visible_slice(atr_cache), window_ms,
-                                      visible_start_ms, candle_duration_ms,
-                                      candle_right, pane_top, pane_bottom,
-                                      capture({vroom::LineKind::Atr}), morph_t);
-                break;
-            }
-        }
+        vroom::layer_render::draw_pane(canvas, *this, lay, i, visible, n, first,
+                                       window_ms, candle_right, pane_top,
+                                       pane_bottom, use_capture, morph_t);
         pane_top = pane_bottom;
     }
-}
-
-void VroomChart::ensure_overlays() {
-    if (!overlays_dirty) return;
-    overlay_caches.resize(overlays.size());
-    for (std::size_t i = 0; i < overlays.size(); ++i) {
-        const auto& ov = overlays[i];
-        vroom::ma::compute(candles.data(), candles.size(), ov.kind, ov.period,
-                           ov.source, overlay_caches[i]);
-    }
-    overlays_dirty = false;
-}
-
-void VroomChart::ensure_vwap() {
-    if (!vwap.enabled || !vwap_dirty) return;
-    vroom::vwap::compute(candles.data(), candles.size(), vwap.reset_offset_min,
-                         vwap_cache, vwap_breaks);
-    vwap_dirty = false;
-}
-
-void VroomChart::ensure_bollinger() {
-    if (!bollinger.enabled || !bollinger_dirty) return;
-    vroom::bollinger::compute(candles.data(), candles.size(), bollinger.period,
-                              bollinger.mult, bollinger.source,
-                              bollinger.basis_kind, bb_middle_cache,
-                              bb_upper_cache, bb_lower_cache);
-    bollinger_dirty = false;
-}
-
-void VroomChart::ensure_ichimoku() {
-    if (!ichimoku.enabled || !ichimoku_dirty) return;
-    vroom::ichimoku::compute(candles.data(), candles.size(),
-                             ichimoku.tenkan_period, ichimoku.kijun_period,
-                             ichimoku.senkou_b_period, ich_tenkan_cache,
-                             ich_kijun_cache, ich_senkou_a_cache,
-                             ich_senkou_b_cache, ich_chikou_cache);
-    ichimoku_dirty = false;
-}
-
-void VroomChart::ensure_fvg() {
-    if (!fvg.enabled || !fvg_dirty) return;
-    vroom::fvg::compute(candles.data(), candles.size(), fvg.max_bars_back,
-                        fvg.wait_for_close != 0, fvg.fill_type, fvg_cache);
-    fvg_dirty = false;
 }
 
 void VroomChart::ensure_footprint_buckets() {
@@ -412,8 +252,8 @@ vroom::SnapResult VroomChart::crosshair_snap(const vroom::Layout& lay) const {
         visible_start_ms, visible_end_ms - visible_start_ms, crosshair_x_px);
 }
 
-vroom::IndexRange VroomChart::ichimoku_source_range(int64_t shift_ms) const {
-    return vroom::ichimoku::shifted_source_range(
+vroom::IndexRange VroomChart::shifted_source_range(int64_t shift_ms) const {
+    return vroom::shifted_source_range(
         candles.data(), candles.size(), visible_start_ms - candle_duration_ms,
         visible_end_ms + candle_duration_ms, shift_ms);
 }
@@ -424,47 +264,10 @@ void VroomChart::draw_overlay_fills(SkCanvas* canvas, const vroom::Layout& lay,
                                     std::size_t first, int64_t window_ms,
                                     float candle_right, float candle_area_h,
                                     bool use_capture, float morph_t) {
-    const std::size_t sz = candles.size();
-    const auto capture = [&](vroom::LineKey key) -> const vroom::LineMorph* {
-        return use_capture ? vroom::find_line_morph(morph_lines, key) : nullptr;
-    };
-
-    if (bollinger.enabled) {
-        ensure_bollinger();
-        if (bollinger.fill_enabled && bb_upper_cache.size() == sz &&
-            bb_lower_cache.size() == sz) {
-            vroom::ma_overlay::fill_between(
-                canvas, lay, bounds, visible, n, bb_upper_cache.data() + first,
-                bb_lower_cache.data() + first, window_ms, visible_start_ms,
-                candle_duration_ms, candle_right, candle_area_h,
-                bollinger.upper_color, bollinger.fill_opacity,
-                capture({vroom::LineKind::BollingerUpper}),
-                capture({vroom::LineKind::BollingerLower}), morph_t);
-        }
-    }
-
-    if (ichimoku.enabled && ichimoku.cloud_enabled) {
-        ensure_ichimoku();
-        if (ich_senkou_a_cache.size() == sz && ich_senkou_b_cache.size() == sz) {
-            const int64_t shift_ms =
-                static_cast<int64_t>(ichimoku.displacement) * candle_duration_ms;
-            const auto r = ichimoku_source_range(shift_ms);
-            // A fade's outgoing half has no new data to slice, but its capture
-            // still has to paint.
-            const bool has_new = n > 0 && r.end > r.start;
-            vroom::ma_overlay::fill_cloud(
-                canvas, lay, bounds,
-                has_new ? candles.data() + r.start : candles.data(),
-                has_new ? r.end - r.start : 0,
-                has_new ? ich_senkou_a_cache.data() + r.start : nullptr,
-                has_new ? ich_senkou_b_cache.data() + r.start : nullptr,
-                window_ms, visible_start_ms, candle_duration_ms, candle_right,
-                candle_area_h, ichimoku.bullish_cloud_color,
-                ichimoku.bearish_cloud_color, ichimoku.cloud_opacity, shift_ms,
-                capture({vroom::LineKind::IchimokuSenkouA}),
-                capture({vroom::LineKind::IchimokuSenkouB}), morph_t);
-        }
-    }
+    vroom::layer_render::draw_price(canvas, *this, lay, bounds,
+                                    VROOM_LAYER_UNDER_CANDLES, visible, n, first,
+                                    window_ms, candle_right, candle_area_h,
+                                    use_capture, morph_t);
 }
 
 void VroomChart::draw_overlay_lines(SkCanvas* canvas, const vroom::Layout& lay,
@@ -473,94 +276,10 @@ void VroomChart::draw_overlay_lines(SkCanvas* canvas, const vroom::Layout& lay,
                                     std::size_t first, int64_t window_ms,
                                     float candle_right, float candle_area_h,
                                     bool use_capture, float morph_t) {
-    const std::size_t sz = candles.size();
-    const auto capture = [&](vroom::LineKey key) -> const vroom::LineMorph* {
-        return use_capture ? vroom::find_line_morph(morph_lines, key) : nullptr;
-    };
-    // One price-pane line against the visible slice. `n == 0` (a fade's
-    // outgoing half) leaves only the capture to draw.
-    const auto stroke = [&](vroom::LineKey key, const std::vector<double>& cache,
-                            uint32_t color, float width,
-                            const unsigned char* breaks) {
-        if (cache.size() != sz) return;
-        vroom::ma_overlay::draw(canvas, lay, bounds, visible, n,
-                                cache.data() + first, window_ms,
-                                visible_start_ms, candle_duration_ms,
-                                candle_right, candle_area_h, color, width,
-                                breaks, 1.f, 0, capture(key), morph_t);
-    };
-
-    if (!overlays.empty()) {
-        ensure_overlays();
-        for (std::size_t k = 0; k < overlays.size(); ++k) {
-            stroke(vroom::overlay_line_key(overlays[k], k), overlay_caches[k],
-                   overlays[k].color, overlays[k].width, nullptr);
-        }
-    }
-
-    if (vwap.enabled) {
-        ensure_vwap();
-        stroke({vroom::LineKind::Vwap}, vwap_cache,
-               vroom::style::color_or(vwap.color, kVwapLine),
-               vroom::style::width_or(vwap.width, 1.5f),
-               vwap_breaks.size() == sz ? vwap_breaks.data() + first : nullptr);
-    }
-
-    if (bollinger.enabled) {
-        ensure_bollinger();
-        stroke({vroom::LineKind::BollingerUpper}, bb_upper_cache,
-               bollinger.upper_color, bollinger.upper_width, nullptr);
-        stroke({vroom::LineKind::BollingerLower}, bb_lower_cache,
-               bollinger.lower_color, bollinger.lower_width, nullptr);
-        stroke({vroom::LineKind::BollingerMiddle}, bb_middle_cache,
-               bollinger.middle_color, bollinger.middle_width, nullptr);
-    }
-
-    if (ichimoku.enabled) {
-        ensure_ichimoku();
-        const int64_t shift_ms =
-            static_cast<int64_t>(ichimoku.displacement) * candle_duration_ms;
-        // The displaced spans read from their own source slice, so they can't
-        // go through `stroke`: the query window shifts back by however far the
-        // drawing shifts forward.
-        const auto span = [&](vroom::LineKey key,
-                              const std::vector<double>& cache, uint32_t color,
-                              float width, int64_t line_shift_ms) {
-            if (cache.size() != sz) return;
-            const auto r = ichimoku_source_range(line_shift_ms);
-            const bool has_new = n > 0 && r.end > r.start;
-            vroom::ma_overlay::draw(
-                canvas, lay, bounds,
-                has_new ? candles.data() + r.start : candles.data(),
-                has_new ? r.end - r.start : 0,
-                has_new ? cache.data() + r.start : nullptr, window_ms,
-                visible_start_ms, candle_duration_ms, candle_right,
-                candle_area_h, color, width, nullptr, 1.f, line_shift_ms,
-                capture(key), morph_t);
-        };
-        // Span B under span A where the two edges touch, then the unshifted
-        // signal lines, then chikou on top of everything.
-        if (ichimoku.senkou_b_enabled) {
-            span({vroom::LineKind::IchimokuSenkouB}, ich_senkou_b_cache,
-                 ichimoku.senkou_b_color, ichimoku.senkou_b_width, shift_ms);
-        }
-        if (ichimoku.senkou_a_enabled) {
-            span({vroom::LineKind::IchimokuSenkouA}, ich_senkou_a_cache,
-                 ichimoku.senkou_a_color, ichimoku.senkou_a_width, shift_ms);
-        }
-        if (ichimoku.kijun_enabled) {
-            span({vroom::LineKind::IchimokuKijun}, ich_kijun_cache,
-                 ichimoku.kijun_color, ichimoku.kijun_width, 0);
-        }
-        if (ichimoku.tenkan_enabled) {
-            span({vroom::LineKind::IchimokuTenkan}, ich_tenkan_cache,
-                 ichimoku.tenkan_color, ichimoku.tenkan_width, 0);
-        }
-        if (ichimoku.chikou_enabled) {
-            span({vroom::LineKind::IchimokuChikou}, ich_chikou_cache,
-                 ichimoku.chikou_color, ichimoku.chikou_width, -shift_ms);
-        }
-    }
+    vroom::layer_render::draw_price(canvas, *this, lay, bounds,
+                                    VROOM_LAYER_OVER_CANDLES, visible, n, first,
+                                    window_ms, candle_right, candle_area_h,
+                                    use_capture, morph_t);
 }
 
 void VroomChart::capture_morph_lines(const vroom::Layout& lay,
@@ -576,8 +295,8 @@ void VroomChart::capture_morph_lines(const vroom::Layout& lay,
 
     // Captures one series newest-first, matching the slot indexing every morph
     // draw pairs on. `src` is the slice the values were drawn against — the
-    // visible one for everything except Ichimoku's displaced spans, which plot
-    // at `time_ms + shift_ms` from a window of their own. `frac` maps a value
+    // visible one for everything except a displaced series, which plots at
+    // `time_ms + shift_ms` from a window of their own. `frac` maps a value
     // into its band; it's the only part that differs between the price pane and
     // an indicator pane.
     const auto capture = [&](vroom::LineKey key, const ::VroomCandle* src,
@@ -605,105 +324,56 @@ void VroomChart::capture_morph_lines(const vroom::Layout& lay,
     };
 
     // Price-pane series share the band the candle capture was taken against, so
-    // they keep their position relative to the candles through the switch.
+    // they keep their position relative to the candles through the switch. Pane
+    // series normalize against their pane's own band and fit instead.
     const auto price_frac = [&](double v) {
         return vroom::price_fraction(bounds, v);
     };
-    const auto price_series = [&](vroom::LineKey key,
-                                  const std::vector<double>& cache) {
-        if (cache.size() != sz) return;
-        capture(key, visible, n, cache.data() + range.start, 0, 0.0, price_frac);
-    };
-
-    if (!overlays.empty()) {
-        ensure_overlays();
-        for (std::size_t k = 0; k < overlays.size(); ++k) {
-            price_series(vroom::overlay_line_key(overlays[k], k),
-                         overlay_caches[k]);
+    // Layer series, each edge of a two-edged fill separately, keyed the way
+    // layer_render pairs them. Price-pane layers capture on the price band,
+    // pane layers on their pane's band and fit.
+    for (const vroom::layers::Layer& layer : layers) {
+        int pane = -1;
+        if (!layer.pane.empty()) {
+            pane = vroom::layers::pane_index(panes, layer.pane);
+            if (pane < 0 || pane >= vroom::kMaxLayerPanes) continue;
         }
-    }
-
-    if (vwap.enabled) {
-        ensure_vwap();
-        price_series({vroom::LineKind::Vwap}, vwap_cache);
-    }
-
-    if (bollinger.enabled) {
-        ensure_bollinger();
-        price_series({vroom::LineKind::BollingerUpper}, bb_upper_cache);
-        price_series({vroom::LineKind::BollingerMiddle}, bb_middle_cache);
-        price_series({vroom::LineKind::BollingerLower}, bb_lower_cache);
-    }
-
-    if (ichimoku.enabled) {
-        ensure_ichimoku();
-        const int64_t shift_ms =
-            static_cast<int64_t>(ichimoku.displacement) * candle_duration_ms;
-        // Same source windows draw_chart uses, so slot 0 is the same rightmost
-        // vertex on both sides of the switch even for a span running past the
-        // newest candle into empty time.
-        const auto span = [&](vroom::LineKey key,
-                              const std::vector<double>& cache,
-                              int64_t line_shift_ms) {
-            if (cache.size() != sz) return;
-            const auto r = ichimoku_source_range(line_shift_ms);
-            if (r.end <= r.start) return;
-            capture(key, candles.data() + r.start, r.end - r.start,
-                    cache.data() + r.start, line_shift_ms, 0.0, price_frac);
+        const double peak =
+            pane >= 0 ? vroom::layers::autoscale(panes[static_cast<std::size_t>(pane)],
+                                                 layers, sz, range.start, n)
+                      : 0.0;
+        const auto pane_frac = [&](double v) {
+            return vroom::layers::band_fraction(panes[static_cast<std::size_t>(pane)],
+                                                v, peak);
         };
-        span({vroom::LineKind::IchimokuTenkan}, ich_tenkan_cache, 0);
-        span({vroom::LineKind::IchimokuKijun}, ich_kijun_cache, 0);
-        span({vroom::LineKind::IchimokuSenkouA}, ich_senkou_a_cache, shift_ms);
-        span({vroom::LineKind::IchimokuSenkouB}, ich_senkou_b_cache, shift_ms);
-        span({vroom::LineKind::IchimokuChikou}, ich_chikou_cache, -shift_ms);
-    }
-
-    // Pane series normalize against their pane's own band rather than the price
-    // one, so each pane's auto-fit is free to change across the switch without
-    // the capture moving.
-    const auto pane_slice = [&](const std::vector<double>& cache) -> const double* {
-        return cache.size() == sz ? cache.data() + range.start : nullptr;
-    };
-
-    if (rsi.enabled) {
-        ensure_rsi();
-        const auto frac = [&](double v) {
-            return vroom::rsi::band_fraction(v, rsi_y_scale);
-        };
-        capture({vroom::LineKind::Rsi}, visible, n, pane_slice(rsi_cache), 0, 0.0,
-                frac);
-        if (rsi.ma_visible) {
-            capture({vroom::LineKind::RsiMa}, visible, n,
-                    pane_slice(rsi_ma_cache), 0, 0.0, frac);
+        for (std::size_t pi = 0; pi < layer.prims.size(); ++pi) {
+            const vroom::layers::Primitive& p = layer.prims[pi];
+            if (!vroom::layers::is_series(p.kind) || !vroom::layers::aligned(p, sz)) {
+                continue;
+            }
+            const auto key = [&](int edge) {
+                return vroom::LineKey{layer.key,
+                                      static_cast<int32_t>(pi * 2 + edge)};
+            };
+            if (pane >= 0) {
+                capture(key(0), visible, n, p.values.data() + range.start, 0, peak,
+                        pane_frac);
+                continue;
+            }
+            const int64_t shift_ms =
+                static_cast<int64_t>(p.shift_slots) * candle_duration_ms;
+            vroom::IndexRange r = range;
+            if (shift_ms != 0) {
+                r = shifted_source_range(shift_ms);
+                if (r.end <= r.start) continue;
+            }
+            capture(key(0), candles.data() + r.start, r.end - r.start,
+                    p.values.data() + r.start, shift_ms, 0.0, price_frac);
+            if (!p.values2.empty()) {
+                capture(key(1), candles.data() + r.start, r.end - r.start,
+                        p.values2.data() + r.start, shift_ms, 0.0, price_frac);
+            }
         }
-    }
-
-    if (macd.enabled) {
-        ensure_macd();
-        const double* line = pane_slice(macd_cache);
-        const double* signal = pane_slice(macd_signal_cache);
-        const double* hist = pane_slice(macd_hist_cache);
-        const double scale = vroom::macd::autoscale(
-            macd.line_visible ? line : nullptr,
-            macd.signal_visible ? signal : nullptr,
-            macd.hist_visible ? hist : nullptr, n);
-        const auto frac = [&](double v) {
-            return vroom::macd::band_fraction(v, scale, macd_y_scale);
-        };
-        capture({vroom::LineKind::Macd}, visible, n, line, 0, scale, frac);
-        capture({vroom::LineKind::MacdSignal}, visible, n, signal, 0, scale, frac);
-        capture({vroom::LineKind::MacdHistogram}, visible, n, hist, 0, scale,
-                frac);
-    }
-
-    if (atr.enabled) {
-        ensure_atr();
-        const double* line = pane_slice(atr_cache);
-        const double scale = vroom::atr::autoscale(line, n);
-        capture({vroom::LineKind::Atr}, visible, n, line, 0, scale,
-                [&](double v) {
-                    return vroom::atr::band_fraction(v, scale, atr_y_scale);
-                });
     }
 }
 
@@ -830,7 +500,7 @@ void VroomChart::draw_chart(SkCanvas* canvas) {
     if (right_fade) canvas->saveLayer(nullptr, nullptr);
     if (fade_out) {
         // First half: only what was captured, at the axis envelope opacity.
-        // Layers with no snapshot (volume, liquidity, FVG, drawings) would
+        // Layers with no snapshot (volume, liquidity, drawings) would
         // already be the new data, so they stay hidden until the incoming half.
         // morph_t = 0 draws every capture pixel-identically.
         const float layer = axis_phase.opacity;
@@ -953,16 +623,7 @@ void VroomChart::draw_chart(SkCanvas* canvas) {
             vroom::liquidity::draw(canvas, *this, lay, bounds, candle_right,
                                    candle_area_h);
 
-            // 4.65. Fair Value Gap boxes — behind the candles, so the bars that
-            // formed each imbalance still read over their own shading.
-            if (fvg.enabled) {
-                ensure_fvg();
-                vroom::fvg_overlay::draw_boxes(canvas, *this, lay, bounds,
-                                               window_ms, candle_right,
-                                               candle_area_h);
-            }
-
-            // 4.7 / 4.75. Bollinger fill and Ichimoku cloud, behind the candles.
+            // 4.7. Under-candles layers.
             draw_overlay_fills(canvas, lay, bounds, visible, n, range.start,
                                window_ms, candle_right, candle_area_h, reshape,
                                morph_t);
@@ -989,7 +650,7 @@ void VroomChart::draw_chart(SkCanvas* canvas) {
                                range.end >= candles.size()));
             }
 
-            // 5.5 - 5.67. Moving averages, VWAP, Bollinger and Ichimoku lines.
+            // 5.5. Over-candles layers.
             draw_overlay_lines(canvas, lay, bounds, visible, n, range.start,
                                window_ms, candle_right, candle_area_h, reshape,
                                morph_t);
@@ -1145,10 +806,11 @@ void VroomChart::draw_chart(SkCanvas* canvas) {
         if (price_slide > 0.f) canvas->restore();
         if (price_alpha < 1.f) canvas->restore();
 
-        // 7.54. Fair Value Gap labels — the boxes themselves are back behind
-        //       the candles, but their text has to clear the bars it sits over.
-        vroom::fvg_overlay::draw_labels(canvas, *this, lay, bounds, window_ms,
-                                        candle_right, candle_area_h);
+        // 7.54. Label layers — their text has to clear the bars it sits over.
+        vroom::layer_render::draw_price(canvas, *this, lay, bounds,
+                                        VROOM_LAYER_LABELS, visible, n, range.start,
+                                        window_ms, candle_right, candle_area_h,
+                                        false, 1.f);
 
         // 7.55. Consumer-supplied price status lines — same tier as the
         //       current-price indicator (their badges must cover the labels

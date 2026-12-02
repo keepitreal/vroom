@@ -22,10 +22,9 @@ const CANVAS_STYLE: CSSProperties = {
  * Skia-quality candlestick chart for the web. Pass OHLCV `candles` and size it
  * via `style`/`width`/`height` (it fills its parent by default). Drag to pan,
  * pinch or wheel to zoom, drag the price/time axes to rescale, hover (mouse) or
- * long-press (touch) for the crosshair. Optional indicators (`rsi`, `macd`,
- * `movingAverages`, `vwap`, `bollingerBands`, `ichimoku`, and more), colors
- * (`theme`), and events (`onCrosshair`, `onViewportChange`) are configured
- * through props.
+ * long-press (touch) for the crosshair. Indicator plugins (`indicators`),
+ * colors (`theme`), and events (`onCrosshair`, `onViewportChange`) are
+ * configured through props.
  *
  * @see {@link VroomChartProps} for the full prop reference.
  */
@@ -84,11 +83,19 @@ export function VroomChart(props: VroomChartProps) {
     };
   }, [historyRef, stored, undo, redo, clearHistory, restyle, add, update, remove, list]);
 
-  const { containerRef, canvasRef, handleRef, scheduleRender, afterPresentRef, resyncEditRef, dismissFootprintRef } =
-    useChartCore(
-      stored ? { ...props, drawings: effectiveDrawings } : props,
-      wasm ? { wasm } : undefined,
-    );
+  const {
+    containerRef,
+    canvasRef,
+    handleRef,
+    scheduleRender,
+    afterPresentRef,
+    resyncEditRef,
+    dismissFootprintRef,
+    indicatorHost,
+  } = useChartCore(
+    stored ? { ...props, drawings: effectiveDrawings } : props,
+    wasm ? { wasm } : undefined,
+  );
 
   const crosshair = resolveCrosshair(props.crosshair, crosshairOffset, props.crosshairButton);
   useGestures(containerRef, handleRef, scheduleRender, afterPresentRef, resyncEditRef, dismissFootprintRef, {
@@ -103,6 +110,7 @@ export function VroomChart(props: VroomChartProps) {
     drawingStyle,
     drawings: effectiveDrawings,
     onCrosshair,
+    indicatorHost,
     onViewportChange,
     onDrawingComplete: stored ? managed.onDrawingComplete : onDrawingComplete,
     onDrawingChange: stored ? managed.onDrawingChange : onDrawingChange,

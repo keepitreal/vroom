@@ -4,7 +4,6 @@
 
 using vroom::find_line_morph;
 using vroom::LineKey;
-using vroom::LineKind;
 using vroom::LineMorph;
 using vroom::LineSnapshot;
 using vroom::morph_line_count;
@@ -71,7 +70,7 @@ TEST_CASE("a slot neither side defines stays invalid so the polyline breaks") {
 }
 
 TEST_CASE("the capture stops contributing once the morph lands") {
-    const LineMorph m = capture(LineKey{LineKind::Atr}, 40);
+    const LineMorph m = capture(LineKey{3, 0}, 40);
 
     CHECK(morph_line_count(&m, 0.f) == 40);
     CHECK(morph_line_count(&m, 0.999f) == 40);
@@ -84,29 +83,29 @@ TEST_CASE("the capture stops contributing once the morph lands") {
 
 TEST_CASE("lookup pairs a series only with its own capture") {
     std::vector<LineMorph> lines;
-    lines.push_back(capture(LineKey{LineKind::Overlay, 0, 7}, 3));
-    lines.push_back(capture(LineKey{LineKind::Overlay, 1, 9}, 5));
-    lines.push_back(capture(LineKey{LineKind::Rsi}, 8));
+    lines.push_back(capture(LineKey{0, 7}, 3));
+    lines.push_back(capture(LineKey{1, 9}, 5));
+    lines.push_back(capture(LineKey{2, 0}, 8));
 
     SUBCASE("matching key") {
-        const LineMorph* m = find_line_morph(lines, LineKey{LineKind::Overlay, 1, 9});
+        const LineMorph* m = find_line_morph(lines, LineKey{1, 9});
         REQUIRE(m != nullptr);
         CHECK(m->pts.size() == 5);
-        CHECK(find_line_morph(lines, LineKey{LineKind::Rsi})->pts.size() == 8);
+        CHECK(find_line_morph(lines, LineKey{2, 0})->pts.size() == 8);
     }
 
     SUBCASE("an overlay that changed period between frames finds nothing") {
         // Same slot, different MA — pairing on index alone would reshape one
         // average's line out of another's geometry.
-        CHECK(find_line_morph(lines, LineKey{LineKind::Overlay, 1, 4}) == nullptr);
+        CHECK(find_line_morph(lines, LineKey{1, 4}) == nullptr);
     }
 
     SUBCASE("an overlay that shifted position finds nothing") {
-        CHECK(find_line_morph(lines, LineKey{LineKind::Overlay, 2, 9}) == nullptr);
+        CHECK(find_line_morph(lines, LineKey{2, 9}) == nullptr);
     }
 
     SUBCASE("a series that was not captured finds nothing") {
-        CHECK(find_line_morph(lines, LineKey{LineKind::MacdSignal}) == nullptr);
+        CHECK(find_line_morph(lines, LineKey{4, 0}) == nullptr);
     }
 }
 
@@ -121,12 +120,12 @@ TEST_CASE("blending resumes an interrupted capture, matching series by key") {
     };
 
     std::vector<LineMorph> interrupted;
-    interrupted.push_back(at(LineKey{LineKind::Rsi}, 0.2f));
-    interrupted.push_back(at(LineKey{LineKind::Overlay, 0, 7}, 0.2f));
+    interrupted.push_back(at(LineKey{2, 0}, 0.2f));
+    interrupted.push_back(at(LineKey{0, 7}, 0.2f));
 
     SUBCASE("a captured series starts from where it was on screen") {
         std::vector<LineMorph> fresh;
-        fresh.push_back(at(LineKey{LineKind::Rsi}, 0.6f));
+        fresh.push_back(at(LineKey{2, 0}, 0.6f));
         blend_line_morphs(fresh, interrupted, 0.5f);
         CHECK(fresh[0].pts[0].y == doctest::Approx(0.4f));
         CHECK(fresh[0].pts[1].y == doctest::Approx(0.4f));
@@ -136,21 +135,21 @@ TEST_CASE("blending resumes an interrupted capture, matching series by key") {
         // Nothing of it was on screen to resume from, so it draws its own shape
         // rather than sliding out of another series' geometry.
         std::vector<LineMorph> fresh;
-        fresh.push_back(at(LineKey{LineKind::MacdSignal}, 0.6f));
+        fresh.push_back(at(LineKey{4, 0}, 0.6f));
         blend_line_morphs(fresh, interrupted, 0.5f);
         CHECK(fresh[0].pts[0].y == doctest::Approx(0.6f));
     }
 
     SUBCASE("an overlay whose period changed finds no counterpart") {
         std::vector<LineMorph> fresh;
-        fresh.push_back(at(LineKey{LineKind::Overlay, 0, 4}, 0.6f));
+        fresh.push_back(at(LineKey{0, 4}, 0.6f));
         blend_line_morphs(fresh, interrupted, 0.5f);
         CHECK(fresh[0].pts[0].y == doctest::Approx(0.6f));
     }
 
     SUBCASE("a warmup gap on either side leaves the slot alone") {
         std::vector<LineMorph> fresh;
-        fresh.push_back(at(LineKey{LineKind::Rsi}, 0.6f));
+        fresh.push_back(at(LineKey{2, 0}, 0.6f));
         fresh[0].pts[0].valid = false;
         blend_line_morphs(fresh, interrupted, 0.5f);
         CHECK(fresh[0].pts[0].valid == false);
@@ -161,10 +160,10 @@ TEST_CASE("blending resumes an interrupted capture, matching series by key") {
         // The ATR label reads this back mid-morph, so a snap here would show as
         // the peak label jumping while the curve underneath slides.
         std::vector<LineMorph> prev;
-        prev.push_back(at(LineKey{LineKind::Atr}, 0.2f));
+        prev.push_back(at(LineKey{3, 0}, 0.2f));
         prev[0].scale = 10.0;
         std::vector<LineMorph> fresh;
-        fresh.push_back(at(LineKey{LineKind::Atr}, 0.6f));
+        fresh.push_back(at(LineKey{3, 0}, 0.6f));
         fresh[0].scale = 20.0;
         blend_line_morphs(fresh, prev, 0.5f);
         CHECK(fresh[0].scale == doctest::Approx(15.0));

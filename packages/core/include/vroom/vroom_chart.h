@@ -40,202 +40,6 @@ typedef struct VroomCandle {
     double  volume;
 } VroomCandle;
 
-// A moving-average overlay line drawn on the price pane.
-typedef struct VroomOverlay {
-    int32_t  kind;    // 0 = SMA, 1 = EMA
-    int32_t  period;  // lookback in candles (>= 1)
-    int32_t  source;  // 0=close,1=open,2=high,3=low,4=hl2,5=hlc3,6=ohlc4
-    uint32_t color;   // 0xAARRGGBB
-    float    width;   // stroke width in px
-} VroomOverlay;
-
-// Bollinger Bands overlay drawn on the price pane: a basis MA of `source` over
-// `period`, banded at ± `mult` × population standard deviation of the same
-// window. Per the standard semantics the stdev always uses the window's
-// arithmetic mean, even when `basis_kind` selects an EMA basis line.
-typedef struct VroomBollinger {
-    int32_t  enabled;       // 0/1
-    int32_t  period;        // lookback in candles (clamped >= 1; default 20)
-    float    mult;          // stdev multiplier (clamped >= 0; default 2)
-    int32_t  source;        // 0=close,1=open,2=high,3=low,4=hl2,5=hlc3,6=ohlc4
-    int32_t  basis_kind;    // 0 = SMA, 1 = EMA
-    uint32_t upper_color;   // 0xAARRGGBB
-    float    upper_width;   // stroke px
-    uint32_t middle_color;
-    float    middle_width;
-    uint32_t lower_color;
-    float    lower_width;
-    int32_t  fill_enabled;  // 0/1: translucent fill between upper and lower
-    float    fill_opacity;  // 0..1, multiplied into upper_color's alpha
-} VroomBollinger;
-
-// Ichimoku Kinko Hyo overlay drawn on the price pane: five lines plus the cloud
-// (kumo) shaded between the two leading spans. No pane is reserved.
-//
-// Three of the lines are drawn away from the bar they were computed on:
-// senkou A/B lead by `displacement` slots (so the cloud runs past the newest
-// candle into empty time) and chikou lags by the same. Displacement is applied
-// at draw time, so changing it re-renders without recomputing the series.
-typedef struct VroomIchimoku {
-    int32_t  enabled;            // 0/1
-    int32_t  tenkan_period;      // conversion lookback (clamped >= 1; default 9)
-    int32_t  kijun_period;       // base lookback (clamped >= 1; default 26)
-    int32_t  senkou_b_period;    // span B lookback (clamped >= 1; default 52)
-    int32_t  displacement;       // slots the cloud leads / chikou lags (>= 0; default 26)
-    uint32_t tenkan_color;       // 0xAARRGGBB
-    float    tenkan_width;       // stroke px
-    int32_t  tenkan_enabled;     // 0/1
-    uint32_t kijun_color;
-    float    kijun_width;
-    int32_t  kijun_enabled;
-    uint32_t senkou_a_color;
-    float    senkou_a_width;
-    int32_t  senkou_a_enabled;
-    uint32_t senkou_b_color;
-    float    senkou_b_width;
-    int32_t  senkou_b_enabled;
-    uint32_t chikou_color;
-    float    chikou_width;
-    int32_t  chikou_enabled;
-    int32_t  cloud_enabled;      // 0/1: shade between the leading spans
-    uint32_t bullish_cloud_color;  // where senkou A is above senkou B
-    uint32_t bearish_cloud_color;  // where senkou A is below senkou B
-    float    cloud_opacity;      // 0..1, multiplied into the cloud color's alpha
-} VroomIchimoku;
-
-// Fair Value Gap overlay drawn on the price pane: shaded boxes over three-candle
-// imbalances, where candle i-1 and i+1's wicks fail to overlap and leave a band
-// of price that was skipped. Bullish when candles[i-1].high < candles[i+1].low,
-// bearish when candles[i-1].low > candles[i+1].high. No pane is reserved.
-//
-// Each box is anchored to the middle bar's open time and spans the untouched
-// price range; it runs `box_length` slots right, or to the pane edge when
-// `extend_boxes`. Only enabled, max_bars_back, wait_for_close and fill_type
-// recompute — geometry and style are applied at draw time.
-//
-// With `show_inverse`, a filled gap draws a second box of the opposite polarity
-// starting where the first one ends, lasting until price reclaims the band.
-typedef struct VroomFairValueGaps {
-    int32_t  enabled;             // 0/1
-    int32_t  max_bars_back;       // bars to scan (clamped >= 0; default 300)
-    int32_t  wait_for_close;      // 0/1: withhold a gap until its 3rd bar closes
-    int32_t  fill_type;           // 0 = close through the far edge, 1 = wick
-    int32_t  delete_after_fill;   // 0/1: hide a gap once filled (else truncate it)
-    int32_t  extend_boxes;        // 0/1: run boxes to the pane edge
-    int32_t  box_length;          // box width in slots (clamped >= 1; default 20)
-    uint32_t bullish_color;       // 0xAARRGGBB fill where the gap is bullish
-    uint32_t bearish_color;       // fill where the gap is bearish
-    float    opacity;             // 0..1, multiplied into the fill color's alpha
-    int32_t  border_enabled;      // 0/1: stroke the box outline
-    int32_t  border_style;        // 0 = solid, 1 = dotted, 2 = dashed
-    float    border_width;        // stroke px
-    uint32_t bullish_border_color;
-    uint32_t bearish_border_color;
-    int32_t  labels_enabled;      // 0/1: draw `label` on each box
-    const char* label;            // UTF-8, copied by the setter; NULL = "FVG"
-    int32_t  label_distance;      // slots of clearance, extend_boxes only (>= 0)
-    uint32_t label_color;         // alpha 0 falls back to the box's border color
-    float    label_font_size;     // px; <= 0 falls back to the axis font size
-    int32_t  show_inverse;        // 0/1: keep drawing a filled gap, polarity flipped
-    uint32_t inverse_bullish_color;  // fill where the inverted zone is bullish,
-                                     // i.e. where a bearish gap was violated
-    uint32_t inverse_bearish_color;  // fill where a bullish gap was violated
-    const char* inverse_label;    // UTF-8, copied by the setter; NULL = "iFVG"
-} VroomFairValueGaps;
-
-// MACD, drawn in its own pane below the candles: the difference between a fast
-// and a slow moving average of `source`, a signal line smoothing that
-// difference, and a histogram of the gap between the two.
-//
-// The style fields carry an inherit sentinel so an untouched config renders the
-// stock look: a fully transparent color falls back to the theme (histogram) or
-// to the built-in default (lines), and a non-positive width falls back to 1.5.
-// The two `fading` histogram colors — used when a bar moves back toward zero,
-// i.e. momentum is easing — fall back to their base color at half alpha.
-typedef struct VroomMACD {
-    int32_t  enabled;         // 0/1
-    int32_t  fast;            // fast MA length (clamped >= 1; default 12)
-    int32_t  slow;            // slow MA length (forced > fast; default 26)
-    int32_t  signal;          // signal MA length (clamped >= 1; default 9)
-    int32_t  source;          // 0=close,1=open,2=high,3=low,4=hl2,5=hlc3,6=ohlc4
-    int32_t  ma_kind;         // fast/slow legs: 0 = SMA, 1 = EMA
-    int32_t  signal_ma_kind;  // signal line: 0 = SMA, 1 = EMA
-
-    uint32_t line_color;    // MACD line; 0xAARRGGBB, 0 inherits the default blue
-    float    line_width;    // stroke px; <= 0 inherits 1.5
-    int32_t  line_visible;  // 0/1
-    uint32_t signal_color;  // 0 inherits the default orange
-    float    signal_width;
-    int32_t  signal_visible;
-
-    int32_t  hist_visible;
-    uint32_t hist_up_color;           // 0 inherits VROOM_COLOR_ACCENT_BULL
-    uint32_t hist_up_fading_color;    // 0 inherits hist_up_color at half alpha
-    uint32_t hist_down_color;         // 0 inherits VROOM_COLOR_ACCENT_BEAR
-    uint32_t hist_down_fading_color;  // 0 inherits hist_down_color at half alpha
-
-    uint32_t zero_color;    // 0 inherits the default gray
-    int32_t  zero_visible;  // 0/1
-} VroomMACD;
-
-// RSI, drawn in its own pane below the candles: the index line, an optional
-// moving-average trendline over it, and two dashed rules at the overbought and
-// oversold levels. Close-only by design (Wilder's definition), so unlike the
-// other averaged indicators it takes no `source`.
-//
-// The style fields carry the same inherit sentinel as VroomMACD: a fully
-// transparent color falls back to the built-in default and a non-positive width
-// falls back to 1.5.
-typedef struct VroomRSI {
-    int32_t  enabled;     // 0/1
-    int32_t  period;      // lookback in candles (clamped >= 2; default 14)
-    double   upper_band;  // overbought level (0..100; default 70)
-    double   lower_band;  // oversold level (0..100; default 30)
-    int32_t  ma_period;   // trendline length (clamped >= 1; default 14)
-    int32_t  ma_kind;     // trendline: 0 = SMA, 1 = EMA
-    int32_t  ma_visible;  // 0/1
-
-    uint32_t line_color;    // 0 inherits the default violet
-    float    line_width;    // stroke px; <= 0 inherits 1.5
-    int32_t  line_visible;  // 0/1
-    uint32_t ma_color;      // 0 inherits the default amber
-    float    ma_width;
-    uint32_t band_color;     // both dashed rules; 0 inherits the default gray
-    int32_t  bands_visible;  // 0/1
-    // Shade where the line sits past a band, fading out at the rule and
-    // deepening toward the end of the scale. Takes its colors from
-    // VROOM_COLOR_ACCENT_BULL / _BEAR, and never reaches full opacity. 0/1.
-    int32_t  extreme_fill;
-} VroomRSI;
-
-// Average True Range, drawn in its own pane below the candles: a single line
-// measuring volatility in price units. True Range is the widest of the bar's
-// own high-low span and the two gaps from its extremes to the previous close,
-// smoothed over `period` bars.
-//
-// The style fields carry the same inherit sentinel as VroomMACD: a fully
-// transparent color falls back to the built-in default and a non-positive width
-// falls back to 1.5.
-typedef struct VroomATR {
-    int32_t  enabled;    // 0/1
-    int32_t  period;     // lookback in candles (clamped >= 1; default 14)
-    int32_t  smoothing;  // 0 = Wilder's RMA, 1 = SMA, 2 = EMA
-
-    uint32_t line_color;  // 0 inherits the default teal
-    float    line_width;  // stroke px; <= 0 inherits 1.5
-} VroomATR;
-
-// Session VWAP, drawn as a single line on the price pane. The session resets
-// each UTC day shifted by `reset_offset_min` minutes, and the line lifts its pen
-// at each reset. Color 0 inherits the default cyan; a non-positive width
-// inherits 1.5.
-typedef struct VroomVWAP {
-    int32_t  enabled;           // 0/1
-    int32_t  reset_offset_min;  // session boundary offset from UTC midnight
-    uint32_t color;             // 0xAARRGGBB; 0 inherits the default
-    float    width;             // stroke px; <= 0 inherits 1.5
-} VroomVWAP;
-
 // Volume bars on the price pane, one per candle, drawn under the candles.
 //
 // `height_frac` is a ceiling, not a reservation: raising it lets the tallest bar
@@ -857,7 +661,7 @@ bool vroom_chart_get_crosshair_candle(VroomChart* chart, VroomCandle* out);
 // case `candle` holds its OHLCV; in the future region `has_candle` is false and
 // `candle` is left untouched.
 //
-// Over a below-chart indicator pane, `indicator_kind` names the pane and
+// Over a below-chart pane, `pane_index` names the pane and
 // `indicator_value` is its value at the horizontal line (the value drawn on
 // that badge; NaN while the pane has nothing to scale against).
 typedef struct VroomCrosshairInfo {
@@ -870,8 +674,8 @@ typedef struct VroomCrosshairInfo {
     double      price;
     bool        has_candle;
     VroomCandle candle;
-    int32_t     indicator_kind;   // -1 = price pane, 0 = RSI, 1 = MACD, 2 = ATR
     double      indicator_value;
+    int32_t     pane_index;       // pane under the line (index into set_panes), else -1
 } VroomCrosshairInfo;
 
 // Fills *out with the snapped slot the crosshair currently sits on and returns
@@ -880,56 +684,7 @@ typedef struct VroomCrosshairInfo {
 // current crosshair x and visible window, matching what's rendered.
 bool vroom_chart_get_crosshair_info(VroomChart* chart, VroomCrosshairInfo* out);
 
-// ---- Indicators -----------------------------------------------------------
-
-// Configures the RSI indicator (rendered in a pane below the candles). When
-// enabled, the candle pane shrinks by VROOM_FLOAT_INDICATOR_HEIGHT_FRAC. Length
-// and MA-kind changes recompute the series; band levels, colors, widths, and
-// visibility changes only re-render.
-void vroom_chart_set_rsi(VroomChart* chart, const VroomRSI* cfg);
-
-// Configures the MACD indicator (its own pane below the candles). Panes stack
-// in enable order, most recently enabled at the bottom. Length, source, and MA
-// kind changes recompute the series; color, width, and visibility changes only
-// re-render.
-void vroom_chart_set_macd(VroomChart* chart, const VroomMACD* cfg);
-
-// Configures the ATR indicator (its own pane below the candles, stacking in
-// enable order like RSI and MACD). Period and smoothing changes recompute the
-// series; color and width changes only re-render.
-void vroom_chart_set_atr(VroomChart* chart, const VroomATR* cfg);
-
-// Replaces the full set of moving-average overlay lines (SMA/EMA) drawn on the
-// price pane. Pass count 0 to clear them. Overlays don't reserve a pane.
-void vroom_chart_set_overlays(VroomChart* chart, const VroomOverlay* overlays,
-                              size_t count);
-
-// Configures the session VWAP overlay (a single price-pane line). Enabled and
-// reset-time changes recompute the series; color and width changes only
-// re-render.
-void vroom_chart_set_vwap(VroomChart* chart, const VroomVWAP* cfg);
-
-// Configures the Bollinger Bands overlay (three price-pane lines + an optional
-// translucent fill between the bands; no pane is reserved). Color/width/fill
-// changes only re-render; enabled/period/mult/source/basis changes recompute.
-void vroom_chart_set_bollinger(VroomChart* chart, const VroomBollinger* cfg);
-
-// Configures the Ichimoku overlay (five price-pane lines + the cloud between
-// the leading spans; no pane is reserved). Only enabled and the three periods
-// recompute; style, visibility and displacement changes just re-render.
-//
-// Enabling it also pulls the view forward so the leading spans, which sit past
-// the newest candle, are on screen — the same future gap the default framing
-// reserves when the indicator is already on at set_candles time.
-void vroom_chart_set_ichimoku(VroomChart* chart, const VroomIchimoku* cfg);
-
-// Configures the Fair Value Gap overlay (shaded imbalance boxes on the price
-// pane; no pane is reserved). Only enabled, max_bars_back, wait_for_close and
-// fill_type recompute; box geometry, style and labels just re-render.
-//
-// `cfg->label` is copied, so the caller may free it as soon as this returns.
-void vroom_chart_set_fair_value_gaps(VroomChart* chart,
-                                     const VroomFairValueGaps* cfg);
+// ---- Volume ---------------------------------------------------------------
 
 // Configures the volume bars. Render-only — the bars come straight off each
 // candle's volume, so nothing is recomputed. Bars are enabled by default; pass
@@ -1164,6 +919,149 @@ bool vroom_chart_coord_at(VroomChart* chart, float x_px, float y_px,
 // Returns false (out params untouched) when there are no candles / degenerate.
 bool vroom_chart_project(VroomChart* chart, int64_t time_ms, double price,
                          float* out_x, float* out_y);
+
+// ---- Layers (host-computed indicators) ------------------------------------
+//
+// A generic drawing surface for indicators computed by the host. The host owns
+// the math and restates a layer whenever its data changes; the core owns every
+// per-frame concern — projection, pan/zoom, pane auto-fit, clipping, the
+// interval morph and the crosshair readout — so nothing runs on the host per
+// frame.
+//
+// Series primitives (LINE, HISTOGRAM, FILL_BETWEEN, CLOUD, THRESHOLD_FILL)
+// carry one value per candle, aligned to the series last passed to
+// set_candles (NaN where undefined). A series whose length doesn't match the
+// candles is skipped, which is what a layer looks like between a set_candles
+// and the host restating it. RECT and TEXT are anchored in absolute time and
+// price instead, and HLINE at a value.
+
+// How a sub-pane maps its values onto its band. `y_scale` below is the user's
+// y-axis drag zoom on that pane (1 = the default fit).
+typedef enum {
+    // [min, max] about its midpoint: f = 0.5 + (v - mid) / (max - min) * y_scale.
+    VROOM_PANE_SCALE_FIXED = 0,
+    // Symmetric about zero, fitted to the largest |v| on show:
+    // f = 0.5 + v / peak * 0.5 * pad * y_scale.
+    VROOM_PANE_SCALE_SYMMETRIC = 1,
+    // From zero at the bottom edge, fitted to the largest v on show:
+    // f = v / peak * pad * y_scale.
+    VROOM_PANE_SCALE_BASELINE = 2,
+} VroomPaneScaleMode;
+
+// A sub-pane stacked below the price pane. Panes share one height
+// (VROOM_FLOAT_INDICATOR_HEIGHT_FRAC each) and stack top to bottom in the order
+// passed to set_panes.
+typedef struct VroomPane {
+    const char* id;          // UTF-8, copied; layers target a pane by this id
+    int32_t     scale_mode;  // VroomPaneScaleMode
+    double      min;         // FIXED only
+    double      max;         // FIXED only
+    float       pad;         // auto-fit modes: share of the band a peak fills; <= 0 => 0.85
+    int32_t     decimals;    // crosshair badge decimals; < 0 uses the price format
+    const char* caption;     // top-left caption, UTF-8, copied; NULL/empty = none
+    int32_t     peak_label;  // BASELINE: label the fitted peak in the y-axis strip
+} VroomPane;
+
+typedef enum {
+    VROOM_PRIM_LINE = 0,            // polyline through `values`
+    VROOM_PRIM_HISTOGRAM = 1,       // bars from zero to `values` (sub-panes only)
+    VROOM_PRIM_FILL_BETWEEN = 2,    // `color` between `values` and `values2` (price pane)
+    VROOM_PRIM_CLOUD = 3,           // `color` where values > values2, `color2` below (price pane)
+    VROOM_PRIM_THRESHOLD_FILL = 4,  // ramp between `values` and `level` (sub-panes only)
+    VROOM_PRIM_HLINE = 5,           // horizontal rule at `level`
+    VROOM_PRIM_RECT = 6,            // box over [t0, t1] x [y1, y0] (price pane)
+    VROOM_PRIM_TEXT = 7,            // label (price pane), see below
+} VroomPrimitiveKind;
+
+// VroomPrimitive::flags.
+typedef enum {
+    // HLINE: label the rule in the y-axis strip with `text` (or its level).
+    VROOM_PRIM_AXIS_LABEL = 1 << 0,
+    // THRESHOLD_FILL: shade where the series is above `level` (else below).
+    VROOM_PRIM_ABOVE = 1 << 1,
+} VroomPrimitiveFlags;
+
+// One drawable. A single struct for every kind, so a layer is one flat array;
+// each kind reads only the fields listed here.
+//
+//   LINE            values, breaks, shift_slots, color, width
+//   HISTOGRAM       values; color / color2 above / below zero while a bar grows
+//                   away from zero, color3 / color4 while it eases back
+//   FILL_BETWEEN    values (upper), values2 (lower), color, opacity
+//   CLOUD           values (a), values2 (b), shift_slots, color, color2, opacity
+//   THRESHOLD_FILL  values, level (where the ramp starts at alpha 0), level2
+//                   (where it reaches `opacity`), color, flags ABOVE
+//   HLINE           level, color, width, line_style, flags AXIS_LABEL, text
+//   RECT            t0, t1, y0 (top price), y1 (bottom price), color (fill),
+//                   color2 (border), width (border px, 0 = none), line_style
+//   TEXT            text, color, font_size, y0 (center price), and a span
+//                   [t0, t1] it belongs to: drawn ending at t1 inside the span,
+//                   or starting at t2 when t2 != 0 and the label fits there.
+//                   Skipped when the span is entirely off screen.
+//
+// `shift_slots` draws a series that many candle slots right of the bar it was
+// computed on (negative = left), running past the newest candle into empty
+// time as needed. `line_style` is 0 solid, 1 dotted, 2 dashed. Every pointer
+// is copied by the setter.
+typedef struct VroomPrimitive {
+    int32_t        kind;
+    const double*  values;
+    const double*  values2;
+    size_t         count;   // length of values (and values2)
+    const uint8_t* breaks;  // LINE: non-zero lifts the pen before that index; may be NULL
+    int32_t        shift_slots;
+    uint32_t       color;
+    uint32_t       color2;
+    uint32_t       color3;
+    uint32_t       color4;
+    float          width;
+    float          opacity;
+    int32_t        line_style;
+    double         level;
+    double         level2;
+    int32_t        flags;  // VroomPrimitiveFlags
+    int64_t        t0;
+    int64_t        t1;
+    int64_t        t2;
+    double         y0;
+    double         y1;
+    float          font_size;  // TEXT px; <= 0 follows VROOM_FLOAT_AXIS_FONT_SIZE_PX
+    const char*    text;       // UTF-8; may be NULL
+} VroomPrimitive;
+
+// Where a price-pane layer sits in the z-order. Sub-pane layers ignore it and
+// draw in the order they were set.
+typedef enum {
+    VROOM_LAYER_UNDER_CANDLES = 0,  // behind the candles, over the volume bars
+    VROOM_LAYER_OVER_CANDLES = 1,   // over the candles, under the drawings
+    VROOM_LAYER_LABELS = 2,         // over the axis labels and price badge
+} VroomLayerSlot;
+
+typedef struct VroomLayer {
+    const char*           id;    // UTF-8, copied; set_layer replaces a layer by id
+    const char*           pane;  // target VroomPane id; NULL/empty = the price pane
+    int32_t               slot;  // VroomLayerSlot
+    // Empty candle slots this layer needs past the newest bar (a forward-shifted
+    // series). The default framing reserves the largest across all layers, and
+    // a layer that raises it pulls the view forward to show them.
+    int32_t               future_slots;
+    const VroomPrimitive* primitives;
+    size_t                count;
+} VroomLayer;
+
+// Replaces the sub-pane stack. A pane keeps its user y-zoom across calls as
+// long as its id survives. Pass count 0 to remove every pane.
+void vroom_chart_set_panes(VroomChart* chart, const VroomPane* panes, size_t count);
+
+// Adds the layer, or replaces the one with the same id in place (so it keeps
+// its position in the z-order).
+void vroom_chart_set_layer(VroomChart* chart, const VroomLayer* layer);
+
+// Removes the layer with this id. No-op when there is none.
+void vroom_chart_remove_layer(VroomChart* chart, const char* id);
+
+// Removes every layer.
+void vroom_chart_clear_layers(VroomChart* chart);
 
 // ---- Rendering ------------------------------------------------------------
 
