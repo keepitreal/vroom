@@ -12,7 +12,7 @@ type Footprint = {
 };
 ```
 
-Source: [types/src/index.ts:1156](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1156)
+Source: [types/src/index.ts:1166](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1166)
 
 A single filled trade, drawn as a circular badge above the candle it fell in —
 the "footprint" a trader leaves on the chart: `buy` marks an entry (a `+`
@@ -39,7 +39,7 @@ bar holding twenty fills still shows one badge and still reports all twenty.
 id: string;
 ```
 
-Source: [types/src/index.ts:1158](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1158)
+Source: [types/src/index.ts:1168](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1168)
 
 Stable unique id, echoed back in `onFootprint`.
 
@@ -51,7 +51,7 @@ Stable unique id, echoed back in `onFootprint`.
 optional price?: number;
 ```
 
-Source: [types/src/index.ts:1167](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1167)
+Source: [types/src/index.ts:1177](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1177)
 
 Execution price. Ignored by the renderer (badges sit above the bar, not at
 the fill), and carried through to `onFootprint` for your own UI.
@@ -64,7 +64,7 @@ the fill), and carried through to `onFootprint` for your own UI.
 side: FootprintSide;
 ```
 
-Source: [types/src/index.ts:1162](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1162)
+Source: [types/src/index.ts:1172](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1172)
 
 Entry (`'buy'`) or exit (`'sell'`) — picks the badge color and glyph.
 
@@ -76,6 +76,6 @@ Entry (`'buy'`) or exit (`'sell'`) — picks the badge color and glyph.
 timeMs: number;
 ```
 
-Source: [types/src/index.ts:1160](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1160)
+Source: [types/src/index.ts:1170](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1170)
 
 Execution time as Unix epoch milliseconds, unsnapped.

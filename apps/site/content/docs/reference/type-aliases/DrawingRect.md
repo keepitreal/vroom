@@ -12,7 +12,7 @@ type DrawingRect = {
 };
 ```
 
-Source: [types/src/index.ts:474](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L474)
+Source: [types/src/index.ts:484](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L484)
 
 An axis-aligned rectangle in CSS px, relative to the chart container.
 
@@ -24,7 +24,7 @@ An axis-aligned rectangle in CSS px, relative to the chart container.
 height: number;
 ```
 
-Source: [types/src/index.ts:478](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L478)
+Source: [types/src/index.ts:488](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L488)
 
 ***
 
@@ -34,7 +34,7 @@ Source: [types/src/index.ts:478](https://github.com/keepitreal/vroom/blob/main/p
 width: number;
 ```
 
-Source: [types/src/index.ts:477](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L477)
+Source: [types/src/index.ts:487](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L487)
 
 ***
 
@@ -44,7 +44,7 @@ Source: [types/src/index.ts:477](https://github.com/keepitreal/vroom/blob/main/p
 x: number;
 ```
 
-Source: [types/src/index.ts:475](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L475)
+Source: [types/src/index.ts:485](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L485)
 
 ***
 
@@ -54,4 +54,4 @@ Source: [types/src/index.ts:475](https://github.com/keepitreal/vroom/blob/main/p
 y: number;
 ```
 
-Source: [types/src/index.ts:476](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L476)
+Source: [types/src/index.ts:486](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L486)

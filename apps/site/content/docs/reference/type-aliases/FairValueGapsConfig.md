@@ -32,7 +32,7 @@ type FairValueGapsConfig = {
 };
 ```
 
-Source: [types/src/index.ts:877](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L877)
+Source: [types/src/index.ts:887](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L887)
 
 Fair Value Gap overlay config. Shaded boxes on the price pane marking
 three-candle imbalances — a run so fast the first and third candles' wicks
@@ -58,7 +58,7 @@ feed the automatic y-axis fit.
 optional bearishBorderColor?: VroomColor;
 ```
 
-Source: [types/src/index.ts:923](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L923)
+Source: [types/src/index.ts:933](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L933)
 
 Outline color for bearish gaps. Defaults to `bearishColor` at full alpha.
 
@@ -70,7 +70,7 @@ Outline color for bearish gaps. Defaults to `bearishColor` at full alpha.
 optional bearishColor?: VroomColor;
 ```
 
-Source: [types/src/index.ts:910](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L910)
+Source: [types/src/index.ts:920](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L920)
 
 Fill color for bearish gaps. Default red.
 
@@ -82,7 +82,7 @@ Fill color for bearish gaps. Default red.
 optional borderStyle?: "solid" | "dotted" | "dashed";
 ```
 
-Source: [types/src/index.ts:917](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L917)
+Source: [types/src/index.ts:927](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L927)
 
 Outline style. Default `'solid'`.
 
@@ -94,7 +94,7 @@ Outline style. Default `'solid'`.
 optional borderVisible?: boolean;
 ```
 
-Source: [types/src/index.ts:915](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L915)
+Source: [types/src/index.ts:925](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L925)
 
 Draw the box outline. Default true.
 
@@ -106,7 +106,7 @@ Draw the box outline. Default true.
 optional borderWidth?: number;
 ```
 
-Source: [types/src/index.ts:919](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L919)
+Source: [types/src/index.ts:929](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L929)
 
 Outline stroke width in px. Default 1.
 
@@ -118,7 +118,7 @@ Outline stroke width in px. Default 1.
 optional boxLength?: number;
 ```
 
-Source: [types/src/index.ts:905](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L905)
+Source: [types/src/index.ts:915](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L915)
 
 Box width in bars when `extendBoxes` is off. Default 20, clamped to >= 1.
 
@@ -130,7 +130,7 @@ Box width in bars when `extendBoxes` is off. Default 20, clamped to >= 1.
 optional bullishBorderColor?: VroomColor;
 ```
 
-Source: [types/src/index.ts:921](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L921)
+Source: [types/src/index.ts:931](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L931)
 
 Outline color for bullish gaps. Defaults to `bullishColor` at full alpha.
 
@@ -142,7 +142,7 @@ Outline color for bullish gaps. Defaults to `bullishColor` at full alpha.
 optional bullishColor?: VroomColor;
 ```
 
-Source: [types/src/index.ts:908](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L908)
+Source: [types/src/index.ts:918](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L918)
 
 Fill color for bullish gaps (hex string or packed ARGB). Default green.
 
@@ -154,7 +154,7 @@ Fill color for bullish gaps (hex string or packed ARGB). Default green.
 optional deleteAfterFill?: boolean;
 ```
 
-Source: [types/src/index.ts:898](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L898)
+Source: [types/src/index.ts:908](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L908)
 
 Hide a gap once it's been filled. Default true. When false the box stays
 but stops at the bar that filled it, leaving a record of the rebalance.
@@ -167,7 +167,7 @@ but stops at the bar that filled it, leaving a record of the rebalance.
 optional enabled?: boolean;
 ```
 
-Source: [types/src/index.ts:879](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L879)
+Source: [types/src/index.ts:889](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L889)
 
 Draw the indicator. Default false.
 
@@ -179,7 +179,7 @@ Draw the indicator. Default false.
 optional extendBoxes?: boolean;
 ```
 
-Source: [types/src/index.ts:903](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L903)
+Source: [types/src/index.ts:913](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L913)
 
 Run every box to the right edge of the pane instead of ending it after
 `boxLength` bars. Default false. A filled box still stops at its fill bar.
@@ -192,7 +192,7 @@ Run every box to the right edge of the pane instead of ending it after
 optional fillType?: "close" | "wick";
 ```
 
-Source: [types/src/index.ts:893](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L893)
+Source: [types/src/index.ts:903](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L903)
 
 Which price counts as trading back through the gap. `'close'` (default)
 needs a candle to close past the far edge; `'wick'` settles it the moment
@@ -206,7 +206,7 @@ a high or low reaches through.
 optional inverseBearishColor?: VroomColor;
 ```
 
-Source: [types/src/index.ts:961](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L961)
+Source: [types/src/index.ts:971](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L971)
 
 Fill color for inverted zones that are bearish — that is, for *bullish*
 gaps price has broken below. Defaults to `bearishColor`.
@@ -219,7 +219,7 @@ gaps price has broken below. Defaults to `bearishColor`.
 optional inverseBullishColor?: VroomColor;
 ```
 
-Source: [types/src/index.ts:956](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L956)
+Source: [types/src/index.ts:966](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L966)
 
 Fill color for inverted zones that are bullish — that is, for *bearish*
 gaps price has broken above. Defaults to `bullishColor`.
@@ -232,7 +232,7 @@ gaps price has broken above. Defaults to `bullishColor`.
 optional inverseLabel?: string;
 ```
 
-Source: [types/src/index.ts:963](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L963)
+Source: [types/src/index.ts:973](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L973)
 
 Label text on inverted boxes. Default `'iFVG'`.
 
@@ -244,7 +244,7 @@ Label text on inverted boxes. Default `'iFVG'`.
 optional label?: string;
 ```
 
-Source: [types/src/index.ts:928](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L928)
+Source: [types/src/index.ts:938](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L938)
 
 Label text. Default `'FVG'`.
 
@@ -256,7 +256,7 @@ Label text. Default `'FVG'`.
 optional labelColor?: VroomColor;
 ```
 
-Source: [types/src/index.ts:936](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L936)
+Source: [types/src/index.ts:946](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L946)
 
 Label color. Defaults to the box's border color.
 
@@ -268,7 +268,7 @@ Label color. Defaults to the box's border color.
 optional labelDistance?: number;
 ```
 
-Source: [types/src/index.ts:934](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L934)
+Source: [types/src/index.ts:944](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L944)
 
 Bars of clearance between the box and its label, used only under
 `extendBoxes` — a fixed-length box places the label inside its right end.
@@ -282,7 +282,7 @@ Default 10, clamped to >= 0.
 optional labelFontSize?: number;
 ```
 
-Source: [types/src/index.ts:938](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L938)
+Source: [types/src/index.ts:948](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L948)
 
 Label font size in px. Defaults to the axis font size.
 
@@ -294,7 +294,7 @@ Label font size in px. Defaults to the axis font size.
 optional maxBarsBack?: number;
 ```
 
-Source: [types/src/index.ts:881](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L881)
+Source: [types/src/index.ts:891](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L891)
 
 How many bars back to scan for gaps. Default 300, clamped to >= 0.
 
@@ -306,7 +306,7 @@ How many bars back to scan for gaps. Default 300, clamped to >= 0.
 optional opacity?: number;
 ```
 
-Source: [types/src/index.ts:912](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L912)
+Source: [types/src/index.ts:922](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L922)
 
 Fill opacity 0..1, applied to whichever fill color is in play. Default 0.15.
 
@@ -318,7 +318,7 @@ Fill opacity 0..1, applied to whichever fill color is in play. Default 0.15.
 optional showInverse?: boolean;
 ```
 
-Source: [types/src/index.ts:951](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L951)
+Source: [types/src/index.ts:961](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L961)
 
 Keep drawing a gap after it's been filled, with its polarity flipped — the
 band price rejected on the way through becomes a zone of the opposite
@@ -338,7 +338,7 @@ inverse takes over from there.
 optional showLabels?: boolean;
 ```
 
-Source: [types/src/index.ts:926](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L926)
+Source: [types/src/index.ts:936](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L936)
 
 Draw a text label on each box. Default true.
 
@@ -350,7 +350,7 @@ Draw a text label on each box. Default true.
 optional waitForClose?: boolean;
 ```
 
-Source: [types/src/index.ts:887](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L887)
+Source: [types/src/index.ts:897](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L897)
 
 Withhold a gap until its third candle closes. Default false, so a gap
 formed by the still-forming bar appears immediately and disappears again

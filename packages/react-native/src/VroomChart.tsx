@@ -523,6 +523,10 @@ export function VroomChart(props: VroomChartProps) {
   // knows whether it has a tooltip to dismiss. A ref for the same reason as
   // crosshairActive: gesture callbacks read it synchronously.
   const footprintActive = useRef(false);
+  // Backs chartRef's dismissFootprint. The dismissal is defined further down,
+  // next to the gestures that also call it, and assigned each render.
+  const dismissFootprintRef = useRef<(redraw?: boolean) => void>(() => {});
+  const hostDismissFootprint = useCallback(() => dismissFootprintRef.current(), []);
 
   // The slot, price and indicator value last reported through onCrosshair, so
   // a drag fires 'move' only when one of them changes rather than every frame.
@@ -657,11 +661,11 @@ export function VroomChart(props: VroomChartProps) {
   );
   useEffect(() => {
     if (!chartRef || !handle) return;
-    chartRef.current = { scrollToLatest };
+    chartRef.current = { scrollToLatest, dismissFootprint: hostDismissFootprint };
     return () => {
       chartRef.current = null;
     };
-  }, [chartRef, handle, scrollToLatest]);
+  }, [chartRef, handle, scrollToLatest, hostDismissFootprint]);
 
   // Sync the initial picture from useChartCore into the SV whenever it
   // refreshes (data load, size change, externally-controlled range change).
@@ -1058,6 +1062,7 @@ export function VroomChart(props: VroomChartProps) {
       pane: null,
     });
   };
+  dismissFootprintRef.current = dismissFootprint;
 
   const pan = usePanGesture({
     enabled: !showLoadingLine,

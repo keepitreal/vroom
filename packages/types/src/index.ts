@@ -348,6 +348,16 @@ export type ChartControls = {
    * button only while the user is reading history.
    */
   scrollToLatest(options?: ScrollToLatestOptions): void;
+  /**
+   * Dismiss the open footprint badge, as a tap that misses every badge does:
+   * the highlight comes off and `onFootprint` fires once with
+   * `{ active: false, reason: 'hide' }`. A no-op, with no event, when no badge
+   * is open.
+   *
+   * For a host whose badge drives UI outside the chart, such as a list filtered
+   * to the tapped candle's trades, so clearing that UI can clear the badge too.
+   */
+  dismissFootprint(): void;
 };
 
 /**
