@@ -331,15 +331,19 @@ void VroomChart::ensure_footprint_buckets() {
     footprint_buckets_dirty = false;
 }
 
+float VroomChart::series_clip_right(const vroom::Layout& lay) const {
+    const bool right_fade =
+        theme.floats[VROOM_FLOAT_Y_AXIS_FADE] > 0.5f && lay.y_axis_opacity > 0.f;
+    return right_fade ? lay.width_px : vroom::plot_right(lay);
+}
+
 vroom::IndexRange VroomChart::draw_range() const {
     // The series runs on past the window into the gutter a hiding y-axis frees
     // up, or under the axis with Y_AXIS_FADE.
     int64_t end_ms = visible_end_ms;
     const auto lay = layout();
     const float area_w = vroom::candle_area_width(lay);
-    const bool right_fade =
-        theme.floats[VROOM_FLOAT_Y_AXIS_FADE] > 0.5f && lay.y_axis_opacity > 0.f;
-    const float past = (right_fade ? lay.width_px : vroom::plot_right(lay)) - area_w;
+    const float past = series_clip_right(lay) - area_w;
     if (past > 0.f && area_w > 0.f) {
         end_ms += static_cast<int64_t>(
             static_cast<double>(visible_end_ms - visible_start_ms) * past / area_w);
@@ -755,7 +759,7 @@ void VroomChart::draw_chart(SkCanvas* canvas) {
     const bool right_fade =
         theme.floats[VROOM_FLOAT_Y_AXIS_FADE] > 0.5f && lay.y_axis_opacity > 0.f;
     // Where the line series' clip stops; candles and volume have none.
-    const float series_right = right_fade ? width_px : plot_right;
+    const float series_right = series_clip_right(lay);
 
     // 3. Update label fade state ONCE per frame — both gridlines and labels
     //    share these opacities so their animations stay in lockstep.
@@ -1053,6 +1057,29 @@ void VroomChart::draw_chart(SkCanvas* canvas) {
             theme.floats[VROOM_FLOAT_LINE_TIP_PULSE_OPACITY], tip_from,
             tip_from_n, tip_morph_t);
     }
+
+    // 6.6. Loading line, stage 3. After the masks because, in line mode, it
+    //      carries the tip marker 6.5 would draw; before the right fade's, so
+    //      it fades under the axis like the settled line.
+    if (loading_line_revealing) {
+        tip_left = vroom::loading_line::draw_reveal(canvas, *this, lay,
+                                                    tip_clip_right);
+    }
+
+    // 6.7. Footprint badges, over the series, its tip and the loading line.
+    //      Clipped where the series is (series_clip_right) and under the same
+    //      right fade, so a badge goes wherever its bar does. Under the labels
+    //      and price lines, which stay legible over them. No snapshot of the
+    //      old buckets, so a fade's outgoing half has none to draw; the
+    //      incoming half's layer closed with the series, so fold it in here.
+    const float footprint_alpha = fade_in ? axis_phase.opacity : 1.f;
+    if (!fade_out && footprint_alpha > 0.f && !footprints.empty()) {
+        ensure_footprint_buckets();
+        if (footprint_alpha < 1.f) canvas->saveLayerAlphaf(nullptr, footprint_alpha);
+        vroom::footprints::draw(canvas, *this, lay, bounds, window_ms);
+        if (footprint_alpha < 1.f) canvas->restore();
+    }
+
     if (right_fade) {
         // Shrinks onto the plot edge with the axis, so hiding it doesn't pop.
         const float x0 = plot_right - kRightFadeOverhangPx * lay.y_axis_opacity;
@@ -1073,13 +1100,6 @@ void VroomChart::draw_chart(SkCanvas* canvas) {
                 SkRect::MakeLTRB(plot_right, 0.f, width_px, height_px), dim);
         }
         canvas->restore();
-    }
-
-    // 6.6. Loading line, stage 3. After the masks because, in line mode, it
-    //      carries the tip marker 6.5 would draw.
-    if (loading_line_revealing) {
-        tip_left = vroom::loading_line::draw_reveal(canvas, *this, lay,
-                                                    tip_clip_right);
     }
 
     // 7. Labels (read from y_fades / x_fades, no state mutation here)
@@ -1136,13 +1156,6 @@ void VroomChart::draw_chart(SkCanvas* canvas) {
         //       stays readable.
         vroom::price_lines::draw(canvas, *this, lay, bounds, candle_right,
                                    candle_area_h);
-
-        // 7.56. Footprint badges — data-anchored chrome that must not be hidden
-        //       by candles or overlays, so it draws with the price lines rather
-        //       than back at the drawings layer. Below the crosshair, which the
-        //       user is actively pointing with.
-        ensure_footprint_buckets();
-        vroom::footprints::draw(canvas, *this, lay, bounds, window_ms);
     }
 
     // 7.6. Indicator panes stacked below the candles, ordered by enable
