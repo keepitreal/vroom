@@ -94,6 +94,12 @@ inline float reveal_step(float reveal, float dt_s) {
     return 1.f - r < kRevealSnap ? 1.f : r;
 }
 
+// The seconds reveal_step has taken to reach `reveal`.
+inline float reveal_seconds(float reveal) {
+    return std::log(std::fmax(1.f - reveal, kRevealSnap)) /
+           (60.f * std::log(1.f - kRevealSpeed));
+}
+
 // Hermite ramp of `r` across [lo, hi].
 inline float ramp(float r, float lo, float hi) {
     float t = (r - lo) / (hi - lo);
