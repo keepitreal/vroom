@@ -76,6 +76,18 @@ export type CrosshairEvent = {
    * The library never plays haptics itself; the host decides.
    */
   reason: 'show' | 'move' | 'hide';
+  /**
+   * Crosshair intersection in logical px relative to the chart element's
+   * top-left — anchor a floating tooltip to it (same coordinate space as
+   * `FootprintEvent.badge`). Null when inactive or unprojected.
+   */
+  point?: { x: number; y: number } | null;
+  /**
+   * The plot area the crosshair sits in, for choosing which side of `point` a
+   * floating tooltip fits on (same convention as `FootprintEvent.pane`). Null
+   * when inactive.
+   */
+  pane?: PlotRect | null;
 };
 
 /**

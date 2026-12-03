@@ -14,7 +14,7 @@ type LinePrimitive = {
 };
 ```
 
-Source: [types/src/index.ts:1514](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1514)
+Source: [types/src/index.ts:1526](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1526)
 
 A polyline with one value per candle (NaN for gaps). Works on the price pane
 and in sub-panes.
@@ -27,7 +27,7 @@ and in sub-panes.
 optional breaks?: ArrayLike<number | boolean>;
 ```
 
-Source: [types/src/index.ts:1524](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1524)
+Source: [types/src/index.ts:1536](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1536)
 
 Per candle: truthy starts a new segment at that candle (VWAP's session
 resets). Price pane only.
@@ -40,7 +40,7 @@ resets). Price pane only.
 color: VroomColor;
 ```
 
-Source: [types/src/index.ts:1517](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1517)
+Source: [types/src/index.ts:1529](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1529)
 
 ***
 
@@ -50,7 +50,7 @@ Source: [types/src/index.ts:1517](https://github.com/keepitreal/vroom/blob/main/
 optional shift?: number;
 ```
 
-Source: [types/src/index.ts:1529](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1529)
+Source: [types/src/index.ts:1541](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1541)
 
 Draw each value this many bars to the right (negative: left) of its own
 candle, as Ichimoku's leading and lagging spans do. Price pane only.
@@ -63,7 +63,7 @@ candle, as Ichimoku's leading and lagging spans do. Price pane only.
 type: "line";
 ```
 
-Source: [types/src/index.ts:1515](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1515)
+Source: [types/src/index.ts:1527](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1527)
 
 ***
 
@@ -73,7 +73,7 @@ Source: [types/src/index.ts:1515](https://github.com/keepitreal/vroom/blob/main/
 values: ArrayLike<number>;
 ```
 
-Source: [types/src/index.ts:1516](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1516)
+Source: [types/src/index.ts:1528](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1528)
 
 ***
 
@@ -83,6 +83,6 @@ Source: [types/src/index.ts:1516](https://github.com/keepitreal/vroom/blob/main/
 optional width?: number;
 ```
 
-Source: [types/src/index.ts:1519](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1519)
+Source: [types/src/index.ts:1531](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1531)
 
 Stroke px. Default 1.5.

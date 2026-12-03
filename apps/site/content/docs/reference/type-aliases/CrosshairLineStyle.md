@@ -7,6 +7,6 @@ description: "Stroke pattern for the crosshair lines."
 type CrosshairLineStyle = "dashed" | "dotted" | "solid";
 ```
 
-Source: [types/src/index.ts:1029](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1029)
+Source: [types/src/index.ts:1041](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1041)
 
 Stroke pattern for the crosshair lines.

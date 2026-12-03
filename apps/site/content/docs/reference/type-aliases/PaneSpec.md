@@ -13,7 +13,7 @@ type PaneSpec = {
 };
 ```
 
-Source: [types/src/index.ts:1489](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1489)
+Source: [types/src/index.ts:1501](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1501)
 
 A sub-pane an indicator owns, stacked below the price pane.
 
@@ -25,7 +25,7 @@ A sub-pane an indicator owns, stacked below the price pane.
 optional caption?: string;
 ```
 
-Source: [types/src/index.ts:1494](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1494)
+Source: [types/src/index.ts:1506](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1506)
 
 Text drawn top-left in the pane, e.g. `'RSI 14'`.
 
@@ -37,7 +37,7 @@ Text drawn top-left in the pane, e.g. `'RSI 14'`.
 optional decimals?: number;
 ```
 
-Source: [types/src/index.ts:1499](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1499)
+Source: [types/src/index.ts:1511](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1511)
 
 Decimals for the crosshair badge over this pane. Defaults to the price
 axis's own formatting.
@@ -50,7 +50,7 @@ axis's own formatting.
 id: string;
 ```
 
-Source: [types/src/index.ts:1491](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1491)
+Source: [types/src/index.ts:1503](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1503)
 
 Unique within the indicator. Layers target it via `SceneLayer.pane`.
 
@@ -62,7 +62,7 @@ Unique within the indicator. Layers target it via `SceneLayer.pane`.
 optional peakLabel?: boolean;
 ```
 
-Source: [types/src/index.ts:1504](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1504)
+Source: [types/src/index.ts:1516](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1516)
 
 `baseline` panes only: label the fitted peak on the y-axis strip, as the
 ATR pane does.
@@ -75,4 +75,4 @@ ATR pane does.
 scale: IndicatorPaneScale;
 ```
 
-Source: [types/src/index.ts:1492](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1492)
+Source: [types/src/index.ts:1504](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1504)

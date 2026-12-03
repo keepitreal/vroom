@@ -16,7 +16,7 @@
     "test:core": "cmake -S packages/core -B packages/core/build -DVROOM_BUILD_TESTS=ON && cmake --build packages/core/build --target vroom_tests && ctest --test-dir packages/core/build --output-on-failure",
     "docs": "pnpm --filter site dev",
     "docs:build": "pnpm --filter site reference && pnpm --filter site build",
-    "build:packages": "pnpm --filter @vroomchart/core-indicators --filter @vroomchart/fair-value-gaps --filter @vroomchart/core-wasm --filter @vroomchart/react --filter react-native-vroom-chart --filter @vroomchart/agent run build",
+    "build:packages": "pnpm --filter @vroomchart/core-indicators --filter @vroomchart/fair-value-gaps --filter @vroomchart/liquidation-heatmap --filter @vroomchart/core-wasm --filter @vroomchart/react --filter react-native-vroom-chart --filter @vroomchart/agent run build",
     "changeset": "changeset",
     "version": "changeset version",
     "release": "pnpm build:packages && changeset publish"

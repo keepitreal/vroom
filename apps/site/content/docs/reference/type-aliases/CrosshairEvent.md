@@ -13,6 +13,12 @@ type CrosshairEvent = {
      value: number;
    }
      | null;
+  pane?: PlotRect | null;
+  point?:   | {
+     x: number;
+     y: number;
+   }
+     | null;
   price: number | null;
   readouts: CrosshairReadout[];
   reason: "show" | "move" | "hide";
@@ -70,6 +76,39 @@ Source: [types/src/index.ts:61](https://github.com/keepitreal/vroom/blob/main/pa
 The indicator sub-pane under the crosshair and its value at the horizontal
 line (what that pane's badge shows), or null over the price pane. `value`
 is in the pane's own units, e.g. RSI on its 0–100 scale.
+
+***
+
+### pane?
+
+```ts
+optional pane?: PlotRect | null;
+```
+
+Source: [types/src/index.ts:90](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L90)
+
+The plot area the crosshair sits in, for choosing which side of `point` a
+floating tooltip fits on (same convention as `FootprintEvent.pane`). Null
+when inactive.
+
+***
+
+### point?
+
+```ts
+optional point?: 
+  | {
+  x: number;
+  y: number;
+}
+  | null;
+```
+
+Source: [types/src/index.ts:84](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L84)
+
+Crosshair intersection in logical px relative to the chart element's
+top-left — anchor a floating tooltip to it (same coordinate space as
+`FootprintEvent.badge`). Null when inactive or unprojected.
 
 ***
 

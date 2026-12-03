@@ -11,7 +11,7 @@ type IndicatorReadout = {
 };
 ```
 
-Source: [types/src/index.ts:1697](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1697)
+Source: [types/src/index.ts:1709](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1709)
 
 One value for the legend or crosshair readout.
 
@@ -23,7 +23,7 @@ One value for the legend or crosshair readout.
 optional color?: VroomColor;
 ```
 
-Source: [types/src/index.ts:1701](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1701)
+Source: [types/src/index.ts:1713](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1713)
 
 ***
 
@@ -33,7 +33,7 @@ Source: [types/src/index.ts:1701](https://github.com/keepitreal/vroom/blob/main/
 label: string;
 ```
 
-Source: [types/src/index.ts:1698](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1698)
+Source: [types/src/index.ts:1710](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1710)
 
 ***
 
@@ -43,6 +43,6 @@ Source: [types/src/index.ts:1698](https://github.com/keepitreal/vroom/blob/main/
 value: number | null;
 ```
 
-Source: [types/src/index.ts:1700](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1700)
+Source: [types/src/index.ts:1712](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1712)
 
 Null where the series is undefined (warmup).
