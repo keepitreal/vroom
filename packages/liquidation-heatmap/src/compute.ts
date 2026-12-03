@@ -59,6 +59,62 @@ function computeIntensityCap(totals: number[], percentile: number): number {
   return cap > 0 ? cap : totals[totals.length - 1];
 }
 
+const EXTEND_RIGHT_MS = 365 * 24 * 60 * 60 * 1000;
+
+function consolidateBinsByPrice(
+  bins: readonly LiquidationHeatmapBin[],
+  effectivePriceStep: number,
+): LiquidationHeatmapBin[] {
+  const grouped = new Map<number, LiquidationHeatmapBin>();
+  for (const bin of bins) {
+    if (!Number.isFinite(bin.price) || binTotalNotional(bin) <= 0) continue;
+    const bucketPrice = Math.floor(bin.price / effectivePriceStep) * effectivePriceStep;
+    const prev = grouped.get(bucketPrice);
+    if (prev) {
+      prev.longNotional += Math.max(0, bin.longNotional || 0);
+      prev.shortNotional += Math.max(0, bin.shortNotional || 0);
+      if (bin.longCount != null) prev.longCount = (prev.longCount ?? 0) + bin.longCount;
+      if (bin.shortCount != null) prev.shortCount = (prev.shortCount ?? 0) + bin.shortCount;
+    } else {
+      grouped.set(bucketPrice, {
+        price: bucketPrice,
+        longNotional: Math.max(0, bin.longNotional || 0),
+        shortNotional: Math.max(0, bin.shortNotional || 0),
+        ...(bin.longCount != null ? { longCount: bin.longCount } : {}),
+        ...(bin.shortCount != null ? { shortCount: bin.shortCount } : {}),
+      });
+    }
+  }
+  return [...grouped.values()].sort((a, b) => a.price - b.price);
+}
+
+function consolidateColumnsByTime(
+  columns: readonly LiquidationHeatmapColumn[],
+  factor: number,
+): LiquidationHeatmapColumn[] {
+  const out: LiquidationHeatmapColumn[] = [];
+  for (let i = 0; i < columns.length; i += factor) {
+    const slice = columns.slice(i, i + factor);
+    const merged = new Map<number, LiquidationHeatmapBin>();
+    for (const col of slice) {
+      for (const bin of col.bins) {
+        if (!Number.isFinite(bin.price) || binTotalNotional(bin) <= 0) continue;
+        const prev = merged.get(bin.price);
+        if (!prev || binTotalNotional(bin) >= binTotalNotional(prev)) {
+          merged.set(bin.price, { ...bin });
+        }
+      }
+    }
+    const last = slice[slice.length - 1];
+    out.push({
+      timeMs: slice[0].timeMs,
+      ...(last.markPrice != null ? { markPrice: last.markPrice } : {}),
+      bins: [...merged.values()].sort((a, b) => a.price - b.price),
+    });
+  }
+  return out;
+}
+
 /**
  * Prepare normalized columns and coalesce horizontally adjacent cells of the
  * same quantized intensity tier into single `RectPrimitive` bands.
@@ -69,7 +125,10 @@ export function buildLiquidationHeatmapState(
   candleStepMs = 60_000,
   newestCandleEndMs?: number,
 ): LiquidationHeatmapState {
-  const priceStep = Number.isFinite(data.priceStep) && data.priceStep > 0 ? data.priceStep : 0;
+  const rawPriceStep = Number.isFinite(data.priceStep) && data.priceStep > 0 ? data.priceStep : 0;
+  const priceGroupFactor = Math.max(1, Math.round(config.priceGroupFactor ?? 1));
+  const timeGroupFactor = Math.max(1, Math.round(config.timeGroupFactor ?? 1));
+  const priceStep = rawPriceStep * priceGroupFactor;
   if (priceStep <= 0 || data.columns.length === 0) {
     return {
       priceStep,
@@ -80,11 +139,14 @@ export function buildLiquidationHeatmapState(
     };
   }
 
-  const ordered = [...data.columns]
+  const sortedRaw = [...data.columns]
     .filter((c) => Number.isFinite(c.timeMs))
     .sort((a, b) => a.timeMs - b.timeMs);
+  const ordered =
+    timeGroupFactor > 1 ? consolidateColumnsByTime(sortedRaw, timeGroupFactor) : sortedRaw;
 
-  const columnStepMs = inferColumnStepMs(ordered, data.columnStepMs, candleStepMs);
+  const rawColumnStepMs = inferColumnStepMs(sortedRaw, data.columnStepMs, candleStepMs);
+  const columnStepMs = rawColumnStepMs * timeGroupFactor;
   const extendLatest = config.extendLatest ?? true;
 
   const totals: number[] = [];
@@ -96,20 +158,22 @@ export function buildLiquidationHeatmapState(
     // Clamp each column's visual width to at most one column step so gaps in
     // source timestamps render as breaks rather than smeared bands.
     let endMs = Math.min(nextStart, col.timeMs + columnStepMs);
-    if (
-      i === ordered.length - 1 &&
-      extendLatest &&
-      newestCandleEndMs != null &&
-      Number.isFinite(newestCandleEndMs) &&
-      newestCandleEndMs > endMs
-    ) {
-      endMs = newestCandleEndMs;
+    if (i === ordered.length - 1 && extendLatest) {
+      const farFutureEnd = col.timeMs + Math.max(columnStepMs * 1000, EXTEND_RIGHT_MS);
+      endMs = Math.max(
+        endMs,
+        newestCandleEndMs != null && Number.isFinite(newestCandleEndMs) ? newestCandleEndMs : endMs,
+        farFutureEnd,
+      );
     }
     if (endMs <= col.timeMs) endMs = col.timeMs + columnStepMs;
 
-    const sortedBins = col.bins
-      .filter((b) => Number.isFinite(b.price) && binTotalNotional(b) > 0)
-      .sort((a, b) => a.price - b.price);
+    const sortedBins =
+      priceGroupFactor > 1
+        ? consolidateBinsByPrice(col.bins, priceStep)
+        : col.bins
+            .filter((b) => Number.isFinite(b.price) && binTotalNotional(b) > 0)
+            .sort((a, b) => a.price - b.price);
 
     for (const bin of sortedBins) {
       totals.push(binTotalNotional(bin));
@@ -129,7 +193,7 @@ export function buildLiquidationHeatmapState(
   }
 
   const minRatio = Math.max(0, Math.min(1, config.minIntensityRatio ?? 0.02));
-  const levels = Math.max(2, Math.min(64, Math.round(config.colorLevels ?? 24)));
+  const levels = Math.max(2, Math.min(64, Math.round(config.colorLevels ?? 12)));
   const minOpacity = Math.max(0, Math.min(1, config.minOpacity ?? 0.12));
   const maxOpacity = Math.max(minOpacity, Math.min(1, config.maxOpacity ?? 0.85));
   const stops = resolvePaletteStops(config.palette);

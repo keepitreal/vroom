@@ -21,7 +21,7 @@ export type LiquidationHeatmapConfig = {
   minIntensityRatio?: number;
   /**
    * Number of discrete color/opacity tiers used to coalesce horizontally
-   * adjacent cells of the same intensity into single bands. Default `24`.
+   * adjacent cells of the same intensity into single bands. Default `12`.
    */
   colorLevels?: number;
   /**
@@ -30,11 +30,22 @@ export type LiquidationHeatmapConfig = {
    */
   intensityCapPercentile?: number;
   /**
-   * When true, extends the rightmost column to the right edge of the newest
-   * candle if the newest candle is later than the column's natural end.
-   * Default `true`.
+   * When true, extends the rightmost column past the chart's right edge so the
+   * most recent liquidation bands stretch all the way to the y-axis even when
+   * panning backward in time. Default `true`.
    */
   extendLatest?: boolean;
+  /**
+   * Optional integer factor (>= 1) to merge adjacent price bins into wider
+   * consolidated bands by summing their notionals and counts. Default `1`.
+   */
+  priceGroupFactor?: number;
+  /**
+   * Optional integer factor (>= 1) to consolidate consecutive time columns
+   * into wider columns (preserving peak bin notional across each group).
+   * Default `1`.
+   */
+  timeGroupFactor?: number;
   /**
    * Optional explicit cache key for `VroomIndicator.key`. When omitted, a
    * compact fingerprint is derived automatically from `data` and `config`.

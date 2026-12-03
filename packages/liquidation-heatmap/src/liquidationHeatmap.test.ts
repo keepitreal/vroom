@@ -114,6 +114,57 @@ describe('buildLiquidationHeatmapState', () => {
     expect(state.intensityCap).toBe(1_000_000);
     expect(state.rects.length).toBe(50);
   });
+
+  it('stretches the rightmost column past the latest bar when extendLatest is enabled', () => {
+    const data = makeSampleData();
+    const state = buildLiquidationHeatmapState(data, { extendLatest: true }, STEP);
+    const lastCol = state.columns[state.columns.length - 1];
+    const farFutureTime = T0 + 100 * STEP;
+    expect(lastCol.endMs).toBeGreaterThan(farFutureTime);
+
+    const extendedRect = state.rects.find((r) => r.bottom === 62_000 && r.startMs === T0 + 2 * STEP);
+    expect(extendedRect).toBeDefined();
+    expect(extendedRect!.endMs).toBe(lastCol.endMs);
+
+    const hit = lookupLiquidationHeatmapCell(state, farFutureTime, 62_100);
+    expect(hit).not.toBeNull();
+    expect(hit?.totalNotional).toBe(10_000_000);
+  });
+
+  it('consolidates adjacent price bins and time columns when group factors are set', () => {
+    const denseData: LiquidationHeatmapData = {
+      priceStep: 100,
+      columnStepMs: STEP,
+      columns: [
+        {
+          timeMs: T0,
+          bins: [
+            { price: 50_000, longNotional: 1_000_000, shortNotional: 0, longCount: 5 },
+            { price: 50_100, longNotional: 2_000_000, shortNotional: 0, longCount: 7 },
+          ],
+        },
+        {
+          timeMs: T0 + STEP,
+          bins: [
+            { price: 50_000, longNotional: 1_500_000, shortNotional: 0, longCount: 6 },
+            { price: 50_100, longNotional: 2_500_000, shortNotional: 0, longCount: 9 },
+          ],
+        },
+      ],
+    };
+    const state = buildLiquidationHeatmapState(
+      denseData,
+      { priceGroupFactor: 2, timeGroupFactor: 2, extendLatest: false },
+      STEP,
+    );
+    expect(state.priceStep).toBe(200);
+    expect(state.columnStepMs).toBe(2 * STEP);
+    expect(state.columns).toHaveLength(1);
+    expect(state.columns[0].sortedBins).toHaveLength(1);
+    expect(state.columns[0].sortedBins[0].price).toBe(50_000);
+    expect(state.columns[0].sortedBins[0].longNotional).toBe(4_000_000);
+    expect(state.columns[0].sortedBins[0].longCount).toBe(15);
+  });
 });
 
 describe('liquidationHeatmap indicator plugin', () => {
