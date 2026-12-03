@@ -91,6 +91,19 @@ struct RevealAnchors {
 RevealAnchors reveal_anchors(float source_y, float open_y, float high_y,
                              float close_y, float p);
 
+constexpr float kEntranceSeconds = 0.4f;
+constexpr float kStaggerSeconds = 0.015f;
+constexpr float kStaggerSpanSeconds = 0.25f;
+constexpr float kLandLeadSeconds = 0.15f;
+constexpr float kOpaqueAt = 0.655f;  // of the entrance, where the scale is 95%
+
+// 0 .. 1 through the entrance of the `order`th (from the left) of `count`
+// badges, `since_s` seconds into the reveal.
+float entrance(float since_s, int order, int count);
+
+// Springs from 0 to 1 at p = 1 without overshooting.
+float reveal_scale(float p);
+
 // True when (x, y) is within a badge of `radius` centered at (cx, cy), plus
 // kHitTolerance.
 bool hits_badge(float cx, float cy, float radius, float x, float y);

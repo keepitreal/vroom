@@ -340,6 +340,36 @@ TEST_CASE("reveal_anchors") {
     }
 }
 
+TEST_CASE("entrance") {
+    using namespace vroom::footprints;
+    const float land = vroom::loading_wave::reveal_seconds(1.f) - kLandLeadSeconds;
+    for (int n : {1, 5, 100}) {
+        CAPTURE(n);
+        CHECK(entrance(land, n - 1, n) == doctest::Approx(1.f));
+        CHECK(entrance(land - 0.01f, n - 1, n) < 1.f);
+        CHECK(entrance(0.f, 0, n) == 0.f);
+    }
+    const float t = land - kEntranceSeconds;
+    CHECK(entrance(t, 3, 5) == doctest::Approx(entrance(t + kStaggerSeconds, 4, 5)));
+    CHECK(entrance(t, 0, 100) ==
+          doctest::Approx(entrance(t + kStaggerSpanSeconds, 99, 100)));
+}
+
+TEST_CASE("reveal_scale") {
+    using vroom::footprints::reveal_scale;
+    CHECK(reveal_scale(0.f) == 0.f);
+    CHECK(reveal_scale(1.f) == 1.f);
+    CHECK(reveal_scale(vroom::footprints::kOpaqueAt) ==
+          doctest::Approx(0.95f).epsilon(0.01));
+    float prev = 0.f;
+    for (int i = 1; i <= 100; ++i) {
+        const float s = reveal_scale(static_cast<float>(i) / 100.f);
+        CHECK(s > prev);
+        CHECK(s <= 1.f);
+        prev = s;
+    }
+}
+
 TEST_CASE("hits_badge") {
     const float tol = vroom::footprints::kHitTolerance;
 
