@@ -7,7 +7,7 @@ description: "How prices map onto the y-axis."
 type PriceScaleMode = "linear" | "log";
 ```
 
-Source: [types/src/index.ts:324](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L324)
+Source: [types/src/index.ts:336](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L336)
 
 How prices map onto the y-axis.
   'linear' — default: equal price differences take equal vertical distance.

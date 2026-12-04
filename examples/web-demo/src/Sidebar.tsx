@@ -277,6 +277,10 @@ export type SidebarProps = {
     setShowLiquidity: (v: boolean) => void;
     bandHeight: number;
     setBandHeight: (v: number) => void;
+    showLiquidationHeatmap: boolean;
+    setShowLiquidationHeatmap: (v: boolean) => void;
+    liquidationPalette: 'viridis' | 'magma' | 'thermal';
+    setLiquidationPalette: (v: 'viridis' | 'magma' | 'thermal') => void;
     showPriceLines: boolean;
     setShowPriceLines: (v: boolean) => void;
     priceLineStyle: PriceLineStyleChoice;
@@ -650,6 +654,27 @@ export function Sidebar({
             <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: 12, width: 30 }}>
               {overlays.bandHeight.toFixed(2)}
             </span>
+          </Row>
+        )}
+        <ToggleRow
+          label="Liquidation heatmap"
+          checked={overlays.showLiquidationHeatmap}
+          onChange={overlays.setShowLiquidationHeatmap}
+          title="2D time × price liquidation intensity overlay with crosshair hover inspection."
+        />
+        {overlays.showLiquidationHeatmap && (
+          <Row label="Palette">
+            <select
+              value={overlays.liquidationPalette}
+              onChange={(e) =>
+                overlays.setLiquidationPalette(e.target.value as 'viridis' | 'magma' | 'thermal')
+              }
+              style={{ width: 110 }}
+            >
+              <option value="viridis">Viridis</option>
+              <option value="magma">Magma</option>
+              <option value="thermal">Thermal</option>
+            </select>
           </Row>
         )}
         <ToggleRow
