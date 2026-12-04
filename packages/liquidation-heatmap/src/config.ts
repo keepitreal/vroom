@@ -10,9 +10,9 @@ export type LiquidationHeatmapConfig = {
    * ordered from low to high intensity. Default `'viridis'`.
    */
   palette?: LiquidationHeatmapPalette | readonly string[];
-  /** Fill opacity at maximum intensity (0–1). Default `0.85`. */
+  /** Fill opacity at maximum intensity (0–1). Default `0.62`. */
   maxOpacity?: number;
-  /** Fill opacity at the minimum visible intensity (0–1). Default `0.12`. */
+  /** Fill opacity at the minimum visible intensity (0–1). Default `0.06`. */
   minOpacity?: number;
   /**
    * Skip bins whose total notional is below this fraction of the intensity cap
