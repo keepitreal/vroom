@@ -14,7 +14,7 @@ type HLinePrimitive = {
 };
 ```
 
-Source: [types/src/index.ts:1694](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1694)
+Source: [types/src/index.ts:1695](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1695)
 
 A horizontal rule at a value, with an optional y-axis label.
 
@@ -26,7 +26,7 @@ A horizontal rule at a value, with an optional y-axis label.
 color: VroomColor;
 ```
 
-Source: [types/src/index.ts:1698](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1698)
+Source: [types/src/index.ts:1699](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1699)
 
 A transparent color draws the label alone.
 
@@ -38,7 +38,7 @@ A transparent color draws the label alone.
 optional label?: string;
 ```
 
-Source: [types/src/index.ts:1703](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1703)
+Source: [types/src/index.ts:1704](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1704)
 
 Shown on the y-axis strip at this level. Sub-panes only.
 
@@ -50,7 +50,7 @@ Shown on the y-axis strip at this level. Sub-panes only.
 optional style?: IndicatorLineStyle;
 ```
 
-Source: [types/src/index.ts:1701](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1701)
+Source: [types/src/index.ts:1702](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1702)
 
 ***
 
@@ -60,7 +60,7 @@ Source: [types/src/index.ts:1701](https://github.com/keepitreal/vroom/blob/main/
 type: "hline";
 ```
 
-Source: [types/src/index.ts:1695](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1695)
+Source: [types/src/index.ts:1696](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1696)
 
 ***
 
@@ -70,7 +70,7 @@ Source: [types/src/index.ts:1695](https://github.com/keepitreal/vroom/blob/main/
 value: number;
 ```
 
-Source: [types/src/index.ts:1696](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1696)
+Source: [types/src/index.ts:1697](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1697)
 
 ***
 
@@ -80,6 +80,6 @@ Source: [types/src/index.ts:1696](https://github.com/keepitreal/vroom/blob/main/
 optional width?: number;
 ```
 
-Source: [types/src/index.ts:1700](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1700)
+Source: [types/src/index.ts:1701](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1701)
 
 Stroke px. Default 1.

@@ -51,7 +51,7 @@ type VroomTheme = {
 };
 ```
 
-Source: [types/src/index.ts:101](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L101)
+Source: [types/src/index.ts:102](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L102)
 
 Color overrides for the chart, passed via the `theme` prop.
 
@@ -63,7 +63,7 @@ Color overrides for the chart, passed via the `theme` prop.
 optional accentBear?: VroomColor;
 ```
 
-Source: [types/src/index.ts:111](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L111)
+Source: [types/src/index.ts:112](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L112)
 
 Generic down color for the price indicator, volume bars, and MACD histogram. Defaults to red; independent of `bear`.
 
@@ -75,7 +75,7 @@ Generic down color for the price indicator, volume bars, and MACD histogram. Def
 optional accentBull?: VroomColor;
 ```
 
-Source: [types/src/index.ts:109](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L109)
+Source: [types/src/index.ts:110](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L110)
 
 Generic up color for the price indicator, volume bars, and MACD histogram. Defaults to teal-green; independent of `bull`.
 
@@ -87,7 +87,7 @@ Generic up color for the price indicator, volume bars, and MACD histogram. Defau
 optional axisFontSize?: number;
 ```
 
-Source: [types/src/index.ts:143](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L143)
+Source: [types/src/index.ts:144](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L144)
 
 Axis label size in integer CSS px, clamped to 10–14. Omit for 11.
 
@@ -102,7 +102,7 @@ panes (RSI, MACD, ATR). Badges follow it too unless `badgeFontSize` is set.
 optional axisText?: VroomColor;
 ```
 
-Source: [types/src/index.ts:136](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L136)
+Source: [types/src/index.ts:137](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L137)
 
 Axis label text (price + time).
 
@@ -114,7 +114,7 @@ Axis label text (price + time).
 optional background?: VroomColor;
 ```
 
-Source: [types/src/index.ts:103](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L103)
+Source: [types/src/index.ts:104](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L104)
 
 Chart + axis-strip background.
 
@@ -126,7 +126,7 @@ Chart + axis-strip background.
 optional badgeFontData?: ArrayBuffer;
 ```
 
-Source: [types/src/index.ts:165](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L165)
+Source: [types/src/index.ts:166](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L166)
 
 React Native only. A .ttf/.otf file's bytes for the badges `badgeFontSize`
 sizes. Omit to follow `fontData`.
@@ -139,7 +139,7 @@ sizes. Omit to follow `fontData`.
 optional badgeFontSize?: number;
 ```
 
-Source: [types/src/index.ts:150](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L150)
+Source: [types/src/index.ts:151](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L151)
 
 Text size on filled badges in integer CSS px, clamped to 10–14: the
 current-price badge, the crosshair's price and time badges, and price-line
@@ -154,7 +154,7 @@ follow `axisFontSize`.
 optional badgeText?: VroomColor;
 ```
 
-Source: [types/src/index.ts:176](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L176)
+Source: [types/src/index.ts:177](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L177)
 
 Text drawn on a filled badge — the current-price indicator, the crosshair's
 price and time badges, and price-line pills. Defaults to white, which reads
@@ -173,7 +173,7 @@ and `badgeTextColor` on an individual [PriceLine](PriceLine.md).
 optional bear?: VroomColor;
 ```
 
-Source: [types/src/index.ts:107](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L107)
+Source: [types/src/index.ts:108](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L108)
 
 Down candle body fill. Wick and border default to this unless overridden.
 
@@ -185,7 +185,7 @@ Down candle body fill. Wick and border default to this unless overridden.
 optional borderBear?: VroomColor;
 ```
 
-Source: [types/src/index.ts:115](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L115)
+Source: [types/src/index.ts:116](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L116)
 
 Down candle body border (1px, drawn *inside* the body so it never changes candle width). Omit or set to the bear fill color to hide it.
 
@@ -197,7 +197,7 @@ Down candle body border (1px, drawn *inside* the body so it never changes candle
 optional borderBull?: VroomColor;
 ```
 
-Source: [types/src/index.ts:113](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L113)
+Source: [types/src/index.ts:114](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L114)
 
 Up candle body border (1px, drawn *inside* the body so it never changes candle width). Omit or set to the bull fill color to hide it.
 
@@ -209,7 +209,7 @@ Up candle body border (1px, drawn *inside* the body so it never changes candle w
 optional bull?: VroomColor;
 ```
 
-Source: [types/src/index.ts:105](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L105)
+Source: [types/src/index.ts:106](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L106)
 
 Up candle body fill. Wick and border default to this unless overridden.
 
@@ -221,7 +221,7 @@ Up candle body fill. Wick and border default to this unless overridden.
 optional candleRadius?: number;
 ```
 
-Source: [types/src/index.ts:123](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L123)
+Source: [types/src/index.ts:124](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L124)
 
 Corner radius (px) of candle bodies. Defaults to 0 (square).
 
@@ -233,7 +233,7 @@ Corner radius (px) of candle bodies. Defaults to 0 (square).
 optional crosshair?: VroomColor;
 ```
 
-Source: [types/src/index.ts:178](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L178)
+Source: [types/src/index.ts:179](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L179)
 
 Crosshair dashed lines.
 
@@ -245,7 +245,7 @@ Crosshair dashed lines.
 optional crosshairTarget?: VroomColor;
 ```
 
-Source: [types/src/index.ts:180](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L180)
+Source: [types/src/index.ts:181](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L181)
 
 Crosshair target — the hollow ring/dot at the intersection.
 
@@ -257,7 +257,7 @@ Crosshair target — the hollow ring/dot at the intersection.
 optional fontData?: ArrayBuffer;
 ```
 
-Source: [types/src/index.ts:160](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L160)
+Source: [types/src/index.ts:161](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L161)
 
 React Native only. A .ttf/.otf file's bytes for the chart's text, e.g. axis
 labels. Omit for the system font.
@@ -270,7 +270,7 @@ labels. Omit for the system font.
 optional grid?: VroomColor;
 ```
 
-Source: [types/src/index.ts:134](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L134)
+Source: [types/src/index.ts:135](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L135)
 
 Gridlines.
 
@@ -282,7 +282,7 @@ Gridlines.
 optional lineColor?: VroomColor;
 ```
 
-Source: [types/src/index.ts:182](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L182)
+Source: [types/src/index.ts:183](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L183)
 
 Line-chart-mode close polyline color. Defaults to violet, matching the RSI line.
 
@@ -294,7 +294,7 @@ Line-chart-mode close polyline color. Defaults to violet, matching the RSI line.
 optional lineGradientOpacity?: number;
 ```
 
-Source: [types/src/index.ts:203](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L203)
+Source: [types/src/index.ts:204](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L204)
 
 Opacity of the gradient filled beneath the line-chart polyline, at its
 strongest point. The fill uses `lineColor` and ramps to fully transparent at
@@ -308,7 +308,7 @@ the bottom of the price pane. Defaults to 0.28; set to 0 to disable the fill.
 optional lineTension?: number;
 ```
 
-Source: [types/src/index.ts:213](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L213)
+Source: [types/src/index.ts:214](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L214)
 
 How much to round the line chart's corners, from 0 (straight segments
 between closes) to 1 (fully smooth). Defaults to 0.
@@ -326,7 +326,7 @@ gradient fill beneath the line as well, so the two stay flush.
 optional lineTipDot?: boolean;
 ```
 
-Source: [types/src/index.ts:222](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L222)
+Source: [types/src/index.ts:223](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L223)
 
 Mark the line chart's newest end with a dot. Defaults to `true`.
 
@@ -343,7 +343,7 @@ candle↔line transition.
 optional lineTipDotRadius?: number;
 ```
 
-Source: [types/src/index.ts:228](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L228)
+Source: [types/src/index.ts:229](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L229)
 
 Radius of the `lineTipDot` in px. Defaults to 1.5× `lineWidth`, and never
 less than 2px. The `lineTipPulse` ring scales with it: five sixths of the
@@ -357,7 +357,7 @@ radius wide, reaching 3.5× the radius at its widest.
 optional lineTipPulse?: boolean;
 ```
 
-Source: [types/src/index.ts:236](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L236)
+Source: [types/src/index.ts:237](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L237)
 
 Pulse a ring outward from the tip dot, once every 1.5s. Defaults to `false`.
 
@@ -373,7 +373,7 @@ continuously — leave it off for charts that should be able to go idle.
 optional lineTipPulseOpacity?: number;
 ```
 
-Source: [types/src/index.ts:241](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L241)
+Source: [types/src/index.ts:242](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L242)
 
 Opacity of the `lineTipPulse` ring as it leaves the dot, from 0 to 1. The
 ring fades from here to fully transparent as it grows. Defaults to 0.4.
@@ -386,7 +386,7 @@ ring fades from here to fully transparent as it grows. Defaults to 0.4.
 optional lineWidth?: number;
 ```
 
-Source: [types/src/index.ts:197](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L197)
+Source: [types/src/index.ts:198](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L198)
 
 Line-chart-mode polyline stroke width in px, also the loading line's. Defaults to 1.5.
 
@@ -398,7 +398,7 @@ Line-chart-mode polyline stroke width in px, also the loading line's. Defaults t
 optional minPriceRangeRatio?: number;
 ```
 
-Source: [types/src/index.ts:303](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L303)
+Source: [types/src/index.ts:304](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L304)
 
 Narrowest auto-fit range as a fraction of the mid price (0.02 = ±1%); omit for none.
 
@@ -410,7 +410,7 @@ Narrowest auto-fit range as a fraction of the mid price (0.02 = ±1%); omit for 
 optional priceDecimals?: number;
 ```
 
-Source: [types/src/index.ts:301](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L301)
+Source: [types/src/index.ts:302](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L302)
 
 Fixed decimals for every price label and badge (0–12); omit for automatic.
 
@@ -422,7 +422,7 @@ Fixed decimals for every price label and badge (0–12); omit for automatic.
 optional priceIndicatorBadgeText?: VroomColor;
 ```
 
-Source: [types/src/index.ts:273](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L273)
+Source: [types/src/index.ts:274](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L274)
 
 Text on the current-price badge in the y-axis strip. Defaults to
 `badgeText`. Useful when `accentBull` / `accentBear` are light enough that
@@ -436,7 +436,7 @@ the shared badge text doesn't read against them.
 optional priceIndicatorDashGap?: number;
 ```
 
-Source: [types/src/index.ts:255](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L255)
+Source: [types/src/index.ts:256](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L256)
 
 Gap in px between the current-price indicator's dashes. Defaults to 2; 0
 draws a solid line.
@@ -451,7 +451,7 @@ Like `priceIndicatorDashLength`, this is the gap you see, caps included.
 optional priceIndicatorDashLength?: number;
 ```
 
-Source: [types/src/index.ts:248](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L248)
+Source: [types/src/index.ts:249](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L249)
 
 Dash length in px of the current-price indicator's dashed line. Defaults to 2.
 
@@ -466,7 +466,7 @@ on, the round ends are taken out of it rather than added to it.
 optional priceIndicatorLineOpacity?: number;
 ```
 
-Source: [types/src/index.ts:265](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L265)
+Source: [types/src/index.ts:266](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L266)
 
 Opacity of the current-price indicator's dashed line, from 0 to 1. Defaults
 to 1.
@@ -482,7 +482,7 @@ gets fainter still. The price badge keeps the accent's own alpha.
 optional priceIndicatorLineWidth?: number;
 ```
 
-Source: [types/src/index.ts:257](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L257)
+Source: [types/src/index.ts:258](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L258)
 
 Stroke width in px of the current-price indicator's dashed line. Defaults to 1.
 
@@ -494,7 +494,7 @@ Stroke width in px of the current-price indicator's dashed line. Defaults to 1.
 optional priceIndicatorRoundCap?: boolean;
 ```
 
-Source: [types/src/index.ts:267](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L267)
+Source: [types/src/index.ts:268](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L268)
 
 Round the ends of the current-price indicator's dashes. Defaults to `false`.
 
@@ -506,7 +506,7 @@ Round the ends of the current-price indicator's dashes. Defaults to `false`.
 optional showXAxis?: boolean;
 ```
 
-Source: [types/src/index.ts:299](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L299)
+Source: [types/src/index.ts:300](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L300)
 
 Show the time (x) axis strip along the bottom. Defaults to `true`.
 
@@ -521,7 +521,7 @@ grows into it, and the time labels and crosshair time badge fade first.
 optional showYAxis?: boolean;
 ```
 
-Source: [types/src/index.ts:286](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L286)
+Source: [types/src/index.ts:287](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L287)
 
 Show the price (y) axis strip down the right edge. Defaults to `true`.
 
@@ -542,7 +542,7 @@ scaled by dragging it.
 optional simpleCrosshairBadgeFontSize?: number;
 ```
 
-Source: [types/src/index.ts:155](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L155)
+Source: [types/src/index.ts:156](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L156)
 
 Text size on the simple crosshair's capsule time badge, in CSS px; the
 capsule scales with it. Omit for 15, or pass 0 to follow `badgeFontSize`.
@@ -555,7 +555,7 @@ capsule scales with it. Omit for 15, or pass 0 to follow `badgeFontSize`.
 optional skeleton?: VroomColor;
 ```
 
-Source: [types/src/index.ts:195](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L195)
+Source: [types/src/index.ts:196](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L196)
 
 The line drawn across the plot while loading (see the `loading` prop).
 Defaults to inheriting `axisText`, the tone Liveline draws its loading
@@ -576,7 +576,7 @@ line mode.
 optional volumeRadius?: number;
 ```
 
-Source: [types/src/index.ts:132](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L132)
+Source: [types/src/index.ts:133](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L133)
 
 Corner radius (px) of the *top* of volume bars. Defaults to 0 (square).
 
@@ -593,7 +593,7 @@ styling. This still applies when `volume.radius` is omitted.
 optional wickBear?: VroomColor;
 ```
 
-Source: [types/src/index.ts:119](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L119)
+Source: [types/src/index.ts:120](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L120)
 
 Down candle wick color. Defaults to the bear fill color.
 
@@ -605,7 +605,7 @@ Down candle wick color. Defaults to the bear fill color.
 optional wickBull?: VroomColor;
 ```
 
-Source: [types/src/index.ts:117](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L117)
+Source: [types/src/index.ts:118](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L118)
 
 Up candle wick color. Defaults to the bull fill color.
 
@@ -617,7 +617,7 @@ Up candle wick color. Defaults to the bull fill color.
 optional wickRoundCap?: boolean;
 ```
 
-Source: [types/src/index.ts:125](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L125)
+Source: [types/src/index.ts:126](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L126)
 
 Round the wick end caps. Defaults to false.
 
@@ -629,7 +629,7 @@ Round the wick end caps. Defaults to false.
 optional wickWidth?: number;
 ```
 
-Source: [types/src/index.ts:121](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L121)
+Source: [types/src/index.ts:122](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L122)
 
 Wick stroke width in px (applies to both up and down wicks). Defaults to 1.
 
@@ -641,7 +641,7 @@ Wick stroke width in px (applies to both up and down wicks). Defaults to 1.
 optional yAxisFade?: boolean;
 ```
 
-Source: [types/src/index.ts:292](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L292)
+Source: [types/src/index.ts:293](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L293)
 
 Run the price series on under the y-axis strip, fading it out to the right
 edge, instead of stopping it at the strip. Defaults to `false`. The labels

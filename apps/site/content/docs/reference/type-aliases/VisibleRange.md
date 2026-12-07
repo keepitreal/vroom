@@ -10,7 +10,7 @@ type VisibleRange = {
 };
 ```
 
-Source: [types/src/index.ts:307](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L307)
+Source: [types/src/index.ts:308](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L308)
 
 A time window over the candle data, as Unix epoch milliseconds.
 
@@ -22,7 +22,7 @@ A time window over the candle data, as Unix epoch milliseconds.
 endMs: number;
 ```
 
-Source: [types/src/index.ts:311](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L311)
+Source: [types/src/index.ts:312](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L312)
 
 Window end (inclusive), Unix epoch milliseconds.
 
@@ -34,6 +34,6 @@ Window end (inclusive), Unix epoch milliseconds.
 startMs: number;
 ```
 
-Source: [types/src/index.ts:309](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L309)
+Source: [types/src/index.ts:310](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L310)
 
 Window start (inclusive), Unix epoch milliseconds.

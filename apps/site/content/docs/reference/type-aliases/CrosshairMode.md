@@ -7,7 +7,7 @@ description: "Which crosshair hover, long-press and press-drag raise."
 type CrosshairMode = "advanced" | "simple" | "none";
 ```
 
-Source: [types/src/index.ts:1121](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1121)
+Source: [types/src/index.ts:1122](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1122)
 
 Which crosshair hover, long-press and press-drag raise.
   'advanced' — default: vertical and horizontal lines, a ring where they

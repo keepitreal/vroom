@@ -29,8 +29,7 @@ import {
   type ChartControls,
 } from '@vroomchart/react';
 import {
-  createLiquidationHeatmapHoverHandler,
-  liquidationHeatmap,
+  createLiquidationHeatmap,
   type LiquidationHeatmapHoverEvent,
   type LiquidationHeatmapPalette,
 } from '@vroomchart/liquidation-heatmap';
@@ -1365,23 +1364,30 @@ export function App() {
     () => (showLiquidationHeatmap ? makeLiquidationHeatmap(candles) : null),
     [showLiquidationHeatmap, candles],
   );
-  const liqHoverHandler = useMemo(
+  const liqHeatmapController = useMemo(
     () =>
       demoLiqHeatmap
-        ? createLiquidationHeatmapHoverHandler(demoLiqHeatmap, (event) => {
+        ? createLiquidationHeatmap(demoLiqHeatmap, { palette: liquidationPalette })
+        : null,
+    [demoLiqHeatmap, liquidationPalette],
+  );
+  const liqHoverHandler = useMemo(
+    () =>
+      liqHeatmapController
+        ? liqHeatmapController.onCrosshair((event) => {
             setLiqHover(event.active ? event : null);
           })
         : null,
-    [demoLiqHeatmap],
+    [liqHeatmapController],
   );
   const effectiveIndicatorProps = useMemo(
     () => ({
       ...indicatorProps,
-      indicators: demoLiqHeatmap
-        ? [liquidationHeatmap(demoLiqHeatmap, { palette: liquidationPalette }), ...indicatorProps.indicators]
+      indicators: liqHeatmapController
+        ? [liqHeatmapController.indicator, ...indicatorProps.indicators]
         : indicatorProps.indicators,
     }),
-    [indicatorProps, demoLiqHeatmap, liquidationPalette],
+    [indicatorProps, liqHeatmapController],
   );
   const activeCount = enabledCount(indicators);
 

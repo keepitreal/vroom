@@ -20,7 +20,7 @@ type PriceLine = {
 };
 ```
 
-Source: [types/src/index.ts:829](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L829)
+Source: [types/src/index.ts:830](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L830)
 
 A consumer-supplied horizontal status line at a fixed price — the primitive
 behind resting limit orders, take-profits, stop-losses and liquidation levels.
@@ -43,7 +43,7 @@ simply by leaving your `priceLines` state unchanged.
 optional axisLabel?: boolean;
 ```
 
-Source: [types/src/index.ts:870](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L870)
+Source: [types/src/index.ts:871](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L871)
 
 Show the price badge in the y-axis strip. Default true.
 
@@ -55,7 +55,7 @@ Show the price badge in the y-axis strip. Default true.
 optional badgeTextColor?: VroomColor;
 ```
 
-Source: [types/src/index.ts:851](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L851)
+Source: [types/src/index.ts:852](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L852)
 
 Text on this line's filled pieces: the y-axis price badge and the
 `quantity` pill. Defaults to `theme.badgeText`. Set it when `color` is
@@ -69,7 +69,7 @@ light enough that the shared badge text doesn't read against it.
 optional closable?: boolean;
 ```
 
-Source: [types/src/index.ts:866](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L866)
+Source: [types/src/index.ts:867](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L867)
 
 Show the close button on this line. Defaults to true, but the button only
 ever renders if you also pass `onPriceLineClose` — set this to false to opt a
@@ -83,7 +83,7 @@ single line out (e.g. a liquidation level the user can't dismiss).
 optional color?: VroomColor;
 ```
 
-Source: [types/src/index.ts:845](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L845)
+Source: [types/src/index.ts:846](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L846)
 
 Line, border, body text and close-icon color, and the fill of the
 `quantity` pill and the y-axis price badge. Defaults to a soft red.
@@ -96,7 +96,7 @@ Line, border, body text and close-icon color, and the fill of the
 optional draggable?: boolean;
 ```
 
-Source: [types/src/index.ts:860](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L860)
+Source: [types/src/index.ts:861](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L861)
 
 Let the user drag this line vertically to a new price. Default false.
 Pair with `onPriceLineDragEnd` to commit the move.
@@ -109,7 +109,7 @@ Pair with `onPriceLineDragEnd` to commit the move.
 optional extendLeft?: boolean;
 ```
 
-Source: [types/src/index.ts:868](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L868)
+Source: [types/src/index.ts:869](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L869)
 
 Extend the line to the pane's left edge. Default true.
 
@@ -121,7 +121,7 @@ Extend the line to the pane's left edge. Default true.
 id: string;
 ```
 
-Source: [types/src/index.ts:831](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L831)
+Source: [types/src/index.ts:832](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L832)
 
 Stable unique id, echoed back by every callback.
 
@@ -133,7 +133,7 @@ Stable unique id, echoed back by every callback.
 optional lineStyle?: "solid" | "dotted" | "dashed";
 ```
 
-Source: [types/src/index.ts:855](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L855)
+Source: [types/src/index.ts:856](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L856)
 
 Line style. Default `'dotted'`, matching the current-price indicator.
 
@@ -145,7 +145,7 @@ Line style. Default `'dotted'`, matching the current-price indicator.
 price: number;
 ```
 
-Source: [types/src/index.ts:833](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L833)
+Source: [types/src/index.ts:834](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L834)
 
 Where the line sits on the price scale.
 
@@ -157,7 +157,7 @@ Where the line sits on the price scale.
 optional quantity?: string;
 ```
 
-Source: [types/src/index.ts:840](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L840)
+Source: [types/src/index.ts:841](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L841)
 
 Trailing segment, drawn as a pill filled with `color` so size reads at a
 glance (e.g. `'x 5.206'`). Its text is `badgeTextColor`. Omit to hide it.
@@ -170,7 +170,7 @@ glance (e.g. `'x 5.206'`). Its text is `badgeTextColor`. Omit to hide it.
 optional text?: string;
 ```
 
-Source: [types/src/index.ts:835](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L835)
+Source: [types/src/index.ts:836](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L836)
 
 Body label — render whatever you like (e.g. `'Limit Buy @ 13.79'`).
 
@@ -182,6 +182,6 @@ Body label — render whatever you like (e.g. `'Limit Buy @ 13.79'`).
 optional width?: number;
 ```
 
-Source: [types/src/index.ts:853](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L853)
+Source: [types/src/index.ts:854](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L854)
 
 Stroke width in px. Default 1.

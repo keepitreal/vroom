@@ -5,6 +5,7 @@ import {
   buildLiquidationHeatmapState,
   createLiquidationHeatmapHoverHandler,
   liquidationHeatmap,
+  createLiquidationHeatmap,
   lookupLiquidationHeatmapCell,
   type LiquidationHeatmapData,
   type LiquidationHeatmapHoverEvent,
@@ -165,6 +166,27 @@ describe('buildLiquidationHeatmapState', () => {
     expect(state.columns[0].sortedBins[0].longNotional).toBe(4_000_000);
     expect(state.columns[0].sortedBins[0].longCount).toBe(15);
   });
+
+  it('aligns timeGroupFactor buckets by timestamp across gaps', () => {
+    const base = 1_700_000_100_000; // aligned to 2*STEP (600_000)
+    const gapped: LiquidationHeatmapData = {
+      priceStep: 100,
+      columnStepMs: STEP,
+      columns: [
+        { timeMs: base, bins: [{ price: 50_000, longNotional: 1_000_000, shortNotional: 0 }] },
+        // Skip 1 bucket (2*STEP), jump to base + 4*STEP
+        { timeMs: base + 4 * STEP, bins: [{ price: 50_000, longNotional: 2_000_000, shortNotional: 0 }] },
+      ],
+    };
+    const state = buildLiquidationHeatmapState(
+      gapped,
+      { timeGroupFactor: 2, extendLatest: false },
+      STEP,
+    );
+    expect(state.columns).toHaveLength(2);
+    expect(state.columns[0].startMs).toBe(Math.floor(base / (2 * STEP)) * (2 * STEP));
+    expect(state.columns[1].startMs - state.columns[0].startMs).toBe(4 * STEP);
+  });
 });
 
 describe('liquidationHeatmap indicator plugin', () => {
@@ -178,6 +200,65 @@ describe('liquidationHeatmap indicator plugin', () => {
     expect(scene[0].id).toBe('cells');
     expect(scene[0].slot).toBe('underCandles');
     expect(scene[0].primitives.length).toBeGreaterThan(0);
+  });
+
+  it('invalidates indicator.key on value-only updates in non-last columns', () => {
+    const d1 = makeSampleData();
+    const d2 = makeSampleData();
+    d2.columns[0].bins[0].longNotional = 9_999_999;
+    expect(liquidationHeatmap(d1).key).not.toBe(liquidationHeatmap(d2).key);
+  });
+
+  it('resolves readout by candle timestamp rather than column array index', () => {
+    // 5 candles per heatmap column (1m candles, 5m columns)
+    const oneMin = 60_000;
+    const candles: Candle[] = Array.from({ length: 15 }, (_, i) => ({
+      timeMs: T0 + i * oneMin,
+      open: 60_000,
+      high: 60_100,
+      low: 59_900,
+      close: 60_050,
+      volume: 10,
+    }));
+    const indicator = liquidationHeatmap(makeSampleData(), { extendLatest: false });
+    const ctx = { candles, stepMs: oneMin, theme: THEME };
+    const state = indicator.compute(ctx);
+    // Candle index 2 is T0 + 2m -> still inside column 0 (peak 10_000_000), not column 2!
+    expect(indicator.readout?.(state, 2)).toEqual([{ label: 'Liq Peak', value: 10_000_000 }]);
+    // Candle index 7 is T0 + 7m -> inside column 1 (peak 5_000_000)
+    expect(indicator.readout?.(state, 7)).toEqual([{ label: 'Liq Peak', value: 5_000_000 }]);
+  });
+
+  it('createLiquidationHeatmap shares config/state between indicator and hover', () => {
+    const data: LiquidationHeatmapData = {
+      priceStep: 100,
+      columnStepMs: STEP,
+      columns: [
+        {
+          timeMs: T0,
+          bins: [
+            { price: 50_000, longNotional: 10_000_000, shortNotional: 0 },
+            { price: 50_100, longNotional: 5_000_000, shortNotional: 0 },
+            // Below minIntensityRatio (0.02): 100_000 / 15_000_000 = 0.0067
+            { price: 52_000, longNotional: 100_000, shortNotional: 0 },
+          ],
+        },
+      ],
+    };
+    const heatmap = createLiquidationHeatmap(data, {
+      priceGroupFactor: 2,
+      minIntensityRatio: 0.05,
+      intensityCapPercentile: 1,
+    });
+    const ctx = { candles: makeCandles(2), stepMs: STEP, theme: THEME };
+    heatmap.indicator.compute(ctx);
+    // Merged 50_000..50_200 bin has 15_000_000 total notional
+    const hit = heatmap.lookup(T0 + 1000, 50_150);
+    expect(hit).not.toBeNull();
+    expect(hit?.priceRange).toEqual({ bottom: 50_000, top: 50_200 });
+    expect(hit?.totalNotional).toBe(15_000_000);
+    // Filtered-out low-intensity bin returns null so tooltip does not fire over empty space
+    expect(heatmap.lookup(T0 + 1000, 52_050)).toBeNull();
   });
 });
 

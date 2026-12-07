@@ -79,13 +79,14 @@ export type CrosshairEvent = {
   /**
    * Crosshair intersection in logical px relative to the chart element's
    * top-left — anchor a floating tooltip to it (same coordinate space as
-   * `FootprintEvent.badge`). Null when inactive or unprojected.
+   * `FootprintEvent.badge`). Web only. Null when inactive, unprojected, or
+   * over an indicator sub-pane.
    */
   point?: { x: number; y: number } | null;
   /**
    * The plot area the crosshair sits in, for choosing which side of `point` a
-   * floating tooltip fits on (same convention as `FootprintEvent.pane`). Null
-   * when inactive.
+   * floating tooltip fits on (same convention as `FootprintEvent.pane`). Web
+   * only. Null when inactive or over an indicator sub-pane.
    */
   pane?: PlotRect | null;
 };

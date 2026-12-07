@@ -3,6 +3,7 @@ import type { CrosshairEvent } from '@vroomchart/types';
 import {
   binTotalNotional,
   buildLiquidationHeatmapState,
+  findColumnAtTime,
   type LiquidationHeatmapState,
 } from './compute';
 import type { LiquidationHeatmapConfig } from './config';
@@ -28,28 +29,6 @@ function emptyHoverEvent(
     point: null,
     pane: null,
   };
-}
-
-/**
- * Find the prepared column containing `timeMs` via binary search.
- */
-function findColumnAtTime(state: LiquidationHeatmapState, timeMs: number) {
-  const cols = state.columns;
-  let lo = 0;
-  let hi = cols.length - 1;
-  let candidate = -1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (cols[mid].startMs <= timeMs) {
-      candidate = mid;
-      lo = mid + 1;
-    } else {
-      hi = mid - 1;
-    }
-  }
-  if (candidate < 0) return null;
-  const col = cols[candidate];
-  return timeMs >= col.startMs && timeMs < col.endMs ? col : null;
 }
 
 /**
@@ -79,7 +58,9 @@ function findBinAtPrice(
 }
 
 /**
- * Look up the liquidation heatmap cell at `(timeMs, price)` in O(log C + log B).
+ * Look up the visible liquidation heatmap cell at `(timeMs, price)` in
+ * O(log C + log B). Returns `null` for cells filtered out by
+ * `minIntensityRatio` so hover tooltips never appear over undrawn space.
  */
 export function lookupLiquidationHeatmapCell(
   source: LiquidationHeatmapData | LiquidationHeatmapState,
@@ -90,7 +71,7 @@ export function lookupLiquidationHeatmapCell(
   if (!Number.isFinite(timeMs) || !Number.isFinite(price)) return null;
   const state =
     'rects' in source ? source : buildLiquidationHeatmapState(source, config);
-  if (state.priceStep <= 0 || state.columns.length === 0) return null;
+  if (state.priceStep <= 0 || state.intensityCap <= 0 || state.columns.length === 0) return null;
 
   const col = findColumnAtTime(state, timeMs);
   if (!col) return null;
@@ -99,8 +80,9 @@ export function lookupLiquidationHeatmapCell(
   if (!bin) return null;
 
   const totalNotional = binTotalNotional(bin);
-  const intensity =
-    state.intensityCap > 0 ? Math.min(1, totalNotional / state.intensityCap) : 0;
+  const ratio = totalNotional / state.intensityCap;
+  if (ratio < state.minIntensityRatio) return null;
+  const intensity = Math.min(1, ratio);
 
   return {
     column: col.column,
@@ -114,46 +96,45 @@ export function lookupLiquidationHeatmapCell(
 }
 
 /**
- * Build a `VroomChart` `onCrosshair` adapter that resolves hovered liquidation
- * heatmap cells and emits deduplicated `LiquidationHeatmapHoverEvent` updates
- * (`'show'`, `'move'`, `'hide'`) with `point` and `pane` coordinates for
- * host-rendered floating tooltips.
+ * Internal helper that builds an `onCrosshair` adapter backed by a live state
+ * getter so `createLiquidationHeatmap` can share the exact state computed by
+ * the chart's indicator.
  */
-export function createLiquidationHeatmapHoverHandler(
-  data: LiquidationHeatmapData,
+export function createLiquidationHeatmapHoverHandlerFromState(
+  getState: () => LiquidationHeatmapState,
   onHover: (event: LiquidationHeatmapHoverEvent) => void,
-  config?: LiquidationHeatmapConfig,
 ): (event: CrosshairEvent) => void {
-  const state = buildLiquidationHeatmapState(data, config);
   let active = false;
   let lastTimeMs: number | null = null;
   let lastPrice: number | null = null;
   let lastPointX: number | null = null;
   let lastPointY: number | null = null;
 
+  const hide = () => {
+    if (!active) return;
+    active = false;
+    lastTimeMs = null;
+    lastPrice = null;
+    lastPointX = null;
+    lastPointY = null;
+    onHover(emptyHoverEvent('hide'));
+  };
+
   return (event: CrosshairEvent) => {
-    if (!event.active || event.reason === 'hide' || event.timeMs == null || event.price == null) {
-      if (active) {
-        active = false;
-        lastTimeMs = null;
-        lastPrice = null;
-        lastPointX = null;
-        lastPointY = null;
-        onHover(emptyHoverEvent('hide'));
-      }
+    if (
+      !event.active ||
+      event.reason === 'hide' ||
+      event.indicator != null ||
+      event.timeMs == null ||
+      event.price == null
+    ) {
+      hide();
       return;
     }
 
-    const hit = lookupLiquidationHeatmapCell(state, event.timeMs, event.price);
+    const hit = lookupLiquidationHeatmapCell(getState(), event.timeMs, event.price);
     if (!hit) {
-      if (active) {
-        active = false;
-        lastTimeMs = null;
-        lastPrice = null;
-        lastPointX = null;
-        lastPointY = null;
-        onHover(emptyHoverEvent('hide'));
-      }
+      hide();
       return;
     }
 
@@ -190,4 +171,22 @@ export function createLiquidationHeatmapHoverHandler(
       pane: event.pane ?? null,
     });
   };
+}
+
+/**
+ * Build a `VroomChart` `onCrosshair` adapter that resolves hovered liquidation
+ * heatmap cells and emits deduplicated `LiquidationHeatmapHoverEvent` updates
+ * (`'show'`, `'move'`, `'hide'`) with `point` and `pane` coordinates for
+ * host-rendered floating tooltips.
+ *
+ * When pairing with `liquidationHeatmap`, prefer `createLiquidationHeatmap`
+ * so the indicator and hover handler share one config and computed state.
+ */
+export function createLiquidationHeatmapHoverHandler(
+  data: LiquidationHeatmapData,
+  onHover: (event: LiquidationHeatmapHoverEvent) => void,
+  config?: LiquidationHeatmapConfig,
+): (event: CrosshairEvent) => void {
+  const state = buildLiquidationHeatmapState(data, config);
+  return createLiquidationHeatmapHoverHandlerFromState(() => state, onHover);
 }

@@ -1219,7 +1219,7 @@ export function useGestures(
       lastCrosshairPane = pane;
       let point: { x: number; y: number } | null = null;
       let plotPane: CrosshairEvent['pane'] = null;
-      if (reason !== 'hide') {
+      if (reason !== 'hide' && indicator == null) {
         const rect = el.getBoundingClientRect();
         const metrics = h.getAxisMetrics();
         const right = Math.max(0, rect.width - metrics.yAxisWidth);

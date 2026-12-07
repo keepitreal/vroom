@@ -10,7 +10,7 @@ type PositionLevel = {
 };
 ```
 
-Source: [types/src/index.ts:555](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L555)
+Source: [types/src/index.ts:556](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L556)
 
 A price level of a position and where it sits on screen.
 
@@ -22,7 +22,7 @@ A price level of a position and where it sits on screen.
 price: number;
 ```
 
-Source: [types/src/index.ts:556](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L556)
+Source: [types/src/index.ts:557](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L557)
 
 ***
 
@@ -32,6 +32,6 @@ Source: [types/src/index.ts:556](https://github.com/keepitreal/vroom/blob/main/p
 y: number;
 ```
 
-Source: [types/src/index.ts:558](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L558)
+Source: [types/src/index.ts:559](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L559)
 
 CSS px from the top of the chart container.

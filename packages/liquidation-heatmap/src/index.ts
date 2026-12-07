@@ -1,13 +1,15 @@
 // @vroomchart/liquidation-heatmap — 2D liquidation heatmap overlay and hover
 // lookup as a plugin for the chart's `indicators` prop:
 //
+//   const heatmap = createLiquidationHeatmap(data, { palette: 'viridis' });
 //   <VroomChart
 //     candles={candles}
-//     indicators={[liquidationHeatmap(data, { palette: 'viridis' })]}
-//     onCrosshair={createLiquidationHeatmapHoverHandler(data, setHover)}
+//     indicators={[heatmap.indicator]}
+//     onCrosshair={heatmap.onCrosshair(setHover)}
 //   />
 
-export { liquidationHeatmap } from './liquidationHeatmap';
+export { createLiquidationHeatmap, liquidationHeatmap } from './liquidationHeatmap';
+export type { LiquidationHeatmapController } from './liquidationHeatmap';
 export { buildLiquidationHeatmapState } from './compute';
 export type { LiquidationHeatmapState, PreparedColumn } from './compute';
 export {
