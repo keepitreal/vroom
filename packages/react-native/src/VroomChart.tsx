@@ -19,6 +19,7 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useCallback, useState, useMemo } from 'react';
 import { PixelRatio, Platform, View, type LayoutChangeEvent } from 'react-native';
+import { createTransitionScheduler, type TransitionScheduler } from './transitionScheduler';
 import {
   AlphaType,
   Canvas,
@@ -398,9 +399,11 @@ export function VroomChart(props: VroomChartProps) {
   // The interval morph starts inside the data effect (it needs the pre-swap
   // capture) but repaints every frame, so it writes straight into the SV rather
   // than through React state — the same bypass the gesture handlers use.
+  const maybeStartAnimRef = useRef<() => void>(() => {});
   const onFrame = useCallback(
     (p: ChartFrame) => {
       applyFrame(p);
+      maybeStartAnimRef.current();
     },
     [applyFrame],
   );
@@ -559,9 +562,10 @@ export function VroomChart(props: VroomChartProps) {
   // update the picture, and self-stops when fades settle. Android only: on iOS
   // the UI thread runs it (uiFrameLoop.ts).
   const animRaf = useRef<number | null>(null);
+  const transitionsRef = useRef<TransitionScheduler | null>(null);
   const animTick = useCallback(() => {
     animRaf.current = null;
-    if (!handle) return;
+    if (!handle || transitionsRef.current?.isActive()) return;
     const next = handle.render();
     if (next) applyFrame(next);
     if (handle.isAnimating()) {
@@ -569,11 +573,26 @@ export function VroomChart(props: VroomChartProps) {
     }
   }, [handle, applyFrame]);
   const maybeStartAnim = useCallback(() => {
-    if (animRaf.current != null) return;
+    if (animRaf.current != null || transitionsRef.current?.isActive()) return;
     if (!handle?.isAnimating()) return;
     if (uiFrames) uiFrames();
     else animRaf.current = requestAnimationFrame(animTick);
   }, [handle, animTick, uiFrames]);
+  maybeStartAnimRef.current = maybeStartAnim;
+  const transitions = useMemo(() => {
+    if (!handle) return null;
+    return createTransitionScheduler(
+      () => {
+        const p = handle.render();
+        if (p) applyFrame(p);
+      },
+      () => {
+        maybeStartAnimRef.current();
+      },
+    );
+  }, [handle, applyFrame]);
+  transitionsRef.current = transitions;
+  useEffect(() => () => transitions?.cancelAll(), [transitions]);
   useEffect(() => {
     return () => {
       if (animRaf.current != null) {
@@ -680,14 +699,13 @@ export function VroomChart(props: VroomChartProps) {
   // a (collapse, fade) blend and push a fresh picture into the SV each frame — the
   // JS side owns the eased clock (see plan). A fresh handle snaps to the target;
   // transitionMs=0 snaps. Mirrors the web driver in react/src/useChartCore.ts.
-  const morphRaf = useRef<number | null>(null);
   const morphFade = useRef<number | null>(null);
   const morphHandle = useRef<typeof handle>(null);
   // In a ref so changing the curve mid-animation doesn't restart the clock.
   const easingRef = useRef(transitionEasing);
   easingRef.current = transitionEasing;
   useEffect(() => {
-    if (!handle) return undefined;
+    if (!handle || !transitions) return undefined;
     const target = chartType === 'line' ? 1 : 0;
 
     // Every exit below hands off to maybeStartAnim. Landing in line mode turns
@@ -712,10 +730,7 @@ export function VroomChart(props: VroomChartProps) {
       return undefined;
     }
 
-    if (morphRaf.current != null) {
-      cancelAnimationFrame(morphRaf.current);
-      morphRaf.current = null;
-    }
+    transitions.cancel('morph');
     const dur = Math.max(0, transitionMs ?? 300);
     // Reduced motion lands the chart type at once, like transitionMs={0}.
     if (dur === 0 || reduceMotion) {
@@ -729,37 +744,27 @@ export function VroomChart(props: VroomChartProps) {
 
     const from = morphFade.current;
     let startTs: number | null = null;
-    const step = (now: number) => {
+    transitions.start('morph', (now) => {
       if (startTs == null) startTs = now;
       const prog = Math.min(1, (now - startTs) / dur);
-      const fade = from + (target - from) * ease(easingRef.current, prog);
-      morphFade.current = fade;
-      handle.setMorph(fade, fade);
-      const p = handle.render();
-      if (p) applyFrame(p);
       if (prog < 1) {
-        morphRaf.current = requestAnimationFrame(step);
-      } else {
-        morphRaf.current = null;
-        morphFade.current = target;
-        handle.setChartType(target); // lock the exact endpoint
-        const q = handle.render();
-        if (q) applyFrame(q);
-        maybeStartAnim();
+        const fade = from + (target - from) * ease(easingRef.current, prog);
+        morphFade.current = fade;
+        handle.setMorph(fade, fade);
+        return true;
       }
-    };
-    morphRaf.current = requestAnimationFrame(step);
+      morphFade.current = target;
+      handle.setChartType(target); // lock the exact endpoint
+      return false;
+    });
 
     return () => {
-      if (morphRaf.current != null) {
-        cancelAnimationFrame(morphRaf.current);
-        morphRaf.current = null;
-      }
+      transitions.cancel('morph');
     };
     // maybeStartAnim is memoized on [handle, animTick] and animTick on
     // [handle, applyFrame], both already deps here — so it adds no new restarts
     // of this clock.
-  }, [handle, chartType, transitionMs, reduceMotion, applyFrame, maybeStartAnim]);
+  }, [handle, transitions, chartType, transitionMs, reduceMotion, applyFrame, maybeStartAnim]);
 
   useEffect(() => {
     if (!handle) return;
@@ -789,10 +794,9 @@ export function VroomChart(props: VroomChartProps) {
   // *linear* progress plus the curve; pre-easing here would compound the two.
   // Hiding drives 0→1, revealing 1→0, which is the same cascade backwards.
   // Mirrors the web driver in react/src/useChartCore.ts.
-  const volumeRaf = useRef<number | null>(null);
   const volumeHandle = useRef<typeof handle>(null);
   useEffect(() => {
-    if (!handle) return undefined;
+    if (!handle || !transitions) return undefined;
     const target = (volume?.enabled ?? true) ? 0 : 1;
     const easing = easingIndex(easingRef.current);
 
@@ -812,10 +816,7 @@ export function VroomChart(props: VroomChartProps) {
       return undefined;
     }
 
-    if (volumeRaf.current != null) {
-      cancelAnimationFrame(volumeRaf.current);
-      volumeRaf.current = null;
-    }
+    transitions.cancel('volume');
 
     const dur = Math.max(0, transitionMs ?? 300);
     if (dur === 0 || reduceMotion) {
@@ -831,32 +832,22 @@ export function VroomChart(props: VroomChartProps) {
     // instead of jumping. A partial trip covers less ground in the same time.
     const from = volumeCollapseRef.current.t;
     let startTs: number | null = null;
-    const step = (now: number) => {
+    transitions.start('volume', (now) => {
       if (startTs == null) startTs = now;
       const prog = Math.min(1, (now - startTs) / dur);
       const t = prog < 1 ? from + (target - from) * prog : target;
       const kind = easingIndex(easingRef.current);
       volumeCollapseRef.current = { t, easing: kind };
       handle.setVolumeCollapse(t, kind);
-      const p = handle.render();
-      if (p) applyFrame(p);
-      if (prog < 1) {
-        volumeRaf.current = requestAnimationFrame(step);
-      } else {
-        volumeRaf.current = null;
-        maybeStartAnim();
-      }
-    };
-    volumeRaf.current = requestAnimationFrame(step);
+      return prog < 1;
+    });
 
     return () => {
-      if (volumeRaf.current != null) {
-        cancelAnimationFrame(volumeRaf.current);
-        volumeRaf.current = null;
-      }
+      transitions.cancel('volume');
     };
   }, [
     handle,
+    transitions,
     volume?.enabled,
     transitionMs,
     reduceMotion,
@@ -870,13 +861,12 @@ export function VroomChart(props: VroomChartProps) {
   // scalar. Both axes ride one clock so toggling them together stays in step.
   // This one moves the *layout* — the plot reflows into the reclaimed space
   // every frame. Mirrors the web driver in react/src/useChartCore.ts.
-  const axisRaf = useRef<number | null>(null);
   const axisHandle = useRef<typeof handle>(null);
   const axisCollapse = useRef<{ y: number; x: number } | null>(null);
   const showYAxis = theme?.showYAxis ?? true;
   const showXAxis = theme?.showXAxis ?? true;
   useEffect(() => {
-    if (!handle) return undefined;
+    if (!handle || !transitions) return undefined;
     const targetY = showYAxis ? 0 : 1;
     const targetX = showXAxis ? 0 : 1;
 
@@ -899,10 +889,7 @@ export function VroomChart(props: VroomChartProps) {
       return undefined;
     }
 
-    if (axisRaf.current != null) {
-      cancelAnimationFrame(axisRaf.current);
-      axisRaf.current = null;
-    }
+    transitions.cancel('axis');
 
     const dur = Math.max(0, transitionMs ?? 300);
     if (dur === 0 || reduceMotion) {
@@ -917,7 +904,7 @@ export function VroomChart(props: VroomChartProps) {
     // From wherever the last frame left off, so toggling mid-flight reverses
     // instead of jumping.
     let startTs: number | null = null;
-    const step = (now: number) => {
+    transitions.start('axis', (now) => {
       if (startTs == null) startTs = now;
       const prog = Math.min(1, (now - startTs) / dur);
       const e = ease(easingRef.current, prog);
@@ -925,25 +912,15 @@ export function VroomChart(props: VroomChartProps) {
       const x = prog < 1 ? fromX + (targetX - fromX) * e : targetX;
       axisCollapse.current = { y, x };
       handle.setAxisCollapse(y, x);
-      const p = handle.render();
-      if (p) applyFrame(p);
-      if (prog < 1) {
-        axisRaf.current = requestAnimationFrame(step);
-      } else {
-        axisRaf.current = null;
-        maybeStartAnim();
-      }
-    };
-    axisRaf.current = requestAnimationFrame(step);
+      return prog < 1;
+    });
 
     return () => {
-      if (axisRaf.current != null) {
-        cancelAnimationFrame(axisRaf.current);
-        axisRaf.current = null;
-      }
+      transitions.cancel('axis');
     };
   }, [
     handle,
+    transitions,
     showYAxis,
     showXAxis,
     transitionMs,

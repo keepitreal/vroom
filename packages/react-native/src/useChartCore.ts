@@ -746,7 +746,18 @@ export function useChartCore(
     // this snapshot would land on top of them a frame or two later. The morph's
     // frame 0 is pixel-identical to what's on screen, so there's nothing to show
     // in the meantime anyway.
-    if (!morphing) setPicture(h.render());
+    if (!morphing) {
+      const frame = h.render();
+      // Push straight to the host frame sink when available instead of queuing
+      // an async React state commit — otherwise a chartType/volume/axis toggle
+      // in the same render starts morphing immediately and the delayed state
+      // commit overwrites the finished morph with this pre-morph frame on Android.
+      if (onFrameRef.current) {
+        if (frame) onFrameRef.current(frame);
+      } else {
+        setPicture(frame);
+      }
+    }
     // theme/indicators/volume/priceLines/footprints are represented by their
     // *Key deps. chartType is omitted on purpose: only a fresh handle and the
     // price-line morph capture read it, and a later change belongs to
