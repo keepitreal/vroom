@@ -8,10 +8,11 @@ type Drawing =
   | LineDrawing
   | BoxDrawing
   | PencilDrawing
-  | PathDrawing;
+  | PathDrawing
+  | PositionDrawing;
 ```
 
-Source: [types/src/index.ts:503](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L503)
+Source: [types/src/index.ts:510](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L510)
 
 A committed drawing. Pass an array of these via the `drawings` prop to render
 persisted annotations; the chart appends a new one (via `onDrawingComplete`)

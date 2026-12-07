@@ -19,6 +19,8 @@ import type {
   DrawTool,
   Footprint,
   FootprintEvent,
+  PositionDrawing,
+  PositionLayout,
   PriceLine,
 } from '@vroomchart/types';
 import {
@@ -36,6 +38,14 @@ import type {
 
 import { newDrawingAttrs, resolveDrawingStyle } from './drawingStyle';
 import type { IndicatorHost } from './indicatorHost';
+import {
+  POSITION_BODY_PART,
+  applyPositionGeometry,
+  isPositionHandle,
+  makeDefaultPosition,
+  resizePosition,
+  translatePosition,
+} from './position';
 import { simplifyIndices } from './simplify';
 
 type Region = 'chart' | 'price-axis' | 'time-axis' | 'indicator' | 'separator' | 'indicator-axis';
@@ -89,6 +99,8 @@ export type GestureOptions = {
   onDrawingDelete?: (id: string) => void;
   /** Fired on select/deselect and whenever the selection's screen rect moves. */
   onSelectionChange?: (selection: DrawingSelection | null) => void;
+  /** Fired with every position's screen layout whenever it changes. */
+  onPositionLayout?: (positions: PositionLayout[]) => void;
   /** Fired on the undo shortcut (⌘Z / Ctrl+Z). */
   onUndo?: () => void;
   /** Fired on the redo shortcut (⇧⌘Z / Ctrl+Shift+Z / Ctrl+Y). */
@@ -154,7 +166,48 @@ function drawingId(): string {
 // The core's hit-test `part` that means "the body of this shape" (as opposed to
 // a grab handle). See packages/core/src/drawings.h for the full part encoding.
 function bodyPart(type: Drawing['type']): number {
+  if (type === 'position') return POSITION_BODY_PART;
   return type === 'box' ? 4 : type === 'pencil' ? 5 : type === 'path' ? 6 : 2;
+}
+
+// Whether a draw tool places a position, and which side.
+function positionSide(tool: DrawTool | undefined): PositionDrawing['side'] | null {
+  return tool === 'long-position' ? 'long' : tool === 'short-position' ? 'short' : null;
+}
+
+// Every position drawing's on-screen layout, or null when the viewport can't be
+// projected. `live` replaces the stored geometry of the position being edited.
+function positionLayouts(
+  h: VroomChartHandle,
+  list: readonly Drawing[],
+  selectedId: string | null,
+  live: PositionDrawing | null,
+): PositionLayout[] | null {
+  const out: PositionLayout[] = [];
+  for (const stored of list) {
+    if (stored.type !== 'position') continue;
+    const d = live && live.id === stored.id ? live : stored;
+    const a = h.project(d.points[0].timeMs, d.points[0].price);
+    const b = h.project(d.points[1].timeMs, d.points[0].price);
+    if (!a || !b) return null;
+    const level = (price: number) => ({
+      price,
+      y: h.project(d.points[0].timeMs, price)?.y ?? a.y,
+    });
+    out.push({
+      id: d.id,
+      side: d.side,
+      drawing: d,
+      left: Math.min(a.x, b.x),
+      right: Math.max(a.x, b.x),
+      entry: { price: d.points[0].price, y: a.y },
+      targets: d.targets.map(level),
+      stops: d.stops.map(level),
+      selected: d.id === selectedId,
+      dragging: d === live,
+    });
+  }
+  return out;
 }
 
 // Whether a shape holds a variable number of points (vs an exact two-anchor
@@ -181,7 +234,8 @@ function makeDrawing(
   type: Drawing['type'],
   pts: DrawPoint[],
 ): Drawing | null {
-  if (pts.length < 2) return null;
+  // A position carries levels besides its points, so it's never rebuilt here.
+  if (pts.length < 2 || type === 'position') return null;
   const style = {
     ...(base.color != null ? { color: base.color } : {}),
     ...(base.width != null ? { width: base.width } : {}),
@@ -291,6 +345,18 @@ export function useGestures(
     isBox: boolean;
     isPath?: boolean;
   } | null>(null);
+  // A position being reshaped by a handle or moved by its body. `part` is the
+  // hit-test part grabbed (POSITION_BODY_PART for a body drag), `start` the
+  // data coord under the press, `d0` the geometry at the press and `live` what
+  // the core is currently painting.
+  const posEditRef = useRef<{
+    index: number;
+    id: string;
+    part: number;
+    start: DrawPoint;
+    d0: PositionDrawing;
+    live: PositionDrawing;
+  } | null>(null);
   // A whole shape being translated by its body. Line/box restate both anchors
   // absolutely from a0/b0; a pencil or path can't (a whole point list), so it
   // carries `points0` and is driven by relative translateDrawing calls instead.
@@ -361,7 +427,10 @@ export function useGestures(
       index = list.findIndex((d) => d.id === id);
       if (index < 0) selectedIdRef.current = null;
     }
-    h.setSelectedDrawing(index, index >= 0 ? (grabRef.current?.endpoint ?? -1) : -1);
+    const pe = posEditRef.current;
+    const grabbed =
+      grabRef.current?.endpoint ?? (pe && pe.part !== POSITION_BODY_PART ? pe.part : -1);
+    h.setSelectedDrawing(index, index >= 0 ? grabbed : -1);
     scheduleRender();
   }, [handleRef, scheduleRender]);
 
@@ -378,6 +447,19 @@ export function useGestures(
   useEffect(() => {
     resyncEditRef.current = (list) => {
       const h = handleRef.current;
+      const pe = posEditRef.current;
+      if (h && pe) {
+        const index = list.findIndex((d) => d.id === pe.id);
+        if (index < 0) {
+          posEditRef.current = null;
+          if (containerRef.current) containerRef.current.style.cursor = '';
+        } else {
+          pe.index = index;
+          applyPositionGeometry(h, index, pe.live);
+        }
+        applySelection();
+        return;
+      }
       const grab = grabRef.current;
       const drag = dragLineRef.current;
       const edit = grab ?? drag;
@@ -467,6 +549,29 @@ export function useGestures(
     cb(next);
   }, [handleRef]);
 
+  // The last position layouts reported, serialized, so frames that leave every
+  // position where it was stay silent.
+  const lastPositionsRef = useRef('[]');
+
+  // Reports every position's screen layout after each paint, for the same
+  // reasons as reportSelection: pans, zooms, resizes and live edits all move it.
+  const reportPositions = useCallback(() => {
+    const cb = optsRef.current.onPositionLayout;
+    const h = handleRef.current;
+    if (!cb || !h) return;
+    const layouts = positionLayouts(
+      h,
+      optsRef.current.drawings ?? [],
+      selectedIdRef.current,
+      posEditRef.current?.live ?? null,
+    );
+    if (!layouts) return;
+    const key = JSON.stringify(layouts);
+    if (key === lastPositionsRef.current) return;
+    lastPositionsRef.current = key;
+    cb(layouts);
+  }, [handleRef]);
+
   // Crosshair plus button. Open = the crosshair is pinned and the host's menu is
   // up. `plusLast` is the geometry last reported, so post-paint checks only
   // fire 'move' on a real change. The close itself lives in the gesture effect
@@ -520,12 +625,13 @@ export function useGestures(
   useEffect(() => {
     afterPresentRef.current = () => {
       reportSelection();
+      reportPositions();
       reportPlus();
     };
     return () => {
       afterPresentRef.current = null;
     };
-  }, [afterPresentRef, reportSelection, reportPlus]);
+  }, [afterPresentRef, reportSelection, reportPositions, reportPlus]);
 
   const plusEnabled = opts.crosshairButton?.enabled === true;
   useEffect(() => {
@@ -770,6 +876,7 @@ export function useGestures(
         selectedIdRef.current = null;
         grabRef.current = null;
         dragLineRef.current = null;
+        posEditRef.current = null;
         const h = handleRef.current;
         if (h) {
           h.setSelectedDrawing(-1, -1);
@@ -812,7 +919,8 @@ export function useGestures(
       } else if (key === 'c') {
         if (window.getSelection()?.toString()) return; // don't hijack a real text copy
         const d = findSelected();
-        if (!d) return;
+        // Paste rebuilds shapes from points alone, which a position outgrows.
+        if (!d || d.type === 'position') return;
         e.preventDefault();
         const info = handleRef.current?.getCrosshairInfo() ?? null;
         clipboardRef.current = {
@@ -870,7 +978,8 @@ export function useGestures(
       (opts.tool === 'line' ||
         opts.tool === 'box' ||
         opts.tool === 'pencil' ||
-        opts.tool === 'path');
+        opts.tool === 'path' ||
+        positionSide(opts.tool) != null);
     if (active) return;
     drawAnchorRef.current = null;
     pencilRef.current = null;
@@ -1214,7 +1323,8 @@ export function useGestures(
       (optsRef.current.tool === 'line' ||
         optsRef.current.tool === 'box' ||
         optsRef.current.tool === 'pencil' ||
-        optsRef.current.tool === 'path');
+        optsRef.current.tool === 'path' ||
+        positionSide(optsRef.current.tool) != null);
 
     // Whether the active draw tool is the box (vs the line). `1`/`0` maps to the
     // core's draft/drawing `kind`.
@@ -1279,6 +1389,30 @@ export function useGestures(
     const handleDrawClick = (x: number, y: number) => {
       const h = handleRef.current;
       if (!h) return;
+
+      // Position: one click places it at a default size, then the chart hands
+      // control back to pan mode so its handles can be dragged straight away.
+      const side = positionSide(optsRef.current.tool);
+      if (side) {
+        const geo = makeDefaultPosition(side, (px, py) => h.coordAt(px, py), x, y);
+        if (!geo) return;
+        const dp = priceDecimals();
+        const round = (p: number) => Number(p.toFixed(dp));
+        const [a, b] = roundPoints(geo.points);
+        const id = drawingId();
+        const position: PositionDrawing = {
+          id,
+          type: 'position',
+          side,
+          points: [a!, b!],
+          targets: geo.targets.map(round),
+          stops: geo.stops.map(round),
+        };
+        optsRef.current.onDrawingComplete?.(position);
+        selectedIdRef.current = id;
+        optsRef.current.onRequestMode?.('pan');
+        return;
+      }
 
       // Path: every click appends a vertex; the shape is finished explicitly
       // (Escape / double-click / right-click) rather than by a point count.
@@ -1490,6 +1624,27 @@ export function useGestures(
 
         const hit = h.hitTestDrawing(x, y);
         const gd = hit ? (optsRef.current.drawings ?? [])[hit.index] : undefined;
+        // Position: a handle (reported only while selected) reshapes it, and a
+        // press anywhere on the body drags it at once, selecting it if needed.
+        // A locked position falls through, so the press still selects it.
+        if (hit && gd && gd.type === 'position' && !gd.locked) {
+          const start = h.coordAt(x, y);
+          const handle = isPositionHandle(hit.part);
+          if (start && (handle || hit.part === POSITION_BODY_PART)) {
+            selectedIdRef.current = gd.id;
+            posEditRef.current = {
+              index: hit.index,
+              id: gd.id,
+              part: hit.part,
+              start,
+              d0: gd,
+              live: gd,
+            };
+            el.style.cursor = handle ? (hit.part <= 1 ? 'ew-resize' : 'ns-resize') : 'move';
+            applySelection();
+            return; // the position edit owns this pointer — no pan / long-press
+          }
+        }
         // Handle/corner/vertex grab: line endpoints (part 0/1), box corners
         // (part 0..3), or a path vertex (part DRAW_PART_VERTEX + i). A pencil
         // has no handles at all — its end anchors translate the stroke like any
@@ -1701,6 +1856,22 @@ export function useGestures(
         return;
       }
 
+      // Position edit: reshape by the grabbed handle or move by the body, live.
+      if (posEditRef.current) {
+        const g = posEditRef.current;
+        const c = h.coordAt(x, y);
+        if (c) {
+          g.live =
+            g.part === POSITION_BODY_PART
+              ? translatePosition(g.d0, c.timeMs - g.start.timeMs, c.price - g.start.price)
+              : resizePosition(g.d0, g.part, c);
+          applyPositionGeometry(h, g.index, g.live);
+          if (!moved && Math.hypot(x - downX, y - downY) > MOVE_THRESH) moved = true;
+          scheduleRender();
+        }
+        return;
+      }
+
       // Handle drag (pan-mode editing): reposition the grabbed endpoint live,
       // with no move threshold, and never pan.
       if (grabRef.current) {
@@ -1847,6 +2018,32 @@ export function useGestures(
         const g = priceCloseRef.current;
         priceCloseRef.current = null;
         if (!moved) optsRef.current.onPriceLineClose?.(g.id);
+        el.style.cursor = '';
+        return;
+      }
+
+      // Position edit release: persist the new geometry (rounded like every
+      // other committed shape), keep it selected, and un-grab.
+      if (posEditRef.current && pointers.size === 0) {
+        const g = posEditRef.current;
+        posEditRef.current = null;
+        if (moved) {
+          const dp = priceDecimals();
+          const round = (p: number) => Number(p.toFixed(dp));
+          const [a, b] = roundPoints(g.live.points);
+          optsRef.current.onDrawingChange?.({
+            ...g.live,
+            points: [a!, b!],
+            targets: g.live.targets.map(round),
+            stops: g.live.stops.map(round),
+          });
+        } else {
+          // Under the drag threshold this was a click: undo any sub-threshold
+          // preview so the core matches the committed geometry again.
+          const h = handleRef.current;
+          if (h) applyPositionGeometry(h, g.index, g.d0);
+        }
+        applySelection();
         el.style.cursor = '';
         return;
       }

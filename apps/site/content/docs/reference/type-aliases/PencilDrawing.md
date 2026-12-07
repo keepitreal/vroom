@@ -10,7 +10,7 @@ type PencilDrawing = DrawingBase & {
 };
 ```
 
-Source: [types/src/index.ts:476](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L476)
+Source: [types/src/index.ts:483](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L483)
 
 A freehand pencil stroke: an open path through `points`, in order. Unlike the
 other tools a stroke has a variable number of points, and once committed it
@@ -20,5 +20,5 @@ can only be translated — never reshaped.
 
 | Name | Type | Description | Source |
 | ------ | ------ | ------ | ------ |
-| `points` | [`DrawPoint`](DrawPoint.md)[] | The path's points in draw order (at least 2), in data space. | [types/src/index.ts:479](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L479) |
-| `type` | `"pencil"` | - | [types/src/index.ts:477](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L477) |
+| `points` | [`DrawPoint`](DrawPoint.md)[] | The path's points in draw order (at least 2), in data space. | [types/src/index.ts:486](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L486) |
+| `type` | `"pencil"` | - | [types/src/index.ts:484](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L484) |

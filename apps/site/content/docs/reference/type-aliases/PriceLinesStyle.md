@@ -14,7 +14,7 @@ type PriceLinesStyle = {
 };
 ```
 
-Source: [types/src/index.ts:791](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L791)
+Source: [types/src/index.ts:874](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L874)
 
 Shared layout/style for every price line, passed via `priceLinesStyle`.
 
@@ -26,7 +26,7 @@ Shared layout/style for every price line, passed via `priceLinesStyle`.
 optional align?: "left" | "center" | "right";
 ```
 
-Source: [types/src/index.ts:810](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L810)
+Source: [types/src/index.ts:893](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L893)
 
 Where the label group sits horizontally. Default `'right'`.
 
@@ -38,7 +38,7 @@ Where the label group sits horizontally. Default `'right'`.
 optional bodyBackground?: VroomColor;
 ```
 
-Source: [types/src/index.ts:796](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L796)
+Source: [types/src/index.ts:879](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L879)
 
 Translucent fill behind the body and close-button pills, so the label reads
 over candles without hiding them. Defaults to a dark translucent grey.
@@ -51,7 +51,7 @@ over candles without hiding them. Defaults to a dark translucent grey.
 optional cornerRadius?: number;
 ```
 
-Source: [types/src/index.ts:821](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L821)
+Source: [types/src/index.ts:904](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L904)
 
 Corner radius of the label pills in CSS px, clamped to 0–6. Omit for the
 current 6px radius. 0 draws square corners.
@@ -64,7 +64,7 @@ current 6px radius. 0 draws square corners.
 optional fontSize?: number;
 ```
 
-Source: [types/src/index.ts:802](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L802)
+Source: [types/src/index.ts:885](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L885)
 
 Label font size in integer CSS px, clamped to 10–14. Omit to follow
 `theme.badgeFontSize`, which itself defaults to `theme.axisFontSize` (11px
@@ -78,7 +78,7 @@ by default, also clamped into that range).
 optional hoverBoost?: number;
 ```
 
-Source: [types/src/index.ts:816](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L816)
+Source: [types/src/index.ts:899](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L899)
 
 How much the hovered line or close button brightens, as a channel
 multiplier. 1 disables the highlight. Default 1.25. Web only — touch
@@ -92,7 +92,7 @@ platforms have no hover state.
 optional inset?: number;
 ```
 
-Source: [types/src/index.ts:808](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L808)
+Source: [types/src/index.ts:891](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L891)
 
 How far in from the price axis the label group sits, as a fraction of pane
 width (0 = flush against the axis, 0.5 = at the pane's midpoint). Only

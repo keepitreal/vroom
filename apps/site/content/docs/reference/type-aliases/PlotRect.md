@@ -12,7 +12,7 @@ type PlotRect = {
 };
 ```
 
-Source: [types/src/index.ts:889](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L889)
+Source: [types/src/index.ts:972](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L972)
 
 The chart's plot area in logical px relative to the chart element's top-left:
 the candles and everything drawn over them, with the price and time axis
@@ -30,7 +30,7 @@ overstates the room beside anything near an edge.
 bottom: number;
 ```
 
-Source: [types/src/index.ts:893](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L893)
+Source: [types/src/index.ts:976](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L976)
 
 ***
 
@@ -40,7 +40,7 @@ Source: [types/src/index.ts:893](https://github.com/keepitreal/vroom/blob/main/p
 left: number;
 ```
 
-Source: [types/src/index.ts:890](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L890)
+Source: [types/src/index.ts:973](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L973)
 
 ***
 
@@ -50,7 +50,7 @@ Source: [types/src/index.ts:890](https://github.com/keepitreal/vroom/blob/main/p
 right: number;
 ```
 
-Source: [types/src/index.ts:892](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L892)
+Source: [types/src/index.ts:975](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L975)
 
 ***
 
@@ -60,4 +60,4 @@ Source: [types/src/index.ts:892](https://github.com/keepitreal/vroom/blob/main/p
 top: number;
 ```
 
-Source: [types/src/index.ts:891](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L891)
+Source: [types/src/index.ts:974](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L974)

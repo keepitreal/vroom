@@ -12,7 +12,7 @@ type FootprintsStyle = {
 };
 ```
 
-Source: [types/src/index.ts:860](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L860)
+Source: [types/src/index.ts:943](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L943)
 
 Shared layout/style for every footprint badge, passed via `footprintsStyle`.
 
@@ -24,7 +24,7 @@ Shared layout/style for every footprint badge, passed via `footprintsStyle`.
 optional gap?: number;
 ```
 
-Source: [types/src/index.ts:867](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L867)
+Source: [types/src/index.ts:950](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L950)
 
 #### Deprecated
 
@@ -39,7 +39,7 @@ combined badge, so there is no stack to space out.
 optional hoverBoost?: number;
 ```
 
-Source: [types/src/index.ts:877](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L877)
+Source: [types/src/index.ts:960](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L960)
 
 How much the hovered badge brightens, as a channel multiplier. 1 disables
 the highlight (the halo ring still draws). Default 1.25.
@@ -52,7 +52,7 @@ the highlight (the halo ring still draws). Default 1.25.
 optional margin?: number;
 ```
 
-Source: [types/src/index.ts:872](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L872)
+Source: [types/src/index.ts:955](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L955)
 
 Gap between the candle's high and the badge, in px, in candle mode. Default
 8. In line mode the badge sits on the line instead.
@@ -65,6 +65,6 @@ Gap between the candle's high and the badge, in px, in candle mode. Default
 optional radius?: number;
 ```
 
-Source: [types/src/index.ts:862](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L862)
+Source: [types/src/index.ts:945](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L945)
 
 Badge radius in px. Default 9.

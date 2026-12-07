@@ -13,7 +13,7 @@ type SceneLayer = {
 };
 ```
 
-Source: [types/src/index.ts:1670](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1670)
+Source: [types/src/index.ts:1760](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1760)
 
 One group of primitives drawn together.
 
@@ -25,7 +25,7 @@ One group of primitives drawn together.
 optional futureBars?: number;
 ```
 
-Source: [types/src/index.ts:1681](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1681)
+Source: [types/src/index.ts:1771](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1771)
 
 Empty bars this layer draws into past the newest candle (Ichimoku's
 displacement). The chart keeps that much room on the right.
@@ -38,7 +38,7 @@ displacement). The chart keeps that much room on the right.
 id: string;
 ```
 
-Source: [types/src/index.ts:1672](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1672)
+Source: [types/src/index.ts:1762](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1762)
 
 Unique within the indicator.
 
@@ -50,7 +50,7 @@ Unique within the indicator.
 optional pane?: string;
 ```
 
-Source: [types/src/index.ts:1674](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1674)
+Source: [types/src/index.ts:1764](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1764)
 
 A `PaneSpec.id` of this indicator; omit for the price pane.
 
@@ -62,7 +62,7 @@ A `PaneSpec.id` of this indicator; omit for the price pane.
 primitives: ScenePrimitive[];
 ```
 
-Source: [types/src/index.ts:1682](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1682)
+Source: [types/src/index.ts:1772](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1772)
 
 ***
 
@@ -72,6 +72,6 @@ Source: [types/src/index.ts:1682](https://github.com/keepitreal/vroom/blob/main/
 optional slot?: SceneLayerSlot;
 ```
 
-Source: [types/src/index.ts:1676](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1676)
+Source: [types/src/index.ts:1766](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1766)
 
 Price pane only. Default `'overCandles'`.

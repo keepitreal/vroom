@@ -13,7 +13,7 @@ type IndicatorTheme = {
 };
 ```
 
-Source: [types/src/index.ts:1689](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1689)
+Source: [types/src/index.ts:1779](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1779)
 
 Theme colors an indicator can default to, with the chart's defaults filled in.
 
@@ -25,7 +25,7 @@ Theme colors an indicator can default to, with the chart's defaults filled in.
 accentBear: VroomColor;
 ```
 
-Source: [types/src/index.ts:1693](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1693)
+Source: [types/src/index.ts:1783](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1783)
 
 ***
 
@@ -35,7 +35,7 @@ Source: [types/src/index.ts:1693](https://github.com/keepitreal/vroom/blob/main/
 accentBull: VroomColor;
 ```
 
-Source: [types/src/index.ts:1692](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1692)
+Source: [types/src/index.ts:1782](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1782)
 
 ***
 
@@ -45,7 +45,7 @@ Source: [types/src/index.ts:1692](https://github.com/keepitreal/vroom/blob/main/
 axisText: VroomColor;
 ```
 
-Source: [types/src/index.ts:1691](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1691)
+Source: [types/src/index.ts:1781](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1781)
 
 ***
 
@@ -55,7 +55,7 @@ Source: [types/src/index.ts:1691](https://github.com/keepitreal/vroom/blob/main/
 background: VroomColor;
 ```
 
-Source: [types/src/index.ts:1690](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1690)
+Source: [types/src/index.ts:1780](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1780)
 
 ***
 
@@ -65,4 +65,4 @@ Source: [types/src/index.ts:1690](https://github.com/keepitreal/vroom/blob/main/
 lineColor: VroomColor;
 ```
 
-Source: [types/src/index.ts:1694](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1694)
+Source: [types/src/index.ts:1784](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1784)

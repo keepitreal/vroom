@@ -10,7 +10,7 @@ type LineDrawing = DrawingBase & {
 };
 ```
 
-Source: [types/src/index.ts:446](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L446)
+Source: [types/src/index.ts:453](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L453)
 
 A two-point trendline from `points[0]` to `points[1]`.
 
@@ -18,5 +18,5 @@ A two-point trendline from `points[0]` to `points[1]`.
 
 | Name | Type | Description | Source |
 | ------ | ------ | ------ | ------ |
-| `points` | \[[`DrawPoint`](DrawPoint.md), [`DrawPoint`](DrawPoint.md)\] | The two endpoints, in data space. | [types/src/index.ts:449](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L449) |
-| `type` | `"line"` | - | [types/src/index.ts:447](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L447) |
+| `points` | \[[`DrawPoint`](DrawPoint.md), [`DrawPoint`](DrawPoint.md)\] | The two endpoints, in data space. | [types/src/index.ts:456](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L456) |
+| `type` | `"line"` | - | [types/src/index.ts:454](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L454) |

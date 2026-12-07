@@ -16,7 +16,7 @@ type TextPrimitive = {
 };
 ```
 
-Source: [types/src/index.ts:1639](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1639)
+Source: [types/src/index.ts:1729](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1729)
 
 A text label centered vertically on `price`, aligned to the right end of the
 time span `startMs`..`endMs`. Set `outsideMs` to place it starting at that
@@ -31,7 +31,7 @@ screen. Price pane only.
 color: VroomColor;
 ```
 
-Source: [types/src/index.ts:1646](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1646)
+Source: [types/src/index.ts:1736](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1736)
 
 ***
 
@@ -41,7 +41,7 @@ Source: [types/src/index.ts:1646](https://github.com/keepitreal/vroom/blob/main/
 endMs: number;
 ```
 
-Source: [types/src/index.ts:1644](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1644)
+Source: [types/src/index.ts:1734](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1734)
 
 ***
 
@@ -51,7 +51,7 @@ Source: [types/src/index.ts:1644](https://github.com/keepitreal/vroom/blob/main/
 optional fontSize?: number;
 ```
 
-Source: [types/src/index.ts:1648](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1648)
+Source: [types/src/index.ts:1738](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1738)
 
 Default: the axis font size.
 
@@ -63,7 +63,7 @@ Default: the axis font size.
 optional outsideMs?: number;
 ```
 
-Source: [types/src/index.ts:1645](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1645)
+Source: [types/src/index.ts:1735](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1735)
 
 ***
 
@@ -73,7 +73,7 @@ Source: [types/src/index.ts:1645](https://github.com/keepitreal/vroom/blob/main/
 price: number;
 ```
 
-Source: [types/src/index.ts:1642](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1642)
+Source: [types/src/index.ts:1732](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1732)
 
 ***
 
@@ -83,7 +83,7 @@ Source: [types/src/index.ts:1642](https://github.com/keepitreal/vroom/blob/main/
 startMs: number;
 ```
 
-Source: [types/src/index.ts:1643](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1643)
+Source: [types/src/index.ts:1733](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1733)
 
 ***
 
@@ -93,7 +93,7 @@ Source: [types/src/index.ts:1643](https://github.com/keepitreal/vroom/blob/main/
 text: string;
 ```
 
-Source: [types/src/index.ts:1641](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1641)
+Source: [types/src/index.ts:1731](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1731)
 
 ***
 
@@ -103,4 +103,4 @@ Source: [types/src/index.ts:1641](https://github.com/keepitreal/vroom/blob/main/
 type: "text";
 ```
 
-Source: [types/src/index.ts:1640](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1640)
+Source: [types/src/index.ts:1730](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1730)

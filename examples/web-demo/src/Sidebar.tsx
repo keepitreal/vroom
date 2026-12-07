@@ -297,6 +297,8 @@ export type SidebarProps = {
     toggleBoxTool: () => void;
     togglePencilTool: () => void;
     togglePathTool: () => void;
+    toggleLongTool: () => void;
+    toggleShortTool: () => void;
     history: UndoRedoState;
     undoDrawing: () => void;
     redoDrawing: () => void;
@@ -801,6 +803,34 @@ export function Sidebar({
             title="Multi-segment path: click each vertex, then Esc / double-click / right-click to finish"
           >
             Path (A)
+          </button>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            onClick={overlays.toggleLongTool}
+            style={{
+              ...btn,
+              flex: 1,
+              ...(drawing && overlays.drawTool === 'long-position'
+                ? { background: '#1f6feb', color: '#f0f6fc', border: '1px solid #1f6feb' }
+                : {}),
+            }}
+            title="Long position: click to place, then drag its handles or body"
+          >
+            Long position
+          </button>
+          <button
+            onClick={overlays.toggleShortTool}
+            style={{
+              ...btn,
+              flex: 1,
+              ...(drawing && overlays.drawTool === 'short-position'
+                ? { background: '#1f6feb', color: '#f0f6fc', border: '1px solid #1f6feb' }
+                : {}),
+            }}
+            title="Short position: click to place, then drag its handles or body"
+          >
+            Short position
           </button>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>

@@ -74,25 +74,37 @@ typedef struct VroomDrawPoint {
 //   3 = path   — straight segments through `points` (in draw order), ending in
 //                an arrowhead on the last one. Same storage as a pencil, but
 //                rendered unsmoothed and with every vertex a grab handle.
+//   4 = position — a long/short risk/reward projection. `a` and `b` are the
+//                left and right ends of the entry line; `a.price` is the entry.
+//                `levels` holds `target_count` targets then `stop_count` stops,
+//                each run ordered from the entry outward. The last of each run
+//                is its zone's outer edge; the others draw dividers.
 //
 // `points`/`point_count` are only read for kinds 2 and 3; line and box leave
-// them null/0. Like the rest of this API the points are copied internally, so
-// the caller may free them as soon as the call returns.
+// them null/0. `levels` and its counts are only read for kind 4. Like the rest
+// of this API the arrays are copied internally, so the caller may free them as
+// soon as the call returns.
 typedef struct VroomDrawing {
     VroomDrawPoint        a;
     VroomDrawPoint        b;
     uint32_t              color;        // 0xAARRGGBB
     float                 width;        // stroke width in px
-    int32_t               kind;         // 0 = line, 1 = box, 2 = pencil, 3 = path
+    int32_t               kind;         // 0 = line, 1 = box, 2 = pencil, 3 = path, 4 = position
     const VroomDrawPoint* points;       // pencil/path points (kind 2/3), else null
     int32_t               point_count;  // number of `points`, else 0
-    // Box (kind 1) interior fill, 0xAARRGGBB. Alpha 0 means unset, in which case
-    // the interior falls back to `color` at 10% alpha. Ignored by other kinds.
+    // Box (kind 1) interior fill, or a position's (kind 4) reward zone,
+    // 0xAARRGGBB. Alpha 0 means unset: a box falls back to `color` at 10% alpha,
+    // a position to a translucent green. Ignored by other kinds.
     uint32_t              fill;
     // Protects the drawing from editing: hit_test reports its body (so a host
     // can still select it and offer to unlock) but never its handles, and no
     // handles are drawn. Rendering is otherwise unaffected.
     bool                  locked;
+    const double*         levels;        // position: targets then stops, else null
+    int32_t               target_count;  // position: targets in `levels`
+    int32_t               stop_count;    // position: stops in `levels`
+    // Position risk zone, 0xAARRGGBB. Alpha 0 → a translucent red.
+    uint32_t              loss_fill;
 } VroomDrawing;
 
 // A resting-liquidity band: a price interval carrying a total order size on one
@@ -740,8 +752,14 @@ void vroom_chart_set_drawings(VroomChart* chart, const VroomDrawing* drawings,
 //   path   — 6 (body), or VROOM_DRAW_PART_VERTEX + i for vertex i. The offset
 //            keeps a vertex index from colliding with the small part numbers
 //            above, and is why a path is capped at VROOM_PATH_MAX_POINTS.
+//   position — 0 (entry, left end), 1 (entry, right end), 7 (body),
+//            VROOM_DRAW_PART_TARGET + i for target i, VROOM_DRAW_PART_STOP + i
+//            for stop i (at most VROOM_POSITION_MAX_LEVELS per side).
 #define VROOM_DRAW_PART_VERTEX 100
 #define VROOM_PATH_MAX_POINTS  64
+#define VROOM_DRAW_PART_TARGET 200
+#define VROOM_DRAW_PART_STOP   300
+#define VROOM_POSITION_MAX_LEVELS 64
 bool vroom_chart_hit_test_drawing(VroomChart* chart, float x_px, float y_px,
                                   int32_t* out_index, int32_t* out_part,
                                   float* out_t);
@@ -761,7 +779,8 @@ bool vroom_chart_drawing_bounds(VroomChart* chart, int32_t index,
 // Selects a committed drawing (renders its handles). `index` -1 clears the
 // selection. `grabbed_endpoint` renders that handle 50% larger while it's being
 // dragged (0/1 for a line, 0 for the box corner the host normalized to, the
-// vertex index for a path); -1 for none. An out-of-range index clears the
+// vertex index for a path, the hit-test part for a position); -1 for none. An
+// out-of-range index clears the
 // selection.
 void vroom_chart_set_selected_drawing(VroomChart* chart, int32_t index,
                                       int32_t grabbed_endpoint);
@@ -785,6 +804,16 @@ void vroom_chart_move_drawing_vertex(VroomChart* chart, int32_t index,
 // whose points can't be restated cheaply. No-op for an out-of-range index.
 void vroom_chart_translate_drawing(VroomChart* chart, int32_t index,
                                    int64_t d_time_ms, double d_price);
+
+// Restates a committed position's (kind 4) whole geometry, for live handle and
+// body dragging: the entry line spans start_ms..end_ms at `entry`, and `levels`
+// holds `target_count` targets then `stop_count` stops (same layout as
+// VroomDrawing). No-op for an out-of-range index or a drawing that isn't a
+// position.
+void vroom_chart_set_position_geometry(VroomChart* chart, int32_t index,
+                                       int64_t start_ms, int64_t end_ms,
+                                       double entry, const double* levels,
+                                       int32_t target_count, int32_t stop_count);
 
 // ---- Liquidity bands (order-book depth overlay) ---------------------------
 

@@ -11,7 +11,7 @@ type IndicatorContext = {
 };
 ```
 
-Source: [types/src/index.ts:1698](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1698)
+Source: [types/src/index.ts:1788](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1788)
 
 What `compute`, `update` and `draw` receive.
 
@@ -23,7 +23,7 @@ What `compute`, `update` and `draw` receive.
 candles: readonly Candle[];
 ```
 
-Source: [types/src/index.ts:1699](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1699)
+Source: [types/src/index.ts:1789](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1789)
 
 ***
 
@@ -33,7 +33,7 @@ Source: [types/src/index.ts:1699](https://github.com/keepitreal/vroom/blob/main/
 stepMs: number;
 ```
 
-Source: [types/src/index.ts:1704](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1704)
+Source: [types/src/index.ts:1794](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1794)
 
 The bar interval in ms, inferred from the candles the same way the chart
 does. 0 with fewer than two candles.
@@ -46,4 +46,4 @@ does. 0 with fewer than two candles.
 theme: IndicatorTheme;
 ```
 
-Source: [types/src/index.ts:1705](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1705)
+Source: [types/src/index.ts:1795](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1795)

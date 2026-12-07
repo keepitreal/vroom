@@ -56,7 +56,7 @@ function resolveAnchor(a: z.infer<typeof s.anchorSchema>, ctx: ToolContext): Dra
 
 function buildDrawing(
   id: string,
-  type: Drawing['type'],
+  type: Exclude<Drawing['type'], 'position'>,
   points: DrawPoint[],
   style: { color?: string; width?: number; fill?: string; label?: string },
   meta: Drawing['meta'],
@@ -191,6 +191,7 @@ const DRAWING_TOOLS: ChartTool[] = [
       const prev = list.find((d) => d.id === args.id);
       if (!prev) throw new ToolError(`No drawing has id ${args.id}.`);
       if (prev.locked) throw new ToolError(`Drawing ${args.id} is locked by the user and can't be changed.`);
+      if (prev.type === 'position') throw new ToolError(`Drawing ${args.id} is a position, which this tool can't edit.`);
       const points = args.points ? args.points.map((p) => resolveAnchor(p, ctx)) : prev.points;
       const d = buildDrawing(
         prev.id,
