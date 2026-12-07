@@ -18,7 +18,7 @@ type RectPrimitive = {
 };
 ```
 
-Source: [types/src/index.ts:1695](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1695)
+Source: [types/src/index.ts:1708](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1708)
 
 A box from a time range by a price range. Price pane only.
 
@@ -30,7 +30,7 @@ A box from a time range by a price range. Price pane only.
 optional borderColor?: VroomColor;
 ```
 
-Source: [types/src/index.ts:1705](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1705)
+Source: [types/src/index.ts:1718](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1718)
 
 No border when unset.
 
@@ -42,7 +42,7 @@ No border when unset.
 optional borderStyle?: IndicatorLineStyle;
 ```
 
-Source: [types/src/index.ts:1708](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1708)
+Source: [types/src/index.ts:1721](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1721)
 
 ***
 
@@ -52,7 +52,7 @@ Source: [types/src/index.ts:1708](https://github.com/keepitreal/vroom/blob/main/
 optional borderWidth?: number;
 ```
 
-Source: [types/src/index.ts:1707](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1707)
+Source: [types/src/index.ts:1720](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1720)
 
 Default 1.
 
@@ -64,7 +64,7 @@ Default 1.
 bottom: number;
 ```
 
-Source: [types/src/index.ts:1700](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1700)
+Source: [types/src/index.ts:1713](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1713)
 
 ***
 
@@ -74,7 +74,7 @@ Source: [types/src/index.ts:1700](https://github.com/keepitreal/vroom/blob/main/
 color: VroomColor;
 ```
 
-Source: [types/src/index.ts:1701](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1701)
+Source: [types/src/index.ts:1714](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1714)
 
 ***
 
@@ -84,7 +84,7 @@ Source: [types/src/index.ts:1701](https://github.com/keepitreal/vroom/blob/main/
 endMs: number;
 ```
 
-Source: [types/src/index.ts:1698](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1698)
+Source: [types/src/index.ts:1711](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1711)
 
 ***
 
@@ -94,7 +94,7 @@ Source: [types/src/index.ts:1698](https://github.com/keepitreal/vroom/blob/main/
 optional opacity?: number;
 ```
 
-Source: [types/src/index.ts:1703](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1703)
+Source: [types/src/index.ts:1716](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1716)
 
 Multiplies the fill color's alpha. Default 1.
 
@@ -106,7 +106,7 @@ Multiplies the fill color's alpha. Default 1.
 startMs: number;
 ```
 
-Source: [types/src/index.ts:1697](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1697)
+Source: [types/src/index.ts:1710](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1710)
 
 ***
 
@@ -116,7 +116,7 @@ Source: [types/src/index.ts:1697](https://github.com/keepitreal/vroom/blob/main/
 top: number;
 ```
 
-Source: [types/src/index.ts:1699](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1699)
+Source: [types/src/index.ts:1712](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1712)
 
 ***
 
@@ -126,4 +126,4 @@ Source: [types/src/index.ts:1699](https://github.com/keepitreal/vroom/blob/main/
 type: "rect";
 ```
 
-Source: [types/src/index.ts:1696](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1696)
+Source: [types/src/index.ts:1709](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1709)

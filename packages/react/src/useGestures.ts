@@ -1217,6 +1217,23 @@ export function useGestures(
       lastCrosshairPrice = p;
       lastCrosshairIndicator = iv;
       lastCrosshairPane = pane;
+      let point: { x: number; y: number } | null = null;
+      let plotPane: CrosshairEvent['pane'] = null;
+      if (reason !== 'hide' && indicator == null) {
+        const rect = el.getBoundingClientRect();
+        const metrics = h.getAxisMetrics();
+        const right = Math.max(0, rect.width - metrics.yAxisWidth);
+        const bottom = Math.max(0, rect.height - metrics.xAxisHeight - metrics.indicatorHeight);
+        if (right > 0 && bottom > 0) {
+          plotPane = { left: 0, top: 0, right, bottom };
+        }
+        if (t != null && p != null) {
+          const projected = h.project(t, p);
+          if (projected) {
+            point = { x: projected.x, y: projected.y };
+          }
+        }
+      }
       optsRef.current.onCrosshair?.({
         active: reason !== 'hide',
         candle: info?.candle ?? null,
@@ -1225,6 +1242,8 @@ export function useGestures(
         indicator,
         readouts: reason === 'hide' ? [] : crosshairReadouts(info, host),
         reason,
+        point,
+        pane: plotPane,
       });
     };
 

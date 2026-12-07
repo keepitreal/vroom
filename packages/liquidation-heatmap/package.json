@@ -1,0 +1,54 @@
+{
+  "name": "@vroomchart/liquidation-heatmap",
+  "version": "0.0.0",
+  "description": "2D liquidation heatmap overlay and hover lookup for vroom charts, as a plugin for the `indicators` prop.",
+  "license": "MIT",
+  "author": "vroom contributors",
+  "homepage": "https://github.com/keepitreal/vroom#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/keepitreal/vroom.git",
+    "directory": "packages/liquidation-heatmap"
+  },
+  "keywords": [
+    "chart",
+    "candlestick",
+    "indicators",
+    "liquidation-heatmap",
+    "heatmap",
+    "liquidity",
+    "orderflow",
+    "technical-analysis"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsup",
+    "prepublishOnly": "tsup"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@vroomchart/types": "workspace:*",
+    "tsup": "^8.5.1",
+    "typescript": "~5.9.2",
+    "vitest": "^4.1.11"
+  }
+}

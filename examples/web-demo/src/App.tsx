@@ -29,6 +29,13 @@ import {
   type ChartControls,
 } from '@vroomchart/react';
 import {
+  createLiquidationHeatmap,
+  type LiquidationHeatmapHoverEvent,
+  type LiquidationHeatmapPalette,
+} from '@vroomchart/liquidation-heatmap';
+import { makeLiquidationHeatmap } from './demoLiquidationHeatmap';
+import { LiquidationHeatmapTooltip } from './LiquidationHeatmapTooltip';
+import {
   Sidebar,
   type CrosshairButtonChoice,
   type PriceLineStyleChoice,
@@ -742,6 +749,13 @@ export function App() {
   const [showLiquidity, setShowLiquidity] = useState(false);
   const [showPriceLines, setShowPriceLines] = useState(false);
   const [showFootprints, setShowFootprints] = useState(false);
+  const [showLiquidationHeatmap, setShowLiquidationHeatmapState] = useState(false);
+  const [liquidationPalette, setLiquidationPalette] = useState<LiquidationHeatmapPalette>('viridis');
+  const [liqHover, setLiqHover] = useState<LiquidationHeatmapHoverEvent | null>(null);
+  const setShowLiquidationHeatmap = useCallback((v: boolean) => {
+    setShowLiquidationHeatmapState(v);
+    if (!v) setLiqHover(null);
+  }, []);
   // Demo candles are stateful so the Add/Update tools can stream into them; they
   // reset to the base series whenever the asset/timeframe (or Gaps/Sparse/
   // New listing) changes.
@@ -1346,6 +1360,35 @@ export function App() {
     fvgParams,
     volumeParams,
   );
+  const demoLiqHeatmap = useMemo(
+    () => (showLiquidationHeatmap ? makeLiquidationHeatmap(candles) : null),
+    [showLiquidationHeatmap, candles],
+  );
+  const liqHeatmapController = useMemo(
+    () =>
+      demoLiqHeatmap
+        ? createLiquidationHeatmap(demoLiqHeatmap, { palette: liquidationPalette })
+        : null,
+    [demoLiqHeatmap, liquidationPalette],
+  );
+  const liqHoverHandler = useMemo(
+    () =>
+      liqHeatmapController
+        ? liqHeatmapController.onCrosshair((event) => {
+            setLiqHover(event.active ? event : null);
+          })
+        : null,
+    [liqHeatmapController],
+  );
+  const effectiveIndicatorProps = useMemo(
+    () => ({
+      ...indicatorProps,
+      indicators: liqHeatmapController
+        ? [liqHeatmapController.indicator, ...indicatorProps.indicators]
+        : indicatorProps.indicators,
+    }),
+    [indicatorProps, liqHeatmapController],
+  );
   const activeCount = enabledCount(indicators);
 
   const onPrimaryCrosshair = (e: CrosshairEvent) => {
@@ -1361,6 +1404,7 @@ export function App() {
     if (twoPane) {
       setXhair(e.active && e.timeMs != null && e.price != null ? { timeMs: e.timeMs, price: e.price } : null);
     }
+    liqHoverHandler?.(e);
   };
 
   return (
@@ -1466,7 +1510,7 @@ export function App() {
                 liquidity={showLiquidity ? demoLiquidity : undefined}
                 {...priceLineProps}
                 {...footprintProps}
-                {...indicatorProps}
+                {...effectiveIndicatorProps}
                 {...drawProps}
                 onCrosshairButton={onCrosshairButton}
                 onCrosshair={onPrimaryCrosshair}
@@ -1505,6 +1549,7 @@ export function App() {
               />
               <SelectionTray selection={selection} controls={historyRef} />
               <FootprintTooltip hover={footprintHover} />
+              <LiquidationHeatmapTooltip hover={liqHover} />
               <OrderMenu menu={orderMenu} onPick={onPickOrder} />
             </div>
           )}
@@ -1565,7 +1610,7 @@ export function App() {
               setStreamMode,
               count: candles.length,
             }}
-            overlays={{ showLiquidity, setShowLiquidity, bandHeight, setBandHeight, showPriceLines, setShowPriceLines, priceLineStyle, setPriceLineStyle, priceLineCornerRadius, setPriceLineCornerRadius, showFootprints, setShowFootprints, crosshairButton, setCrosshairButton, drawMode, drawTool, toggleLineTool, toggleBoxTool, togglePencilTool, togglePathTool, toggleLongTool, toggleShortTool, history, undoDrawing, redoDrawing }}
+            overlays={{ showLiquidity, setShowLiquidity, bandHeight, setBandHeight, showLiquidationHeatmap, setShowLiquidationHeatmap, liquidationPalette, setLiquidationPalette, showPriceLines, setShowPriceLines, priceLineStyle, setPriceLineStyle, priceLineCornerRadius, setPriceLineCornerRadius, showFootprints, setShowFootprints, crosshairButton, setCrosshairButton, drawMode, drawTool, toggleLineTool, toggleBoxTool, togglePencilTool, togglePathTool, toggleLongTool, toggleShortTool, history, undoDrawing, redoDrawing }}
             panels={{
               activeCount,
               openIndicators: () => setIndicatorsOpen(true),

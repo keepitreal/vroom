@@ -18,7 +18,7 @@ type PositionLayout = {
 };
 ```
 
-Source: [types/src/index.ts:553](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L553)
+Source: [types/src/index.ts:566](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L566)
 
 Where a position drawing sits on screen, for rendering its labels. All
 coordinates are CSS px relative to the chart container.
@@ -31,7 +31,7 @@ coordinates are CSS px relative to the chart container.
 dragging: boolean;
 ```
 
-Source: [types/src/index.ts:573](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L573)
+Source: [types/src/index.ts:586](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L586)
 
 True while the user is dragging or resizing this position.
 
@@ -43,7 +43,7 @@ True while the user is dragging or resizing this position.
 drawing: PositionDrawing;
 ```
 
-Source: [types/src/index.ts:560](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L560)
+Source: [types/src/index.ts:573](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L573)
 
 The position's geometry as currently painted. While a drag or resize is in
 flight this is the live geometry, ahead of `onDrawingChange` on release.
@@ -56,7 +56,7 @@ flight this is the live geometry, ahead of `onDrawingChange` on release.
 entry: PositionLevel;
 ```
 
-Source: [types/src/index.ts:566](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L566)
+Source: [types/src/index.ts:579](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L579)
 
 The entry (breakeven) line.
 
@@ -68,7 +68,7 @@ The entry (breakeven) line.
 id: string;
 ```
 
-Source: [types/src/index.ts:554](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L554)
+Source: [types/src/index.ts:567](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L567)
 
 ***
 
@@ -78,7 +78,7 @@ Source: [types/src/index.ts:554](https://github.com/keepitreal/vroom/blob/main/p
 left: number;
 ```
 
-Source: [types/src/index.ts:562](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L562)
+Source: [types/src/index.ts:575](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L575)
 
 Left edge x (the entry time).
 
@@ -90,7 +90,7 @@ Left edge x (the entry time).
 right: number;
 ```
 
-Source: [types/src/index.ts:564](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L564)
+Source: [types/src/index.ts:577](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L577)
 
 Right edge x.
 
@@ -102,7 +102,7 @@ Right edge x.
 selected: boolean;
 ```
 
-Source: [types/src/index.ts:571](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L571)
+Source: [types/src/index.ts:584](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L584)
 
 ***
 
@@ -112,7 +112,7 @@ Source: [types/src/index.ts:571](https://github.com/keepitreal/vroom/blob/main/p
 side: "long" | "short";
 ```
 
-Source: [types/src/index.ts:555](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L555)
+Source: [types/src/index.ts:568](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L568)
 
 ***
 
@@ -122,7 +122,7 @@ Source: [types/src/index.ts:555](https://github.com/keepitreal/vroom/blob/main/p
 stops: PositionLevel[];
 ```
 
-Source: [types/src/index.ts:570](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L570)
+Source: [types/src/index.ts:583](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L583)
 
 Stop-loss lines, nearest the entry first.
 
@@ -134,6 +134,6 @@ Stop-loss lines, nearest the entry first.
 targets: PositionLevel[];
 ```
 
-Source: [types/src/index.ts:568](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L568)
+Source: [types/src/index.ts:581](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L581)
 
 Take-profit lines, nearest the entry first.

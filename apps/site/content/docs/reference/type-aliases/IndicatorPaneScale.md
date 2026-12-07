@@ -20,7 +20,7 @@ type IndicatorPaneScale =
 };
 ```
 
-Source: [types/src/index.ts:1573](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1573)
+Source: [types/src/index.ts:1586](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1586)
 
 How a sub-pane maps values onto its height.
   - `fixed` — a fixed `min`..`max` domain (RSI's 0–100).

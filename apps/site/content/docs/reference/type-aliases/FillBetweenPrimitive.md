@@ -14,7 +14,7 @@ type FillBetweenPrimitive = {
 };
 ```
 
-Source: [types/src/index.ts:1639](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1639)
+Source: [types/src/index.ts:1652](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1652)
 
 A fill between two per-candle series (the Bollinger band). Price pane only.
 
@@ -26,7 +26,7 @@ A fill between two per-candle series (the Bollinger band). Price pane only.
 color: VroomColor;
 ```
 
-Source: [types/src/index.ts:1643](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1643)
+Source: [types/src/index.ts:1656](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1656)
 
 ***
 
@@ -36,7 +36,7 @@ Source: [types/src/index.ts:1643](https://github.com/keepitreal/vroom/blob/main/
 lower: ArrayLike<number>;
 ```
 
-Source: [types/src/index.ts:1642](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1642)
+Source: [types/src/index.ts:1655](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1655)
 
 ***
 
@@ -46,7 +46,7 @@ Source: [types/src/index.ts:1642](https://github.com/keepitreal/vroom/blob/main/
 optional opacity?: number;
 ```
 
-Source: [types/src/index.ts:1645](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1645)
+Source: [types/src/index.ts:1658](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1658)
 
 Multiplies the color's alpha. Default 1.
 
@@ -58,7 +58,7 @@ Multiplies the color's alpha. Default 1.
 optional shift?: number;
 ```
 
-Source: [types/src/index.ts:1647](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1647)
+Source: [types/src/index.ts:1660](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1660)
 
 As `LinePrimitive.shift`.
 
@@ -70,7 +70,7 @@ As `LinePrimitive.shift`.
 type: "fillBetween";
 ```
 
-Source: [types/src/index.ts:1640](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1640)
+Source: [types/src/index.ts:1653](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1653)
 
 ***
 
@@ -80,4 +80,4 @@ Source: [types/src/index.ts:1640](https://github.com/keepitreal/vroom/blob/main/
 upper: ArrayLike<number>;
 ```
 
-Source: [types/src/index.ts:1641](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1641)
+Source: [types/src/index.ts:1654](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1654)
