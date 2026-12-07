@@ -7,6 +7,6 @@ description: "A stroke pattern."
 type IndicatorLineStyle = "solid" | "dotted" | "dashed";
 ```
 
-Source: [types/src/index.ts:1508](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1508)
+Source: [types/src/index.ts:1598](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1598)
 
 A stroke pattern.

@@ -287,6 +287,10 @@ struct VroomChart {
         std::vector<VroomDrawPoint> points;  // pencil path (kind 2)
         uint32_t                    fill = 0;      // 0 alpha = derive from color
         bool                        locked = false;
+        // Position (kind 4): targets then stops, each from the entry outward.
+        std::vector<double>         levels;
+        int32_t                     target_count = 0;
+        uint32_t                    loss_fill = 0;  // 0 alpha = default red
     };
     std::vector<StoredDrawing> drawings;
 

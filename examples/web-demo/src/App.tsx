@@ -12,6 +12,7 @@ import {
   type PriceScaleMode,
   type DrawTool,
   type DrawingSelection,
+  type PositionLayout,
   type DrawingStore,
   type LiquidityBand,
   type LiquidityConfig,
@@ -33,6 +34,7 @@ import {
   type PriceLineStyleChoice,
 } from './Sidebar';
 import { SelectionTray } from './SelectionTray';
+import { PositionLabels } from './PositionLabels';
 import { SettingsModal, DEFAULT_THEME, type ThemeState, type NumericStyle } from './SettingsModal';
 import {
   IndicatorsModal,
@@ -1066,6 +1068,8 @@ export function App() {
   const toggleBoxTool = useCallback(() => selectTool('box'), [selectTool]);
   const togglePencilTool = useCallback(() => selectTool('pencil'), [selectTool]);
   const togglePathTool = useCallback(() => selectTool('path'), [selectTool]);
+  const toggleLongTool = useCallback(() => selectTool('long-position'), [selectTool]);
+  const toggleShortTool = useCallback(() => selectTool('short-position'), [selectTool]);
 
   // Drawing undo/redo: the chart owns the history (managed mode); the sidebar
   // buttons just mirror availability and trigger it. ⌘Z / ⇧⌘Z work natively.
@@ -1081,6 +1085,8 @@ export function App() {
 
   // The selected drawing and its live screen rect, driving the floating tray.
   const [selection, setSelection] = useState<DrawingSelection | null>(null);
+  // Every position drawing's live screen layout, driving its labels.
+  const [positions, setPositions] = useState<PositionLayout[]>([]);
 
   // "L" toggles the line tool, "R" the box (rectangle), "P" the pencil, "A" the
   // arrow path — Figma/Excalidraw style. This lives in the demo, not the
@@ -1466,6 +1472,7 @@ export function App() {
                 onCrosshair={onPrimaryCrosshair}
                 chartRef={chartControlsRef}
                 onAwayFromLatestChange={setAwayFromLatest}
+                onPositionLayout={setPositions}
               />
               {awayFromLatest && (
                 <button
@@ -1492,6 +1499,10 @@ export function App() {
                   »
                 </button>
               )}
+              <PositionLabels
+                positions={positions}
+                lastPrice={candles.length > 0 ? candles[candles.length - 1]!.close : null}
+              />
               <SelectionTray selection={selection} controls={historyRef} />
               <FootprintTooltip hover={footprintHover} />
               <OrderMenu menu={orderMenu} onPick={onPickOrder} />
@@ -1554,7 +1565,7 @@ export function App() {
               setStreamMode,
               count: candles.length,
             }}
-            overlays={{ showLiquidity, setShowLiquidity, bandHeight, setBandHeight, showPriceLines, setShowPriceLines, priceLineStyle, setPriceLineStyle, priceLineCornerRadius, setPriceLineCornerRadius, showFootprints, setShowFootprints, crosshairButton, setCrosshairButton, drawMode, drawTool, toggleLineTool, toggleBoxTool, togglePencilTool, togglePathTool, history, undoDrawing, redoDrawing }}
+            overlays={{ showLiquidity, setShowLiquidity, bandHeight, setBandHeight, showPriceLines, setShowPriceLines, priceLineStyle, setPriceLineStyle, priceLineCornerRadius, setPriceLineCornerRadius, showFootprints, setShowFootprints, crosshairButton, setCrosshairButton, drawMode, drawTool, toggleLineTool, toggleBoxTool, togglePencilTool, togglePathTool, toggleLongTool, toggleShortTool, history, undoDrawing, redoDrawing }}
             panels={{
               activeCount,
               openIndicators: () => setIndicatorsOpen(true),

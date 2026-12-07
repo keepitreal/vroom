@@ -60,6 +60,9 @@ export type {
   BoxDrawing,
   PencilDrawing,
   PathDrawing,
+  PositionDrawing,
+  PositionLevel,
+  PositionLayout,
   DrawingRect,
   DrawingSelection,
 } from '@vroomchart/types';
