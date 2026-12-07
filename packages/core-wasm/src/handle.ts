@@ -161,14 +161,39 @@ export type DrawingSpec = {
    * selected and unlocked) but its handles neither draw nor hit.
    */
   locked?: boolean;
+  /**
+   * Position (kind 4) levels: `targetCount` take-profit prices, then the
+   * stop-loss prices, each run ordered from the entry outward. The entry is
+   * `aPrice`; the entry line runs from `aTime` to `bTime`.
+   */
+  levels?: number[];
+  /** How many of `levels` are targets (kind 4). */
+  targetCount?: number;
+  /**
+   * Position (kind 4) risk-zone fill, packed 0xAARRGGBB. Alpha 0 means unset (a
+   * translucent red). The reward zone uses `fill` the same way.
+   */
+  lossFill?: number;
 };
 
 /**
  * Offset added to a path vertex index in `hitTestDrawing`'s `part`, so vertex
- * indices can't collide with the small per-kind part numbers (0..6). Mirrors
+ * indices can't collide with the small per-kind part numbers (0..7). Mirrors
  * VROOM_DRAW_PART_VERTEX in vroom_chart.h.
  */
 export const DRAW_PART_VERTEX = 100;
+
+/**
+ * Offset added to a position's target index in `hitTestDrawing`'s `part`.
+ * Mirrors VROOM_DRAW_PART_TARGET in vroom_chart.h.
+ */
+export const DRAW_PART_TARGET = 200;
+
+/**
+ * Offset added to a position's stop index in `hitTestDrawing`'s `part`.
+ * Mirrors VROOM_DRAW_PART_STOP in vroom_chart.h.
+ */
+export const DRAW_PART_STOP = 300;
 
 /**
  * Most vertices a single path may hold. Keeps `DRAW_PART_VERTEX + i` clear of
@@ -710,10 +735,23 @@ export interface VroomChartHandle {
    */
   translateDrawing(index: number, dTimeMs: number, dPrice: number): void;
   /**
+   * Restate a committed position's (kind 4) whole geometry, for live handle and
+   * body dragging. `levels` is `targetCount` targets then the stops, as in
+   * `DrawingSpec`. No-op for a drawing that isn't a position.
+   */
+  setPositionGeometry(
+    index: number,
+    startMs: number,
+    endMs: number,
+    entry: number,
+    levels: number[],
+    targetCount: number,
+  ): void;
+  /**
    * Select a committed drawing (renders its handles). `index` -1 clears the
    * selection; `grabbedEndpoint` renders that handle 50% larger while dragging
    * (0/1 for a line, 0 for a box's normalized corner, the vertex index for a
-   * path; -1 for none).
+   * path, the hit-test part for a position; -1 for none).
    */
   setSelectedDrawing(index: number, grabbedEndpoint: number): void;
   /** Move one endpoint (0=A, 1=B) of a committed drawing to a new data anchor. */
@@ -729,7 +767,9 @@ export interface VroomChartHandle {
    * (endpoint A), 1 (endpoint B), or 2 (body) and `t` is the 0..1 grab position
    * along the segment. For a box, `part` is 0..3 (the four corners) or 4 (body)
    * and `t` is 0. A pencil reports 5 (body); a path reports 6 (body) or
-   * `DRAW_PART_VERTEX + i` for vertex `i`. Handle hits are only reported for the
+   * `DRAW_PART_VERTEX + i` for vertex `i`. A position reports 0/1 (the entry
+   * line's left/right end), 7 (body), `DRAW_PART_TARGET + i` for target `i`, or
+   * `DRAW_PART_STOP + i` for stop `i`. Handle hits are only reported for the
    * selected drawing.
    */
   hitTestDrawing(x: number, y: number): { index: number; part: number; t: number } | null;

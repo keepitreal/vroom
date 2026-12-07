@@ -137,6 +137,23 @@ describe('isValidDrawing (controlled drawings prop guard)', () => {
     expect(isValidDrawing(path)).toBe(true);
   });
 
+  it('accepts a position with a side, targets and stops', () => {
+    const position = {
+      id: 'x',
+      type: 'position',
+      side: 'long',
+      points: [p(1, 100), p(2, 100)],
+      targets: [110, 120],
+      stops: [95],
+    };
+    expect(isValidDrawing(position)).toBe(true);
+    expect(deserializeDrawings(serializeDrawings([position as Drawing]))).toEqual([position]);
+    expect(isValidDrawing({ ...position, side: 'up' })).toBe(false);
+    expect(isValidDrawing({ ...position, targets: [] })).toBe(false);
+    expect(isValidDrawing({ ...position, stops: [NaN] })).toBe(false);
+    expect(isValidDrawing({ ...position, points: [p(1, 100)] })).toBe(false);
+  });
+
   it('accepts a two-vertex path but rejects a one-vertex one', () => {
     expect(isValidDrawing({ id: 'x', type: 'path', points: [p(1, 1), p(2, 2)] })).toBe(true);
     expect(isValidDrawing({ id: 'x', type: 'path', points: [p(1, 1)] })).toBe(false);

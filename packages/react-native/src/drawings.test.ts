@@ -64,6 +64,28 @@ describe('drawingToSpec', () => {
     });
     expect(spec).toMatchObject({ kind: 1, color: 0xffff0000, fill: 0x33ff0000, locked: true });
   });
+
+  it('encodes a position with its levels, targets first', () => {
+    const position = {
+      id: 'a',
+      type: 'position' as const,
+      side: 'long' as const,
+      points: [p(1, 100), p(3, 100)] as [ReturnType<typeof p>, ReturnType<typeof p>],
+      targets: [110, 120],
+      stops: [95],
+      lossFill: '#40ff0000',
+    };
+    expect(isValidDrawing(position)).toBe(true);
+    expect(drawingToSpec(position)).toMatchObject({
+      kind: 4,
+      aPrice: 100,
+      bPrice: 100,
+      levels: [110, 120, 95],
+      targetCount: 2,
+      fill: 0,
+      lossFill: 0x40ff0000,
+    });
+  });
 });
 
 describe('hit-test parts', () => {

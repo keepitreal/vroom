@@ -102,6 +102,22 @@ function drawingToSpec(
   const first = d.points[0];
   const last = d.points[d.points.length - 1];
   const multiPoint = d.type === 'pencil' || d.type === 'path';
+  if (d.type === 'position') {
+    return {
+      aTime: first.timeMs,
+      aPrice: first.price,
+      bTime: last.timeMs,
+      bPrice: first.price,
+      color: (d.color != null ? parseColor(d.color) : null) ?? 0xff2962ff,
+      width: d.width ?? 2,
+      kind: 4,
+      fill: (d.profitFill != null ? parseColor(d.profitFill) : null) ?? 0,
+      lossFill: (d.lossFill != null ? parseColor(d.lossFill) : null) ?? 0,
+      locked: d.locked ?? false,
+      levels: [...d.targets, ...d.stops],
+      targetCount: d.targets.length,
+    };
+  }
   return {
     aTime: first.timeMs,
     aPrice: first.price,

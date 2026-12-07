@@ -388,7 +388,14 @@ export type IntervalTransition = 'transform' | 'fade';
 export type StreamTransition = 'none' | 'transform';
 
 /** Active drawing tool while in `draw` mode. `null` draws nothing. */
-export type DrawTool = null | 'line' | 'box' | 'pencil' | 'path';
+export type DrawTool =
+  | null
+  | 'line'
+  | 'box'
+  | 'pencil'
+  | 'path'
+  | 'long-position'
+  | 'short-position';
 
 /** A drawing anchor in data space, so it stays glued to the candles on pan/zoom. */
 export type DrawPoint = {
@@ -488,7 +495,83 @@ export type PathDrawing = DrawingBase & {
  * `points[1]`, since `'pencil'` and `'path'` have variable-length arrays while
  * `'line'` and `'box'` are always exactly two points.
  */
-export type Drawing = LineDrawing | BoxDrawing | PencilDrawing | PathDrawing;
+export type Drawing =
+  | LineDrawing
+  | BoxDrawing
+  | PencilDrawing
+  | PathDrawing
+  | PositionDrawing;
+
+/**
+ * A long or short position projection: a reward zone from the entry to the
+ * outermost target and a risk zone from the entry to the outermost stop,
+ * spanning `points[0].timeMs` to `points[1].timeMs`.
+ *
+ * vroom draws only the zones, the dividers between levels and the grab
+ * handles. Labels (TP/SL, open P&L, risk/reward) are the host's to render,
+ * positioned from {@link PositionLayout} via `onPositionLayout`.
+ *
+ * Targets sit on the profit side of the entry (above it for a long, below for
+ * a short) and stops on the loss side, each list ordered from the entry
+ * outward. The chart keeps edits within these rules.
+ */
+export type PositionDrawing = DrawingBase & {
+  type: 'position';
+  side: 'long' | 'short';
+  /**
+   * The left and right ends of the entry line. Both carry the entry price;
+   * `points[0].price` is the one the chart reads.
+   */
+  points: [DrawPoint, DrawPoint];
+  /**
+   * Take-profit prices, nearest the entry first (at least one). The last one
+   * is the reward zone's outer edge; each one before it draws a divider.
+   */
+  targets: number[];
+  /**
+   * Stop-loss prices, nearest the entry first (at least one). The last one is
+   * the risk zone's outer edge; each one before it draws a divider.
+   */
+  stops: number[];
+  /** Reward zone fill. Default a translucent green. */
+  profitFill?: VroomColor;
+  /** Risk zone fill. Default a translucent red. */
+  lossFill?: VroomColor;
+};
+
+/** A price level of a position and where it sits on screen. */
+export type PositionLevel = {
+  price: number;
+  /** CSS px from the top of the chart container. */
+  y: number;
+};
+
+/**
+ * Where a position drawing sits on screen, for rendering its labels. All
+ * coordinates are CSS px relative to the chart container.
+ */
+export type PositionLayout = {
+  id: string;
+  side: 'long' | 'short';
+  /**
+   * The position's geometry as currently painted. While a drag or resize is in
+   * flight this is the live geometry, ahead of `onDrawingChange` on release.
+   */
+  drawing: PositionDrawing;
+  /** Left edge x (the entry time). */
+  left: number;
+  /** Right edge x. */
+  right: number;
+  /** The entry (breakeven) line. */
+  entry: PositionLevel;
+  /** Take-profit lines, nearest the entry first. */
+  targets: PositionLevel[];
+  /** Stop-loss lines, nearest the entry first. */
+  stops: PositionLevel[];
+  selected: boolean;
+  /** True while the user is dragging or resizing this position. */
+  dragging: boolean;
+};
 
 /** An axis-aligned rectangle in CSS px, relative to the chart container. */
 export type DrawingRect = {
@@ -1388,6 +1471,13 @@ export type VroomChartCoreProps = {
    * gestures move the drawing or the viewport, rather than every painted frame.
    */
   onSelectionChange?: (selection: DrawingSelection | null) => void;
+  /**
+   * Fired with the on-screen layout of every position drawing whenever it
+   * changes — on pan, zoom, resize, and live while the user drags or reshapes
+   * a position. Use it to render the position's labels (TP/SL, open P&L,
+   * risk/reward) over the chart. An empty array when there are none. Web only.
+   */
+  onPositionLayout?: (positions: PositionLayout[]) => void;
   /**
    * Fired when the chart wants the mode changed — e.g. it requests `'pan'` after
    * the user clicks away from a just-drawn line. Since `mode` is controlled, the

@@ -14,7 +14,7 @@ type HistogramPrimitive = {
 };
 ```
 
-Source: [types/src/index.ts:1537](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1537)
+Source: [types/src/index.ts:1627](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1627)
 
 Bars from zero, one value per candle. Each bar takes `upColor` / `downColor`
 while it grows away from zero and the fading color while it shrinks back
@@ -28,7 +28,7 @@ while it grows away from zero and the fading color while it shrinks back
 downColor: VroomColor;
 ```
 
-Source: [types/src/index.ts:1541](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1541)
+Source: [types/src/index.ts:1631](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1631)
 
 ***
 
@@ -38,7 +38,7 @@ Source: [types/src/index.ts:1541](https://github.com/keepitreal/vroom/blob/main/
 optional downFadingColor?: VroomColor;
 ```
 
-Source: [types/src/index.ts:1545](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1545)
+Source: [types/src/index.ts:1635](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1635)
 
 Bars below zero easing back toward it. Default `downColor` at half opacity.
 
@@ -50,7 +50,7 @@ Bars below zero easing back toward it. Default `downColor` at half opacity.
 type: "histogram";
 ```
 
-Source: [types/src/index.ts:1538](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1538)
+Source: [types/src/index.ts:1628](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1628)
 
 ***
 
@@ -60,7 +60,7 @@ Source: [types/src/index.ts:1538](https://github.com/keepitreal/vroom/blob/main/
 upColor: VroomColor;
 ```
 
-Source: [types/src/index.ts:1540](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1540)
+Source: [types/src/index.ts:1630](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1630)
 
 ***
 
@@ -70,7 +70,7 @@ Source: [types/src/index.ts:1540](https://github.com/keepitreal/vroom/blob/main/
 optional upFadingColor?: VroomColor;
 ```
 
-Source: [types/src/index.ts:1543](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1543)
+Source: [types/src/index.ts:1633](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1633)
 
 Bars above zero easing back toward it. Default `upColor` at half opacity.
 
@@ -82,4 +82,4 @@ Bars above zero easing back toward it. Default `upColor` at half opacity.
 values: ArrayLike<number>;
 ```
 
-Source: [types/src/index.ts:1539](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1539)
+Source: [types/src/index.ts:1629](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1629)

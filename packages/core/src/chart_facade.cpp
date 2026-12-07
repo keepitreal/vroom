@@ -1175,6 +1175,20 @@ extern "C" void vroom_chart_set_drawings(VroomChart* chart,
             d.a = d.points.front();
             d.b = d.points.back();
         }
+        if (src.kind == 4) {
+            const int32_t nt = std::clamp(src.target_count, 0,
+                                          VROOM_POSITION_MAX_LEVELS);
+            const int32_t ns = std::clamp(src.stop_count, 0,
+                                          VROOM_POSITION_MAX_LEVELS);
+            if (src.levels) {
+                d.levels.assign(src.levels, src.levels + nt);
+                d.levels.insert(d.levels.end(), src.levels + src.target_count,
+                                src.levels + src.target_count + ns);
+            }
+            d.target_count = src.levels ? nt : 0;
+            d.loss_fill = src.loss_fill;
+            d.b.price = d.a.price;
+        }
         chart->drawings.push_back(std::move(d));
     }
     // Drop selection if the new set no longer contains that index.
@@ -1563,6 +1577,30 @@ extern "C" void vroom_chart_translate_drawing(VroomChart* chart, int32_t index,
     shift(d.a);
     shift(d.b);
     for (VroomDrawPoint& p : d.points) shift(p);
+    for (double& level : d.levels) level += d_price;
+    chart->mark_dirty();
+}
+
+extern "C" void vroom_chart_set_position_geometry(VroomChart* chart, int32_t index,
+                                                  int64_t start_ms, int64_t end_ms,
+                                                  double entry, const double* levels,
+                                                  int32_t target_count,
+                                                  int32_t stop_count) {
+    if (!chart) return;
+    if (index < 0 || index >= static_cast<int32_t>(chart->drawings.size())) return;
+    auto& d = chart->drawings[index];
+    if (d.kind != 4) return;
+    const int32_t nt = levels ? std::clamp(target_count, 0, VROOM_POSITION_MAX_LEVELS) : 0;
+    const int32_t ns = levels ? std::clamp(stop_count, 0, VROOM_POSITION_MAX_LEVELS) : 0;
+    d.a = VroomDrawPoint{start_ms, entry};
+    d.b = VroomDrawPoint{end_ms, entry};
+    d.levels.clear();
+    if (levels) {
+        d.levels.assign(levels, levels + nt);
+        d.levels.insert(d.levels.end(), levels + target_count,
+                        levels + target_count + ns);
+    }
+    d.target_count = nt;
     chart->mark_dirty();
 }
 

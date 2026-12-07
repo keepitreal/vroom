@@ -1,6 +1,6 @@
 {
   "name": "@vroomchart/core-indicators",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The standard vroom chart indicators — moving averages, VWAP, Bollinger Bands, Ichimoku, RSI, MACD and ATR — as plugins for the `indicators` prop.",
   "license": "MIT",
   "author": "Darion Welch",

@@ -1,6 +1,6 @@
 {
   "name": "@vroomchart/fair-value-gaps",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Fair Value Gaps for vroom charts: shaded boxes over three-candle imbalances, with fills and inversions, as a plugin for the `indicators` prop.",
   "license": "MIT",
   "author": "Darion Welch",
