@@ -116,6 +116,7 @@ export function VroomChart(props: VroomChartProps) {
     onDrawingChange: stored ? managed.onDrawingChange : onDrawingChange,
     onDrawingDelete: stored ? managed.onDrawingDelete : onDrawingDelete,
     onSelectionChange,
+    onPositionLayout: props.onPositionLayout,
     onUndo: stored ? managed.undo : onUndo,
     onRedo: stored ? managed.redo : onRedo,
     onRequestMode: onModeChange,

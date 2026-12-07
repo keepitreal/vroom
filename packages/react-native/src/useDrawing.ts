@@ -470,7 +470,8 @@ export function useDrawing(opts: DrawingOptions): DrawingGestures {
       const h = optsRef.current.handle;
       const idx = selectedIndex();
       const d = idx >= 0 ? drawingsRef.current[idx] : undefined;
-      if (!h || !d || d.locked) return false;
+      // Positions render on React Native but aren't editable here yet.
+      if (!h || !d || d.locked || d.type === 'position') return false;
       const hit = hitTouch(x, y);
       if (!hit || hit.index !== idx) return false;
 

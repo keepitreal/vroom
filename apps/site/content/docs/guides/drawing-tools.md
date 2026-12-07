@@ -7,10 +7,11 @@ vroom ships interactive drawing tools for annotating the chart. Drawings are
 anchored in **data space** (time + price), so they stay glued to the candles as
 the user pans and zooms.
 
-Drawing is **web only** today (React Native support is planned). Four tools are
-available: the **line** (a two-point trendline), the **box** (an axis-aligned
-rectangle), the **pencil** (a freehand stroke tool), and the **path** (a
-multi-segment polyline ending in an arrowhead).
+Drawing is **web only** today (React Native support is planned). The tools are
+the **line** (a two-point trendline), the **box** (an axis-aligned rectangle),
+the **pencil** (a freehand stroke tool), the **path** (a multi-segment polyline
+ending in an arrowhead), and the **long and short position** tools (a
+risk/reward projection; see [Position tools](#position-tools)).
 
 There are two ways to manage the drawings themselves:
 
@@ -176,6 +177,85 @@ vertices.
 Once committed, a path behaves like the other tools in pan mode — click its body
 to select it, drag the body to move the whole thing — plus **every vertex is its
 own drag handle**, so you can reshape a leg without redrawing.
+
+## Position tools
+
+`'long-position'` and `'short-position'` place a risk/reward projection, like
+TradingView's long and short position tools. One click places a position at a
+default size: the entry sits at the click, with one take-profit level and one
+stop-loss level at 2R. The chart then switches back to pan mode so you can
+adjust it straight away.
+
+```tsx
+setMode("draw");
+setTool("long-position"); // or 'short-position'
+```
+
+The committed drawing is a `PositionDrawing`. `points` holds the two ends of
+the entry line (both at the entry price). `targets` and `stops` are lists of
+prices ordered from the entry outward, so a position can carry several
+take-profit and stop-loss levels:
+
+```ts
+{
+  id: "…",
+  type: "position",
+  side: "long",
+  points: [
+    { timeMs: startMs, price: 64_000 },
+    { timeMs: endMs, price: 64_000 },
+  ],
+  targets: [64_400, 64_800], // TP1, TP2
+  stops: [63_800],
+}
+```
+
+vroom draws a reward zone (green) and a risk zone (red). Each inner level gets
+a divider line, and each level and both ends of the entry line get a handle:
+
+| Handle | Drags |
+| --- | --- |
+| Entry, left end | The entry price and start time |
+| Entry, right end | The end time |
+| A target or stop | That level's price |
+
+A level can't cross the entry or the levels beside it. Pressing anywhere else
+on the position drags the whole thing, even before it's selected. Set
+`profitFill` and `lossFill` to recolor the zones.
+
+### Labels and P&L
+
+vroom doesn't draw any text for a position. Render the TP/SL labels, open
+P&L and risk/reward yourself, positioned from `onPositionLayout`. It reports
+every position's screen geometry (CSS px relative to the chart container)
+after each paint that moved it. That includes pans, zooms, and live updates
+while a handle or the body is being dragged:
+
+```tsx
+const [positions, setPositions] = useState<PositionLayout[]>([]);
+
+<VroomChart onPositionLayout={setPositions} /* ... */ />;
+
+{positions.map((p) => {
+  const lastPrice = candles[candles.length - 1].close;
+  const sign = p.side === "long" ? 1 : -1;
+  const openPnl = (lastPrice - p.entry.price) * sign;
+  const risk = Math.abs(p.entry.price - p.stops.at(-1)!.price);
+  const reward = Math.abs(p.targets.at(-1)!.price - p.entry.price);
+  return (
+    <div
+      key={p.id}
+      style={{ position: "absolute", left: (p.left + p.right) / 2, top: p.entry.y }}
+    >
+      R:R {(reward / risk).toFixed(2)} · Open P&L {openPnl.toFixed(2)}
+    </div>
+  );
+})}
+```
+
+Each entry in `targets` and `stops` has its `price` and `y`, so a label can sit
+on any level. During a drag, `drawing` holds the live geometry and `dragging`
+is true. The change reaches `onDrawingChange` on release.
 
 ## Undo & redo
 

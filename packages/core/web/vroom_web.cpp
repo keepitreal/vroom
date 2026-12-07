@@ -336,6 +336,7 @@ class WebChart {
     std::vector<VroomDrawing> out(n);
     // Per-drawing point storage, kept alive until set_drawings has copied it.
     std::vector<std::vector<VroomDrawPoint>> paths(n);
+    std::vector<std::vector<double>> levels(n);
     for (size_t i = 0; i < n; ++i) {
       em::val d = drawings[i];
       out[i].a.time_ms = static_cast<int64_t>(d["aTime"].as<double>());
@@ -368,8 +369,34 @@ class WebChart {
         out[i].points = paths[i].data();
         out[i].point_count = static_cast<int32_t>(m);
       }
+      // A position (kind 4) carries `levels` (targets then stops) and
+      // `targetCount`; the stop count is whatever remains.
+      em::val lv = d["levels"];
+      if (out[i].kind == 4 && !lv.isUndefined() && !lv.isNull()) {
+        levels[i] = em::vecFromJSArray<double>(lv);
+        em::val tc = d["targetCount"];
+        const int32_t total = static_cast<int32_t>(levels[i].size());
+        const int32_t targets =
+            tc.isUndefined() || tc.isNull() ? 0 : tc.as<int32_t>();
+        out[i].levels = levels[i].data();
+        out[i].target_count = std::clamp(targets, 0, total);
+        out[i].stop_count = total - out[i].target_count;
+        em::val lf = d["lossFill"];
+        out[i].loss_fill = lf.isUndefined() || lf.isNull() ? 0u : lf.as<uint32_t>();
+      }
     }
     vroom_chart_set_drawings(chart_, out.data(), n);
+  }
+  // Live position edit: `levels` is a JS array of targets then stops.
+  void setPositionGeometry(int32_t index, double start_ms, double end_ms,
+                           double entry, const em::val& levels,
+                           int32_t target_count) {
+    const std::vector<double> lv = em::vecFromJSArray<double>(levels);
+    const int32_t total = static_cast<int32_t>(lv.size());
+    const int32_t targets = std::clamp(target_count, 0, total);
+    vroom_chart_set_position_geometry(
+        chart_, index, static_cast<int64_t>(start_ms),
+        static_cast<int64_t>(end_ms), entry, lv.data(), targets, total - targets);
   }
   // `cfg` is a JS object { bands: [{minPrice, maxPrice, side, volume}, ...],
   // buyColor, sellColor, maxVolume, minOpacity, maxOpacity, widthPx, widthFrac }.
@@ -859,6 +886,7 @@ EMSCRIPTEN_BINDINGS(vroom_web) {
       .function("setDraftPath", &WebChart::setDraftPath)
       .function("clearDraft", &WebChart::clearDraft)
       .function("translateDrawing", &WebChart::translateDrawing)
+      .function("setPositionGeometry", &WebChart::setPositionGeometry)
       .function("setSelectedDrawing", &WebChart::setSelectedDrawing)
       .function("moveDrawingEndpoint", &WebChart::moveDrawingEndpoint)
       .function("moveDrawingVertex", &WebChart::moveDrawingVertex)

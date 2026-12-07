@@ -13,8 +13,16 @@ export const DRAW_PART_VERTEX = 100;
 /** Mirrors VROOM_PATH_MAX_POINTS: further taps past the cap are ignored. */
 export const PATH_MAX_POINTS = 64;
 
-const KNOWN_TYPES = new Set<Drawing['type']>(['line', 'box', 'pencil', 'path']);
-const FIXED_POINT_TYPES = new Set(['line', 'box']);
+const KNOWN_TYPES = new Set<Drawing['type']>(['line', 'box', 'pencil', 'path', 'position']);
+const FIXED_POINT_TYPES = new Set(['line', 'box', 'position']);
+
+function isPriceList(v: unknown): boolean {
+  return (
+    Array.isArray(v) &&
+    v.length > 0 &&
+    v.every((p) => typeof p === 'number' && Number.isFinite(p))
+  );
+}
 
 function isPoint(p: unknown): boolean {
   if (p == null || typeof p !== 'object') return false;
@@ -38,6 +46,11 @@ export function isValidDrawing(d: unknown): d is Drawing {
   if (typeof type !== 'string' || !KNOWN_TYPES.has(type as Drawing['type'])) return false;
   if (!Array.isArray(points)) return false;
   if (FIXED_POINT_TYPES.has(type) ? points.length !== 2 : points.length < 2) return false;
+  if (type === 'position') {
+    const { side, targets, stops } = d as { side?: unknown; targets?: unknown; stops?: unknown };
+    if (side !== 'long' && side !== 'short') return false;
+    if (!isPriceList(targets) || !isPriceList(stops)) return false;
+  }
   return points.every(isPoint);
 }
 
@@ -46,6 +59,22 @@ export function drawingToSpec(d: Drawing): Parameters<ChartHandle['setDrawings']
   const first = d.points[0]!;
   const last = d.points[d.points.length - 1]!;
   const multiPoint = d.type === 'pencil' || d.type === 'path';
+  if (d.type === 'position') {
+    return {
+      aTime: first.timeMs,
+      aPrice: first.price,
+      bTime: last.timeMs,
+      bPrice: first.price,
+      color: (d.color != null ? parseColor(d.color) : null) ?? 0xff2962ff,
+      width: d.width ?? 2,
+      kind: 4,
+      fill: (d.profitFill != null ? parseColor(d.profitFill) : null) ?? 0,
+      lossFill: (d.lossFill != null ? parseColor(d.lossFill) : null) ?? 0,
+      locked: d.locked ?? false,
+      levels: [...d.targets, ...d.stops],
+      targetCount: d.targets.length,
+    };
+  }
   return {
     aTime: first.timeMs,
     aPrice: first.price,
@@ -69,6 +98,7 @@ export function drawingId(): string {
 
 /** The hit-test part meaning "the body of this shape", rather than a handle. */
 export function bodyPart(type: Drawing['type']): number {
+  if (type === 'position') return 7;
   return type === 'box' ? 4 : type === 'pencil' ? 5 : type === 'path' ? 6 : 2;
 }
 
@@ -125,7 +155,8 @@ export function makeDrawing(
   type: Drawing['type'],
   pts: DrawPoint[],
 ): Drawing | null {
-  if (pts.length < 2) return null;
+  // A position carries levels besides its points, so it's never rebuilt here.
+  if (pts.length < 2 || type === 'position') return null;
   const style = {
     ...(base.color != null ? { color: base.color } : {}),
     ...(base.width != null ? { width: base.width } : {}),

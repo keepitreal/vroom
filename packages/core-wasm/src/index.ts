@@ -64,6 +64,8 @@ export {
   FOOTPRINT_SELL,
   FOOTPRINT_BOTH,
   DRAW_PART_VERTEX,
+  DRAW_PART_TARGET,
+  DRAW_PART_STOP,
   PATH_MAX_POINTS,
 } from './handle';
 export { packCandles, unpackCandles, BYTES_PER_CANDLE } from './packCandles';

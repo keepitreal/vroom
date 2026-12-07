@@ -307,6 +307,85 @@ float dist_to_rect_edges(float px, float py, SkPoint a, SkPoint b) {
     }
     return best;
 }
+
+// Default position zone fills: the candle palette's green and red, translucent
+// so the candles under the projection stay readable.
+constexpr SkColor kProfitFill = 0x4026a69a;
+constexpr SkColor kLossFill = 0x40ef5350;
+
+// A position's (kind 4) screen geometry: the entry line's horizontal extent
+// and the y of the entry and of every level, each run from the entry outward.
+struct PositionPx {
+    float left = 0.f;
+    float right = 0.f;
+    float entry_y = 0.f;
+    std::vector<float> targets;
+    std::vector<float> stops;
+
+    float top() const {
+        float t = entry_y;
+        for (float y : targets) t = std::min(t, y);
+        for (float y : stops) t = std::min(t, y);
+        return t;
+    }
+    float bottom() const {
+        float b = entry_y;
+        for (float y : targets) b = std::max(b, y);
+        for (float y : stops) b = std::max(b, y);
+        return b;
+    }
+};
+
+PositionPx position_px(const VroomChart& chart, const Layout& lay,
+                       const PriceBounds& bounds, int64_t window_ms,
+                       const VroomChart::StoredDrawing& d) {
+    PositionPx p;
+    const SkPoint a = to_px(chart, lay, bounds, window_ms, d.a);
+    const SkPoint b = to_px(chart, lay, bounds, window_ms, d.b);
+    p.left = std::min(a.fX, b.fX);
+    p.right = std::max(a.fX, b.fX);
+    p.entry_y = a.fY;
+    const size_t nt = static_cast<size_t>(
+        std::clamp<int32_t>(d.target_count, 0, static_cast<int32_t>(d.levels.size())));
+    for (size_t i = 0; i < d.levels.size(); ++i) {
+        const float y = vroom::price_to_y(lay, bounds, d.levels[i]);
+        (i < nt ? p.targets : p.stops).push_back(y);
+    }
+    return p;
+}
+
+// Paints one zone (entry to its outermost level) and a divider at each inner
+// level, in a stronger alpha of the zone's color.
+void draw_position_zone(SkCanvas* canvas, const PositionPx& p,
+                        const std::vector<float>& levels, SkColor color) {
+    if (levels.empty()) return;
+    SkPaint fill;
+    fill.setAntiAlias(true);
+    fill.setStyle(SkPaint::kFill_Style);
+    fill.setColor(color);
+    const float edge = levels.back();
+    canvas->drawRect(SkRect::MakeLTRB(p.left, std::min(p.entry_y, edge), p.right,
+                                      std::max(p.entry_y, edge)),
+                     fill);
+    if (levels.size() < 2) return;
+    SkPaint divider;
+    divider.setAntiAlias(true);
+    divider.setStyle(SkPaint::kStroke_Style);
+    divider.setStrokeWidth(1.f);
+    divider.setColor(SkColorSetA(
+        color, static_cast<U8CPU>(std::min(255u, SkColorGetA(color) * 3u))));
+    for (size_t i = 0; i + 1 < levels.size(); ++i) {
+        canvas->drawLine(p.left, levels[i], p.right, levels[i], divider);
+    }
+}
+
+void draw_position(SkCanvas* canvas, const PositionPx& p, SkColor profit,
+                   SkColor loss) {
+    draw_position_zone(canvas, p, p.targets,
+                       SkColorGetA(profit) != 0 ? profit : kProfitFill);
+    draw_position_zone(canvas, p, p.stops,
+                       SkColorGetA(loss) != 0 ? loss : kLossFill);
+}
 }  // namespace
 
 void draw(SkCanvas* canvas,
@@ -337,6 +416,12 @@ void draw(SkCanvas* canvas,
                     static_cast<SkColor>(d.color), d.width);
                 continue;
             }
+            if (d.kind == 4) {
+                draw_position(canvas, position_px(chart, lay, bounds, window_ms, d),
+                              static_cast<SkColor>(d.fill),
+                              static_cast<SkColor>(d.loss_fill));
+                continue;
+            }
             const SkPoint a = to_px(chart, lay, bounds, window_ms, d.a);
             const SkPoint b = to_px(chart, lay, bounds, window_ms, d.b);
             if (d.kind == 1) {
@@ -364,7 +449,25 @@ void draw(SkCanvas* canvas,
         const auto& d = chart.drawings[chart.selected_drawing];
         const SkPoint sa = to_px(chart, lay, bounds, window_ms, d.a);
         const SkPoint sb = to_px(chart, lay, bounds, window_ms, d.b);
-        if (d.kind == 3) {
+        if (d.kind == 4) {
+            // Position: both ends of the entry line, plus one handle centered
+            // on each level. grabbed_endpoint holds the grabbed hit-test part.
+            const auto p = position_px(chart, lay, bounds, window_ms, d);
+            const auto scale = [&](int32_t part) {
+                return chart.grabbed_endpoint == part ? 1.5f : 1.f;
+            };
+            const float mid = (p.left + p.right) * 0.5f;
+            draw_node(canvas, SkPoint{p.left, p.entry_y}, scale(0));
+            draw_node(canvas, SkPoint{p.right, p.entry_y}, scale(1));
+            for (size_t i = 0; i < p.targets.size(); ++i) {
+                draw_node(canvas, SkPoint{mid, p.targets[i]},
+                          scale(VROOM_DRAW_PART_TARGET + static_cast<int32_t>(i)));
+            }
+            for (size_t i = 0; i < p.stops.size(); ++i) {
+                draw_node(canvas, SkPoint{mid, p.stops[i]},
+                          scale(VROOM_DRAW_PART_STOP + static_cast<int32_t>(i)));
+            }
+        } else if (d.kind == 3) {
             // Path: every vertex was placed by hand, so every one is a grab
             // handle. The one being dragged renders 50% larger, like a line's.
             const auto pts = project_all(chart, lay, bounds, window_ms, d.points);
@@ -485,7 +588,30 @@ HitResult hit_test(const VroomChart& chart,
         const auto& d = chart.drawings[chart.selected_drawing];
         const SkPoint a = to_px(chart, lay, bounds, window_ms, d.a);
         const SkPoint b = to_px(chart, lay, bounds, window_ms, d.b);
-        if (d.kind == 3) {
+        if (d.kind == 4) {
+            // Position: level handles first (they sit mid-box, away from the
+            // entry ends), outermost first so a stacked inner level can still
+            // be peeled off, then the entry ends.
+            const auto p = position_px(chart, lay, bounds, window_ms, d);
+            const float mid = (p.left + p.right) * 0.5f;
+            const auto near = [&](float hx, float hy) {
+                return std::hypot(x - hx, y - hy) <= kHandleHit;
+            };
+            for (size_t i = p.targets.size(); i-- > 0;) {
+                if (near(mid, p.targets[i]))
+                    return HitResult{chart.selected_drawing,
+                                     VROOM_DRAW_PART_TARGET + static_cast<int32_t>(i),
+                                     0.f};
+            }
+            for (size_t i = p.stops.size(); i-- > 0;) {
+                if (near(mid, p.stops[i]))
+                    return HitResult{chart.selected_drawing,
+                                     VROOM_DRAW_PART_STOP + static_cast<int32_t>(i),
+                                     0.f};
+            }
+            if (near(p.left, p.entry_y)) return HitResult{chart.selected_drawing, 0, 0.f};
+            if (near(p.right, p.entry_y)) return HitResult{chart.selected_drawing, 1, 1.f};
+        } else if (d.kind == 3) {
             // Path: every vertex is a handle. Later vertices win an overlap, so
             // stacked points stay individually reachable by peeling them off.
             for (size_t i = d.points.size(); i-- > 0;) {
@@ -537,6 +663,21 @@ HitResult hit_test(const VroomChart& chart,
             }
             continue;
         }
+        if (d.kind == 4) {
+            const auto p = position_px(chart, lay, bounds, window_ms, d);
+            const SkPoint tl{p.left, p.top()};
+            const SkPoint br{p.right, p.bottom()};
+            const float dist = point_in_rect(x, y, tl, br)
+                                   ? 0.f
+                                   : dist_to_rect_edges(x, y, tl, br);
+            if (dist <= best) {
+                best = dist;
+                best_i = static_cast<int32_t>(i);
+                best_part = 7;
+                best_t = 0.f;
+            }
+            continue;
+        }
         const SkPoint a = to_px(chart, lay, bounds, window_ms, d.a);
         const SkPoint b = to_px(chart, lay, bounds, window_ms, d.b);
         if (d.kind == 1) {
@@ -581,6 +722,10 @@ bool bounds_of(const VroomChart& chart,
             const SkPoint q = to_px(chart, lay, bounds, window_ms, p);
             acc.add(q.fX, q.fY);
         }
+    } else if (d.kind == 4) {
+        const auto p = position_px(chart, lay, bounds, window_ms, d);
+        acc.add(p.left, p.top());
+        acc.add(p.right, p.bottom());
     } else {
         // Line/box: the two stored corners already span the shape — a box's
         // derived corners are exactly their extent.

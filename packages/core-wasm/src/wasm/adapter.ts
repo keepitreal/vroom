@@ -114,6 +114,14 @@ interface WebChartInstance {
   moveDrawingEndpoint(index: number, endpoint: number, timeMs: number, price: number): void;
   moveDrawingVertex(index: number, vertex: number, timeMs: number, price: number): void;
   translateDrawing(index: number, dTimeMs: number, dPrice: number): void;
+  setPositionGeometry(
+    index: number,
+    startMs: number,
+    endMs: number,
+    entry: number,
+    levels: number[],
+    targetCount: number,
+  ): void;
   hitTestDrawing(x: number, y: number): { index: number; part: number; t: number } | null;
   drawingBounds(index: number): RectPx | null;
   coordAt(x: number, y: number): Coord | null;
@@ -365,6 +373,16 @@ class WasmHandle implements VroomChartHandle {
   }
   translateDrawing(index: number, dTimeMs: number, dPrice: number): void {
     this.wc.translateDrawing(index, dTimeMs, dPrice);
+  }
+  setPositionGeometry(
+    index: number,
+    startMs: number,
+    endMs: number,
+    entry: number,
+    levels: number[],
+    targetCount: number,
+  ): void {
+    this.wc.setPositionGeometry(index, startMs, endMs, entry, levels, targetCount);
   }
   hitTestDrawing(x: number, y: number): { index: number; part: number; t: number } | null {
     return this.wc.hitTestDrawing(x, y);

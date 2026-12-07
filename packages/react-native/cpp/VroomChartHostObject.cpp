@@ -1510,6 +1510,7 @@ jsi::Value ChartHostObject::get(jsi::Runtime& rt,
           std::vector<VroomDrawing> drawings(len);
           // Point storage, kept alive until set_drawings has copied it.
           std::vector<std::vector<VroomDrawPoint>> points(len);
+          std::vector<std::vector<double>> levels(len);
           for (size_t i = 0; i < len; ++i) {
             auto d = arr.getValueAtIndex(rt2, i).asObject(rt2);
             VroomDrawing& out = drawings[i];
@@ -1527,6 +1528,23 @@ jsi::Value ChartHostObject::get(jsi::Runtime& rt,
               points[i] = readDrawPoints(rt2, d.getProperty(rt2, "points"));
               out.points = points[i].empty() ? nullptr : points[i].data();
               out.point_count = static_cast<int32_t>(points[i].size());
+            }
+            // Position (kind 4): `levels` holds targets then stops.
+            auto lv = d.getProperty(rt2, "levels");
+            if (out.kind == 4 && lv.isObject() && lv.asObject(rt2).isArray(rt2)) {
+              auto la = lv.asObject(rt2).asArray(rt2);
+              const size_t m = la.size(rt2);
+              levels[i].reserve(m);
+              for (size_t j = 0; j < m; ++j) {
+                auto v = la.getValueAtIndex(rt2, j);
+                levels[i].push_back(v.isNumber() ? v.asNumber() : 0.0);
+              }
+              const int32_t total = static_cast<int32_t>(m);
+              out.levels = levels[i].empty() ? nullptr : levels[i].data();
+              out.target_count = std::clamp(
+                  static_cast<int32_t>(numberProp(rt2, d, "targetCount", 0)), 0, total);
+              out.stop_count = total - out.target_count;
+              out.loss_fill = static_cast<uint32_t>(numberProp(rt2, d, "lossFill", 0));
             }
           }
           vroom_chart_set_drawings(chart_, drawings.data(), drawings.size());

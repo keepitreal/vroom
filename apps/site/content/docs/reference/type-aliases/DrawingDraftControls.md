@@ -11,7 +11,7 @@ type DrawingDraftControls = {
 };
 ```
 
-Source: [react-native/src/types.ts:101](https://github.com/keepitreal/vroom/blob/main/packages/react-native/src/types.ts#L101)
+Source: [react-native/src/types.ts:104](https://github.com/keepitreal/vroom/blob/main/packages/react-native/src/types.ts#L104)
 
 Controls for the drawing being placed, received through `drawingRef`.
 
@@ -23,7 +23,7 @@ Controls for the drawing being placed, received through `drawingRef`.
 cancel(): void;
 ```
 
-Source: [react-native/src/types.ts:111](https://github.com/keepitreal/vroom/blob/main/packages/react-native/src/types.ts#L111)
+Source: [react-native/src/types.ts:114](https://github.com/keepitreal/vroom/blob/main/packages/react-native/src/types.ts#L114)
 
 Drop the drawing in progress and request pan mode through `onModeChange`.
 
@@ -39,7 +39,7 @@ Drop the drawing in progress and request pan mode through `onModeChange`.
 finish(): void;
 ```
 
-Source: [react-native/src/types.ts:107](https://github.com/keepitreal/vroom/blob/main/packages/react-native/src/types.ts#L107)
+Source: [react-native/src/types.ts:110](https://github.com/keepitreal/vroom/blob/main/packages/react-native/src/types.ts#L110)
 
 Commit the drawing in progress. Ends a path with the points placed so far
 (two or more); a line or box with only its first point is dropped.
@@ -57,7 +57,7 @@ Requests pan mode through `onModeChange` either way.
 undoPoint(): void;
 ```
 
-Source: [react-native/src/types.ts:109](https://github.com/keepitreal/vroom/blob/main/packages/react-native/src/types.ts#L109)
+Source: [react-native/src/types.ts:112](https://github.com/keepitreal/vroom/blob/main/packages/react-native/src/types.ts#L112)
 
 Remove the most recently placed point. No-op when none are placed.
 

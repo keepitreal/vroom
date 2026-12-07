@@ -347,8 +347,8 @@ export interface ChartHandle {
   setPriceLineDrag(index: number, price: number): void;
   /**
    * Replaces the committed drawings, in the core's numeric encoding (mirrors
-   * the web handle's DrawingSpec). `kind` is 0 line, 1 box, 2 pencil, 3 path;
-   * `points` is read for pencil and path only. No render.
+   * the web handle's DrawingSpec). `kind` is 0 line, 1 box, 2 pencil, 3 path,
+   * 4 position; `points` is read for pencil and path only. No render.
    */
   setDrawings(
     drawings: {
@@ -361,9 +361,14 @@ export interface ChartHandle {
       width: number;
       kind: number;
       points?: { timeMs: number; price: number }[];
-      /** Box interior, packed 0xAARRGGBB; 0 keeps the default tint. */
+      /** Box interior / position reward zone, packed 0xAARRGGBB; 0 keeps the default. */
       fill?: number;
       locked?: boolean;
+      /** Position (kind 4): `targetCount` targets, then the stops. */
+      levels?: number[];
+      targetCount?: number;
+      /** Position risk zone, packed 0xAARRGGBB; 0 keeps the default. */
+      lossFill?: number;
     }[],
   ): void;
   /**

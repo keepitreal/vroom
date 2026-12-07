@@ -22,7 +22,7 @@ type CrosshairConfig = {
 };
 ```
 
-Source: [types/src/index.ts:1045](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1045)
+Source: [types/src/index.ts:1128](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1128)
 
 Crosshair behavior and look. Every field is optional; colors come from the
 theme (`crosshair` for the lines, `crosshairTarget` for the ring and badge
@@ -37,7 +37,7 @@ the badge fill / text.
 optional badgeColor?: VroomColor;
 ```
 
-Source: [types/src/index.ts:1061](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1061)
+Source: [types/src/index.ts:1144](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1144)
 
 Fill of the crosshair's time and price badges, the plus button and the
 simple-mode badge. Defaults to `theme.crosshairTarget`, which also colors
@@ -51,7 +51,7 @@ the ring; this leaves the ring alone. Text follows `badgeTextColor`.
 optional badgeTextColor?: VroomColor;
 ```
 
-Source: [types/src/index.ts:1066](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1066)
+Source: [types/src/index.ts:1149](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1149)
 
 Text on the crosshair's time and price badges, the plus button and the
 simple-mode badge. Defaults to `theme.badgeText`.
@@ -64,7 +64,7 @@ simple-mode badge. Defaults to `theme.badgeText`.
 optional button?: CrosshairButtonConfig;
 ```
 
-Source: [types/src/index.ts:1073](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1073)
+Source: [types/src/index.ts:1156](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1156)
 
 The plus button (advanced mode only). Replaces `crosshairButton`.
 
@@ -76,7 +76,7 @@ The plus button (advanced mode only). Replaces `crosshairButton`.
 optional hour12?: boolean;
 ```
 
-Source: [types/src/index.ts:1055](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1055)
+Source: [types/src/index.ts:1138](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1138)
 
 12-hour clock with AM/PM (`11:30 AM`). Default false.
 
@@ -88,7 +88,7 @@ Source: [types/src/index.ts:1055](https://github.com/keepitreal/vroom/blob/main/
 optional lineStyle?: CrosshairLineStyle;
 ```
 
-Source: [types/src/index.ts:1049](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1049)
+Source: [types/src/index.ts:1132](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1132)
 
 Default `'dashed'` in advanced mode, `'solid'` in simple mode.
 
@@ -100,7 +100,7 @@ Default `'dashed'` in advanced mode, `'solid'` in simple mode.
 optional lineWidth?: number;
 ```
 
-Source: [types/src/index.ts:1051](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1051)
+Source: [types/src/index.ts:1134](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1134)
 
 Line stroke in px. Default 1. Dash and dot spacing scale with it.
 
@@ -112,7 +112,7 @@ Line stroke in px. Default 1. Dash and dot spacing scale with it.
 optional mode?: CrosshairMode;
 ```
 
-Source: [types/src/index.ts:1047](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1047)
+Source: [types/src/index.ts:1130](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1130)
 
 Default `'advanced'`. See [CrosshairMode](CrosshairMode.md).
 
@@ -124,7 +124,7 @@ Default `'advanced'`. See [CrosshairMode](CrosshairMode.md).
 optional offset?: number;
 ```
 
-Source: [types/src/index.ts:1071](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1071)
+Source: [types/src/index.ts:1154](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1154)
 
 Pixels the touch crosshair's dot and horizontal line sit above the finger
 (advanced mode). Default 40. Replaces `crosshairOffset`.
@@ -141,7 +141,7 @@ optional simple?: {
 };
 ```
 
-Source: [types/src/index.ts:1075](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1075)
+Source: [types/src/index.ts:1158](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1158)
 
 Simple-mode options.
 
@@ -179,6 +179,6 @@ the line runs from under it down to the bottom of the plot.
 optional timeFormat?: CrosshairTimeFormat;
 ```
 
-Source: [types/src/index.ts:1053](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1053)
+Source: [types/src/index.ts:1136](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1136)
 
 Default `'datetime'` in advanced mode, `'time'` in simple mode.
