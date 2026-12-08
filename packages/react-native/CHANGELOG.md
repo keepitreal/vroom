@@ -1,5 +1,21 @@
 # react-native-vroom-chart
 
+## 1.1.0
+
+### Minor Changes
+
+- f7c1c9b: Add long and short position tools, a TradingView-style risk/reward projection.
+
+  - **`@vroomchart/react`:** `tool="long-position"` or `"short-position"` places a `PositionDrawing` with one click. Its handles reshape the entry, the end time and each take-profit and stop-loss level, and pressing anywhere on the body drags it. Positions support several targets and stops; inner levels draw dividers. vroom draws only the zones and handles. The new `onPositionLayout` prop reports each position's live screen geometry so the host can render its labels and P&L.
+  - **`@vroomchart/core-wasm`:** drawing kind 4 (position), with `levels`, `targetCount` and `lossFill` on `DrawingSpec`, plus `setPositionGeometry` and the `DRAW_PART_TARGET` / `DRAW_PART_STOP` hit-test parts.
+  - **`react-native-vroom-chart`:** positions passed through `drawings` render. Placing and editing them is web only for now.
+  - **`@vroomchart/agent`:** `update_drawing` refuses positions rather than corrupting them.
+
+### Patch Changes
+
+- 0457112: - Push non-morph frames directly through `onFrame` in `useChartCore` when provided, preventing a stale async `setPicture` React commit from overwriting `imageSV` after a `chartType` morph finishes on Android.
+  - Coalesce concurrent `morph`, `volume`, and `axis` transitions in `VroomChart` onto a single `requestAnimationFrame` loop (`transitionScheduler`) and pause `animRaf` during transitions so the core renders at most once per vsync instead of up to 3× per frame.
+
 ## 1.0.0
 
 ### Major Changes

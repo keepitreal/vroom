@@ -1,6 +1,6 @@
 {
   "name": "@vroomchart/liquidation-heatmap",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "2D liquidation heatmap overlay and hover lookup for vroom charts, as a plugin for the `indicators` prop.",
   "license": "MIT",
   "author": "vroom contributors",
