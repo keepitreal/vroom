@@ -338,11 +338,15 @@ jsi::Value wrapRasterImage(jsi::Runtime& rt, const sk_sp<SkPicture>& pic,
   auto imageFactoryObj = imageFactory.asObject(rt);
   auto fromBytes = dataFactoryObj.getPropertyAsFunction(rt, "fromBytes");
   // v2: MakeImage; early v3: MakeRasterImage; v3.8+: MakeRaster.
-  const char* makeImageName = imageFactoryObj.hasProperty(rt, "MakeRaster")
-                                  ? "MakeRaster"
-                                  : imageFactoryObj.hasProperty(rt, "MakeRasterImage")
-                                        ? "MakeRasterImage"
-                                        : "MakeImage";
+  // Resolved once per process since RN-Skia's factory method doesn't change at runtime.
+  static const char* makeImageName = nullptr;
+  if (!makeImageName) {
+    makeImageName = imageFactoryObj.hasProperty(rt, "MakeRaster")
+                        ? "MakeRaster"
+                        : imageFactoryObj.hasProperty(rt, "MakeRasterImage")
+                              ? "MakeRasterImage"
+                              : "MakeImage";
+  }
   auto makeImage = imageFactoryObj.getPropertyAsFunction(rt, makeImageName);
 
   auto skData =

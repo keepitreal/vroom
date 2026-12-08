@@ -187,6 +187,10 @@ export type TransitionOptions = {
   reduceMotion?: boolean;
   /** Receives every morph frame. Without one, data swaps snap. */
   onFrame?: (picture: ChartFrame) => void;
+  /** Notifies the host that C++ chart state changed and needs a coalesced frame. */
+  onDirty?: () => void;
+  /** When true (iOS UI-thread frames), skips JS-thread h.render() calls. */
+  uiThreadFrames?: boolean;
 };
 
 export type ChartCoreState = {
@@ -206,6 +210,14 @@ export type ChartCoreState = {
 };
 
 const NO_INDICATORS: readonly VroomIndicator<unknown>[] = [];
+
+function useStableJsonKey<T>(value: T | undefined): string {
+  const ref = useRef<{ value: T | undefined; key: string }>({ value: undefined, key: '' });
+  if (ref.current.value !== value) {
+    ref.current = { value, key: value ? JSON.stringify(value) : '' };
+  }
+  return ref.current.key;
+}
 
 // Owns a ChartHandle and produces an "initial" picture whenever data, size,
 // or the externally-controlled visible range changes. Gesture-driven updates
@@ -265,6 +277,16 @@ export function useChartCore(
   // Snap once per handle, before any picture from this effect. Later toggles stay
   // with VroomChart's morph: re-applying here on a data refresh would cut it.
   const chartTypeHandleRef = useRef<ChartHandle | null>(null);
+  const lastSizeRef = useRef<{ handle: ChartHandle; w: number; h: number; r: number } | null>(null);
+  const lastThemeRef = useRef<{
+    handle: ChartHandle;
+    key: string;
+    fontData: ArrayBuffer | undefined;
+    badgeFontData: ArrayBuffer | undefined;
+  } | null>(null);
+  const lastVolumeRef = useRef<{ handle: ChartHandle; key: string } | null>(null);
+  const lastPriceLinesRef = useRef<{ handle: ChartHandle; key: string } | null>(null);
+  const lastFootprintsRef = useRef<{ handle: ChartHandle; key: string } | null>(null);
 
   if (!handleRef.current && size.width > 0 && size.height > 0) {
     ensureInstalled();
@@ -301,6 +323,10 @@ export function useChartCore(
   };
   const onFrameRef = useRef(transition?.onFrame);
   onFrameRef.current = transition?.onFrame;
+  const onDirtyRef = useRef(transition?.onDirty);
+  onDirtyRef.current = transition?.onDirty;
+  const uiThreadFramesRef = useRef(transition?.uiThreadFrames === true);
+  uiThreadFramesRef.current = transition?.uiThreadFrames === true;
   const seriesKey = transition?.seriesKey;
 
   // Stop an in-flight interval morph and land the core on the new candles.
@@ -320,8 +346,12 @@ export function useChartCore(
     const step = (now: number) => {
       const p = Math.min(1, (now - start) / ms);
       h.setIntervalMorph(p < 1 ? ease(easing, p) : 1);
-      const pic = h.render();
-      if (pic) onFrameRef.current?.(pic);
+      if (uiThreadFramesRef.current && onDirtyRef.current) {
+        onDirtyRef.current();
+      } else {
+        const pic = h.render();
+        if (pic) onFrameRef.current?.(pic);
+      }
       intervalMorphRaf.current = p < 1 ? requestAnimationFrame(step) : null;
     };
     intervalMorphRaf.current = requestAnimationFrame(step);
@@ -396,8 +426,12 @@ export function useChartCore(
           };
           h.setVisibleRange(applied.startMs, applied.endMs);
         }
-        const pic = h.render();
-        if (pic) onFrameRef.current?.(pic);
+        if (uiThreadFramesRef.current && onDirtyRef.current) {
+          onDirtyRef.current();
+        } else {
+          const pic = h.render();
+          if (pic) onFrameRef.current?.(pic);
+        }
         if (p < 1) {
           streamRaf.current = requestAnimationFrame(step);
         } else {
@@ -450,13 +484,13 @@ export function useChartCore(
 
   // Stable deps so inline `theme={{...}}` / `volume={{...}}` literals don't re-run
   // the effect every render — only when the actual values change.
-  const themeKey = theme ? JSON.stringify(theme) : '';
+  const themeKey = useStableJsonKey(theme);
   // An indicator recomputes when its `key` changes, so that's what the data
   // effect has to notice.
   const indicatorsKey = indicators.map((i) => `${i.id}\u0000${i.key ?? ''}`).join('\u0001');
-  const volumeKey = volume ? JSON.stringify(volume) : '';
-  const priceLinesKey = priceLines ? JSON.stringify(priceLines) : '';
-  const footprintsKey = footprints ? JSON.stringify(footprints) : '';
+  const volumeKey = useStableJsonKey(volume);
+  const priceLinesKey = useStableJsonKey(priceLines);
+  const footprintsKey = useStableJsonKey(footprints);
 
   useEffect(() => {
     const h = handleRef.current;
@@ -469,7 +503,18 @@ export function useChartCore(
       // effect stores its picture, which the next commit would repaint.
       h.setAxisCollapse(theme?.showYAxis === false ? 1 : 0, theme?.showXAxis === false ? 1 : 0);
     }
-    h.setSize(size.width, size.height, size.pxRatio ?? 1);
+    const pxRatio = size.pxRatio ?? 1;
+    const prevSize = lastSizeRef.current;
+    if (
+      !prevSize ||
+      prevSize.handle !== h ||
+      prevSize.w !== size.width ||
+      prevSize.h !== size.height ||
+      prevSize.r !== pxRatio
+    ) {
+      h.setSize(size.width, size.height, pxRatio);
+      lastSizeRef.current = { handle: h, w: size.width, h: size.height, r: pxRatio };
+    }
     // Drive the initial zoom from a target candle width. Pushed once, before the
     // first setCandles (while the core window is still 0/0), and only when the
     // caller isn't explicitly controlling the range.
@@ -719,27 +764,53 @@ export function useChartCore(
       h.beginPriceIndicatorMorph(line ? 1 : 0);
     }
     themedTypeRef.current = { handle: h, line };
-    if (theme) {
+    const prevTheme = lastThemeRef.current;
+    if (
+      theme &&
+      (!prevTheme ||
+        prevTheme.handle !== h ||
+        prevTheme.key !== themeKey ||
+        prevTheme.fontData !== theme.fontData ||
+        prevTheme.badgeFontData !== theme.badgeFontData)
+    ) {
       applyTheme(h, theme);
+      lastThemeRef.current = {
+        handle: h,
+        key: themeKey,
+        fontData: theme.fontData,
+        badgeFontData: theme.badgeFontData,
+      };
     }
     // Against the candles the core holds, which an empty push leaves in place.
     // After setCandles above: the core only draws a series that lines up with
     // its candles, so the layers have to be restated before the next render.
     const held = prevDataRef.current?.handle === h ? prevDataRef.current.candles : [];
     indicatorHostRef.current.sync(h, indicators, held, indicatorTheme(theme));
-    h.setVolume(volumeToSpec(volume));
-    // setVolume snaps the collapse scalar to its `enabled`, which would cut a
-    // toggle animation short whenever this effect re-runs (a streaming candle, a
-    // resize). Hand the in-flight value back; VroomChart's loop drives it from
-    // there.
-    const collapse = volumeCollapseRef.current;
-    if (collapse) h.setVolumeCollapse(collapse.t, collapse.easing);
-    h.setPriceLines(
-      priceLines?.lines.length ? priceLinesToSpec(priceLines) : EMPTY_PRICE_LINES,
-    );
-    h.setFootprints(
-      footprints?.prints.length ? footprintsToSpec(footprints) : EMPTY_FOOTPRINTS,
-    );
+    const prevVol = lastVolumeRef.current;
+    if (!prevVol || prevVol.handle !== h || prevVol.key !== volumeKey) {
+      h.setVolume(volumeToSpec(volume));
+      // setVolume snaps the collapse scalar to its `enabled`, which would cut a
+      // toggle animation short whenever this effect re-runs (a streaming candle, a
+      // resize). Hand the in-flight value back; VroomChart's loop drives it from
+      // there.
+      const collapse = volumeCollapseRef.current;
+      if (collapse) h.setVolumeCollapse(collapse.t, collapse.easing);
+      lastVolumeRef.current = { handle: h, key: volumeKey };
+    }
+    const prevPL = lastPriceLinesRef.current;
+    if (!prevPL || prevPL.handle !== h || prevPL.key !== priceLinesKey) {
+      h.setPriceLines(
+        priceLines?.lines.length ? priceLinesToSpec(priceLines) : EMPTY_PRICE_LINES,
+      );
+      lastPriceLinesRef.current = { handle: h, key: priceLinesKey };
+    }
+    const prevFP = lastFootprintsRef.current;
+    if (!prevFP || prevFP.handle !== h || prevFP.key !== footprintsKey) {
+      h.setFootprints(
+        footprints?.prints.length ? footprintsToSpec(footprints) : EMPTY_FOOTPRINTS,
+      );
+      lastFootprintsRef.current = { handle: h, key: footprintsKey };
+    }
     // TODO(rn-parity): mirror the web `liquidity` overlay here (setLiquidity +
     // the VroomBand structs in the JSI handle) — web-only for now.
     // A just-started morph is already pushing frames straight to the host sink;
@@ -747,15 +818,15 @@ export function useChartCore(
     // frame 0 is pixel-identical to what's on screen, so there's nothing to show
     // in the meantime anyway.
     if (!morphing) {
-      const frame = h.render();
-      // Push straight to the host frame sink when available instead of queuing
-      // an async React state commit — otherwise a chartType/volume/axis toggle
-      // in the same render starts morphing immediately and the delayed state
-      // commit overwrites the finished morph with this pre-morph frame on Android.
-      if (onFrameRef.current) {
-        if (frame) onFrameRef.current(frame);
+      if (onDirtyRef.current) {
+        onDirtyRef.current();
       } else {
-        setPicture(frame);
+        const frame = h.render();
+        if (onFrameRef.current) {
+          if (frame) onFrameRef.current(frame);
+        } else {
+          setPicture(frame);
+        }
       }
     }
     // theme/indicators/volume/priceLines/footprints are represented by their

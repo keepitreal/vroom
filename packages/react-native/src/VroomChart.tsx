@@ -295,6 +295,29 @@ export function VroomChart(props: VroomChartProps) {
   const uiLoopState = useSharedValue(LOOP_IDLE);
   // Set once the chart exists, on iOS (see the header).
   const requestUiFrames = useRef<(() => void) | null>(null);
+  // Bounded 2-frame ring buffer of superseded Android SkImages so native bitmap
+  // memory is freed deterministically instead of piling up for Hermes GC, while
+  // keeping the immediately previous frame alive while Skia's render thread reads it.
+  const imageRingRef = useRef<SkImage[]>([]);
+  useEffect(() => {
+    return () => {
+      const stale = imageRingRef.current.splice(0);
+      const current = imageSV.value;
+      imageSV.value = emptyImage;
+      if (current && current !== emptyImage) stale.push(current);
+      if (stale.length > 0) {
+        setTimeout(() => {
+          for (const img of stale) {
+            if (typeof (img as SkImage & { dispose?: () => void }).dispose === 'function') {
+              try {
+                (img as SkImage & { dispose: () => void }).dispose();
+              } catch {}
+            }
+          }
+        }, 100);
+      }
+    };
+  }, [imageSV, emptyImage]);
 
   // Crosshair plus button. Open = the crosshair is pinned and the host's menu
   // is up. Refs, so applyFrame (which every gesture calls) can read them
@@ -356,8 +379,9 @@ export function VroomChart(props: VroomChartProps) {
   // JS is dropped and the UI thread draws the core as it is now instead, so
   // the SharedValues only ever have one writer and never step back a frame.
   // What scrollToLatest and the away check measure against, read at frame time.
-  const latestRef = useRef({ candles, awayBars: props.awayFromLatestBars });
-  latestRef.current = { candles, awayBars: props.awayFromLatestBars };
+  const candleStepMs = useMemo(() => inferStepMs(candles), [candles]);
+  const latestRef = useRef({ candles, awayBars: props.awayFromLatestBars, stepMs: candleStepMs });
+  latestRef.current = { candles, awayBars: props.awayFromLatestBars, stepMs: candleStepMs };
   const onAwayRef = useRef(props.onAwayFromLatestChange);
   onAwayRef.current = props.onAwayFromLatestChange;
   const awayRef = useRef(false);
@@ -367,29 +391,92 @@ export function VroomChart(props: VroomChartProps) {
   // Runs on every frame, since any of them can have moved the window, and
   // reports a flip.
   const checkAway = useCallback(() => {
+    if (!onAwayRef.current) return;
     const h = coreHandle.current;
     if (!h) return;
-    const { candles: c, awayBars } = latestRef.current;
-    const stepMs = inferStepMs(c);
+    const { candles: c, awayBars, stepMs } = latestRef.current;
+    if (stepMs == null || c.length === 0) return;
     const away =
-      stepMs != null &&
       barsBehindLatest(h.getVisibleRange(), c[c.length - 1].timeMs, stepMs) >= (awayBars ?? 1);
     if (away === awayRef.current) return;
     awayRef.current = away;
-    onAwayRef.current?.(away);
+    onAwayRef.current(away);
+  }, []);
+
+  const renderPendingRef = useRef(false);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      renderPendingRef.current = false;
+    };
   }, []);
 
   const applyFrame = useCallback(
     (frame: ChartFrame | null) => {
+      renderPendingRef.current = false;
       if (requestUiFrames.current) requestUiFrames.current();
       else if (!frame) return;
-      else if (isSkImage(frame)) imageSV.value = frame;
-      else pictureSV.value = frame;
+      else if (isSkImage(frame)) {
+        const prev = imageSV.value;
+        imageSV.value = frame;
+        if (prev && prev !== emptyImage && prev !== frame) {
+          imageRingRef.current.push(prev);
+          while (imageRingRef.current.length > 2) {
+            const old = imageRingRef.current.shift();
+            if (old && typeof (old as SkImage & { dispose?: () => void }).dispose === 'function') {
+              try {
+                (old as SkImage & { dispose: () => void }).dispose();
+              } catch {}
+            }
+          }
+        }
+      } else pictureSV.value = frame;
       reanchorPlus();
       checkAway();
     },
-    [imageSV, pictureSV, reanchorPlus, checkAway],
+    [imageSV, pictureSV, emptyImage, reanchorPlus, checkAway],
   );
+
+  // Coalesces multiple prop-sync effects in the same React commit (e.g., 8 effects
+  // on initial mount) into a single handle.render() on Android, and skips JS-thread
+  // handle.render() completely on iOS where the UI worklet renders.
+  const requestRender = useCallback(() => {
+    if (requestUiFrames.current) {
+      requestUiFrames.current();
+      reanchorPlus();
+      checkAway();
+      maybeStartAnimRef.current();
+      return;
+    }
+    if (renderPendingRef.current) return;
+    renderPendingRef.current = true;
+    Promise.resolve().then(() => {
+      if (!renderPendingRef.current || !mountedRef.current) return;
+      renderPendingRef.current = false;
+      const h = coreHandle.current;
+      if (!h) return;
+      const frame = h.render();
+      if (frame) applyFrame(frame);
+      maybeStartAnimRef.current();
+    });
+  }, [applyFrame, reanchorPlus, checkAway]);
+
+  // Immediate frame presentation (for rAF loops and gesture callbacks): skips
+  // JS-thread handle.render() on iOS, renders synchronously on Android.
+  const presentNow = useCallback(() => {
+    if (requestUiFrames.current) {
+      requestUiFrames.current();
+      reanchorPlus();
+      checkAway();
+      return;
+    }
+    const h = coreHandle.current;
+    if (!h) return;
+    const frame = h.render();
+    if (frame) applyFrame(frame);
+  }, [applyFrame, reanchorPlus, checkAway]);
 
   // An OS reduced-motion preference, or the `reduceMotion` prop, snaps every
   // transition, the way prefers-reduced-motion does on web.
@@ -427,6 +514,8 @@ export function VroomChart(props: VroomChartProps) {
       streamTransitionMs,
       reduceMotion,
       onFrame,
+      onDirty: requestRender,
+      uiThreadFrames: UI_THREAD_FRAMES,
     },
     loading,
     indicators,
@@ -470,8 +559,7 @@ export function VroomChart(props: VroomChartProps) {
     plusLast.current = null;
     handle.setCrosshairButtonState(false, false);
     if (redraw) {
-      const frame = handle.render();
-      if (frame) applyFrame(frame);
+      presentNow();
     }
     onCrosshairButtonRef.current?.(plusEvent('close', null));
   };
@@ -484,8 +572,7 @@ export function VroomChart(props: VroomChartProps) {
     handle.setCrosshairButtonState(false, true);
     const hit = handle.getCrosshairButton();
     plusLast.current = hit;
-    const frame = handle.render();
-    if (frame) applyFrame(frame);
+    presentNow();
     onCrosshairButtonRef.current?.(plusEvent('open', hit));
   };
 
@@ -494,21 +581,19 @@ export function VroomChart(props: VroomChartProps) {
     if (!handle) return;
     handle.setCrosshairButton(crosshairButtonToSpec(crosshairButton));
     if (!crosshairButton?.enabled) closePlusRef.current(false);
-    const frame = handle.render();
-    if (frame) applyFrame(frame);
+    requestRender();
     // crosshairButton tracked via crosshairButtonKey.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handle, crosshairButtonKey, applyFrame]);
+  }, [handle, crosshairButtonKey, requestRender]);
 
   const crosshairStyleKey = JSON.stringify(crosshairStyle);
   useEffect(() => {
     if (!handle) return;
     handle.setCrosshairStyle(crosshairStyle);
-    const frame = handle.render();
-    if (frame) applyFrame(frame);
+    requestRender();
     // crosshairStyle tracked via crosshairStyleKey.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handle, crosshairStyleKey, applyFrame]);
+  }, [handle, crosshairStyleKey, requestRender]);
 
   useEffect(() => {
     closePlusRef.current();
@@ -583,14 +668,13 @@ export function VroomChart(props: VroomChartProps) {
     if (!handle) return null;
     return createTransitionScheduler(
       () => {
-        const p = handle.render();
-        if (p) applyFrame(p);
+        presentNow();
       },
       () => {
         maybeStartAnimRef.current();
       },
     );
-  }, [handle, applyFrame]);
+  }, [handle, presentNow]);
   transitionsRef.current = transitions;
   useEffect(() => () => transitions?.cancelAll(), [transitions]);
   useEffect(() => {
@@ -631,8 +715,7 @@ export function VroomChart(props: VroomChartProps) {
       settleStream();
       handle.resetPriceScale();
       const paint = () => {
-        const next = handle.render();
-        applyFrame(next);
+        presentNow();
         maybeStartAnim();
       };
       const durationMs = Math.max(0, options?.durationMs ?? 500);
@@ -720,8 +803,7 @@ export function VroomChart(props: VroomChartProps) {
       morphHandle.current = handle;
       morphFade.current = target;
       handle.setChartType(target);
-      const p = handle.render();
-      if (p) applyFrame(p);
+      requestRender();
       maybeStartAnim();
       return undefined;
     }
@@ -736,8 +818,7 @@ export function VroomChart(props: VroomChartProps) {
     if (dur === 0 || reduceMotion) {
       morphFade.current = target;
       handle.setChartType(target);
-      const p = handle.render();
-      if (p) applyFrame(p);
+      requestRender();
       maybeStartAnim();
       return undefined;
     }
@@ -764,30 +845,27 @@ export function VroomChart(props: VroomChartProps) {
     // maybeStartAnim is memoized on [handle, animTick] and animTick on
     // [handle, applyFrame], both already deps here — so it adds no new restarts
     // of this clock.
-  }, [handle, transitions, chartType, transitionMs, reduceMotion, applyFrame, maybeStartAnim]);
+  }, [handle, transitions, chartType, transitionMs, reduceMotion, requestRender, maybeStartAnim]);
 
   useEffect(() => {
     if (!handle) return;
     handle.setPriceScaleMode(priceScaleMode === 'log' ? 1 : 0);
-    const p = handle.render();
-    if (p) applyFrame(p);
-  }, [handle, priceScaleMode, applyFrame]);
+    requestRender();
+  }, [handle, priceScaleMode, requestRender]);
 
   // The core paces the axis-label fades and the tip pulse itself, so it needs
   // the flag too rather than just the host-driven animations above.
   useEffect(() => {
     if (!handle) return;
     handle.setFloat(FLOAT_REDUCE_MOTION, reduceMotion ? 1 : 0);
-    const p = handle.render();
-    if (p) applyFrame(p);
-  }, [handle, reduceMotion, applyFrame]);
+    requestRender();
+  }, [handle, reduceMotion, requestRender]);
 
   useEffect(() => {
     if (!handle) return;
     handle.setAutoscaleY(autoscaleY === true, !reduceMotion);
-    const p = handle.render();
-    if (p) applyFrame(p);
-  }, [handle, autoscaleY, reduceMotion, applyFrame]);
+    requestRender();
+  }, [handle, autoscaleY, reduceMotion, requestRender]);
 
   // Volume-bar collapse. The core staggers the bars itself — tallest falling
   // first, all landing together — so unlike the loop above this one hands it
@@ -822,8 +900,7 @@ export function VroomChart(props: VroomChartProps) {
     if (dur === 0 || reduceMotion) {
       volumeCollapseRef.current = { t: target, easing };
       handle.setVolumeCollapse(target, easing);
-      const p = handle.render();
-      if (p) applyFrame(p);
+      requestRender();
       maybeStartAnim();
       return undefined;
     }
@@ -851,7 +928,7 @@ export function VroomChart(props: VroomChartProps) {
     volume?.enabled,
     transitionMs,
     reduceMotion,
-    applyFrame,
+    requestRender,
     volumeCollapseRef,
     maybeStartAnim,
   ]);
@@ -876,8 +953,7 @@ export function VroomChart(props: VroomChartProps) {
       axisHandle.current = handle;
       axisCollapse.current = { y: targetY, x: targetX };
       handle.setAxisCollapse(targetY, targetX);
-      const p = handle.render();
-      if (p) applyFrame(p);
+      requestRender();
       maybeStartAnim();
       return undefined;
     }
@@ -895,8 +971,7 @@ export function VroomChart(props: VroomChartProps) {
     if (dur === 0 || reduceMotion) {
       axisCollapse.current = { y: targetY, x: targetX };
       handle.setAxisCollapse(targetY, targetX);
-      const p = handle.render();
-      if (p) applyFrame(p);
+      requestRender();
       maybeStartAnim();
       return undefined;
     }
@@ -925,7 +1000,7 @@ export function VroomChart(props: VroomChartProps) {
     showXAxis,
     transitionMs,
     reduceMotion,
-    applyFrame,
+    requestRender,
     maybeStartAnim,
   ]);
 
