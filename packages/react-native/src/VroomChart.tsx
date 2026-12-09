@@ -295,29 +295,63 @@ export function VroomChart(props: VroomChartProps) {
   const uiLoopState = useSharedValue(LOOP_IDLE);
   // Set once the chart exists, on iOS (see the header).
   const requestUiFrames = useRef<(() => void) | null>(null);
-  // Bounded 2-frame ring buffer of superseded Android SkImages so native bitmap
-  // memory is freed deterministically instead of piling up for Hermes GC, while
-  // keeping the immediately previous frame alive while Skia's render thread reads it.
-  const imageRingRef = useRef<SkImage[]>([]);
+  // Frame-boundary disposal for superseded Android SkImages: JS is the sole writer
+  // of `imageSV`, so `currentImageRef` avoids reading a SharedValue from JS, and
+  // retired images wait two rAF ticks (at least one full frame interval) before
+  // `.dispose()` so RN-Skia's render thread is never reading a freed image even
+  // during multi-call JS bursts.
+  const currentImageRef = useRef<SkImage | null>(null);
+  const retiredNextRef = useRef<SkImage[]>([]);
+  const retiredReadyRef = useRef<SkImage[]>([]);
+  const disposeRafRef = useRef<number | null>(null);
+
+  const disposeSkImages = useCallback((images: SkImage[]) => {
+    for (let i = 0; i < images.length; i++) {
+      const img = images[i];
+      if (typeof (img as SkImage & { dispose?: () => void }).dispose === 'function') {
+        try {
+          (img as SkImage & { dispose: () => void }).dispose();
+        } catch {}
+      }
+    }
+  }, []);
+
+  const scheduleDisposeFlush = useCallback(() => {
+    if (disposeRafRef.current != null) return;
+    disposeRafRef.current = requestAnimationFrame(() => {
+      disposeRafRef.current = null;
+      const ready = retiredReadyRef.current;
+      if (ready.length > 0) {
+        retiredReadyRef.current = [];
+        disposeSkImages(ready);
+      }
+      if (retiredNextRef.current.length > 0) {
+        retiredReadyRef.current = retiredNextRef.current;
+        retiredNextRef.current = [];
+        scheduleDisposeFlush();
+      }
+    });
+  }, [disposeSkImages]);
+
   useEffect(() => {
     return () => {
-      const stale = imageRingRef.current.splice(0);
-      const current = imageSV.value;
+      if (disposeRafRef.current != null) {
+        cancelAnimationFrame(disposeRafRef.current);
+        disposeRafRef.current = null;
+      }
+      const stale = [
+        ...retiredReadyRef.current.splice(0),
+        ...retiredNextRef.current.splice(0),
+      ];
+      const current = currentImageRef.current;
+      currentImageRef.current = null;
       imageSV.value = emptyImage;
       if (current && current !== emptyImage) stale.push(current);
       if (stale.length > 0) {
-        setTimeout(() => {
-          for (const img of stale) {
-            if (typeof (img as SkImage & { dispose?: () => void }).dispose === 'function') {
-              try {
-                (img as SkImage & { dispose: () => void }).dispose();
-              } catch {}
-            }
-          }
-        }, 100);
+        setTimeout(() => disposeSkImages(stale), 100);
       }
     };
-  }, [imageSV, emptyImage]);
+  }, [imageSV, emptyImage, disposeSkImages]);
 
   // Crosshair plus button. Open = the crosshair is pinned and the host's menu
   // is up. Refs, so applyFrame (which every gesture calls) can read them
@@ -415,46 +449,47 @@ export function VroomChart(props: VroomChartProps) {
 
   const applyFrame = useCallback(
     (frame: ChartFrame | null) => {
-      renderPendingRef.current = false;
-      if (requestUiFrames.current) requestUiFrames.current();
-      else if (!frame) return;
-      else if (isSkImage(frame)) {
-        const prev = imageSV.value;
-        imageSV.value = frame;
-        if (prev && prev !== emptyImage && prev !== frame) {
-          imageRingRef.current.push(prev);
-          while (imageRingRef.current.length > 2) {
-            const old = imageRingRef.current.shift();
-            if (old && typeof (old as SkImage & { dispose?: () => void }).dispose === 'function') {
-              try {
-                (old as SkImage & { dispose: () => void }).dispose();
-              } catch {}
-            }
+      if (requestUiFrames.current) {
+        renderPendingRef.current = false;
+        requestUiFrames.current();
+      } else if (!frame) {
+        return;
+      } else {
+        renderPendingRef.current = false;
+        if (isSkImage(frame)) {
+          const prev = currentImageRef.current;
+          currentImageRef.current = frame;
+          imageSV.value = frame;
+          if (prev && prev !== emptyImage && prev !== frame) {
+            retiredNextRef.current.push(prev);
+            scheduleDisposeFlush();
           }
+        } else {
+          pictureSV.value = frame;
         }
-      } else pictureSV.value = frame;
+      }
       reanchorPlus();
       checkAway();
     },
-    [imageSV, pictureSV, emptyImage, reanchorPlus, checkAway],
+    [imageSV, pictureSV, emptyImage, scheduleDisposeFlush, reanchorPlus, checkAway],
   );
 
   // Coalesces multiple prop-sync effects in the same React commit (e.g., 8 effects
-  // on initial mount) into a single handle.render() on Android, and skips JS-thread
-  // handle.render() completely on iOS where the UI worklet renders.
+  // on initial mount) into a single render on both iOS and Android, and skips
+  // JS-thread handle.render() on iOS where the UI worklet renders and drives its
+  // own animation loop.
   const requestRender = useCallback(() => {
-    if (requestUiFrames.current) {
-      requestUiFrames.current();
-      reanchorPlus();
-      checkAway();
-      maybeStartAnimRef.current();
-      return;
-    }
     if (renderPendingRef.current) return;
     renderPendingRef.current = true;
     Promise.resolve().then(() => {
       if (!renderPendingRef.current || !mountedRef.current) return;
       renderPendingRef.current = false;
+      if (requestUiFrames.current) {
+        requestUiFrames.current();
+        reanchorPlus();
+        checkAway();
+        return;
+      }
       const h = coreHandle.current;
       if (!h) return;
       const frame = h.render();
