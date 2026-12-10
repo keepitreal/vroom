@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "loading_wave.h"
+
 namespace vroom::footprints {
 
 int32_t bucket_index(const ::VroomCandle* candles, size_t count,
@@ -115,6 +117,32 @@ BadgeLayout layout_badge(const Bucket& bucket, float high_y, float close_y,
 
     if (out.y - radius < pane_top) out.y = pane_top + radius;
     return out;
+}
+
+RevealAnchors reveal_anchors(float source_y, float open_y, float high_y,
+                             float close_y, float p) {
+    const float t = std::clamp(p, 0.f, 1.f);
+    const float origin = loading_wave::reveal_bar_origin(
+        source_y, close_y, 0.5f * (open_y + close_y), t);
+    RevealAnchors out;
+    out.high_y = origin + (high_y - origin) * t;
+    out.close_y = source_y + (close_y - source_y) * t;
+    return out;
+}
+
+float entrance(float since_s, int order, int count) {
+    const float gaps = static_cast<float>(count - 1);
+    const float step =
+        count > 1 ? std::min(kStaggerSeconds, kStaggerSpanSeconds / gaps) : 0.f;
+    // As late as possible, so the last badge lands just before the line does.
+    const float start = loading_wave::reveal_seconds(1.f) - kLandLeadSeconds -
+                        kEntranceSeconds - step * (gaps - static_cast<float>(order));
+    return std::clamp((since_s - start) / kEntranceSeconds, 0.f, 1.f);
+}
+
+float reveal_scale(float p) {
+    const auto x = [](float t) { return 1.f - std::exp(-7.f * t) * (1.f + 7.f * t); };
+    return x(p) / x(1.f);
 }
 
 bool hits_badge(float cx, float cy, float radius, float x, float y) {

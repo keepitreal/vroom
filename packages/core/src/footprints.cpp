@@ -13,6 +13,7 @@
 
 #include "chart.h"
 #include "footprints_layout.h"
+#include "loading_wave.h"
 #include "theme.h"
 #include "viewport.h"
 
@@ -58,6 +59,8 @@ struct Badge {
     int32_t side = -1;
     int32_t first_side = -1;  // upper-left dot of a BOTH badge
     int64_t candle_time_ms = 0;
+    float   alpha = 1.f;  // below 1 only while the loading reveal brings it in
+    float   scale = 1.f;  // likewise
 };
 
 // Walks every badge that could be on screen, in draw order, handing each to `fn`.
@@ -72,10 +75,15 @@ void for_each_badge(const VroomChart& chart, const Layout& lay,
     const Metrics m = metrics_from(&chart.footprint_style);
     const float pane_bottom = vroom::price_pane_bottom(lay);
     const float pane_right = chart.series_clip_right(lay);
+    if (pane_right <= 0.f || pane_bottom <= 0.f) return;
+    // The reveal measures x across the loading line's span, not the clip.
+    const float area_w = vroom::candle_area_width(lay);
+    if (chart.loading_line_revealing && area_w <= 0.f) return;
 
     const ::VroomCandle* candles = chart.candles.data();
     const size_t candle_count = chart.candles.size();
     const float line_t = std::clamp(chart.morph_fade, 0.f, 1.f);
+    const float wave_s = chart.loading_animate ? chart.loading_elapsed_s : 0.f;
 
     // Only the buckets whose candles are in (or just off) the plot matter. One
     // bar of slack on the left keeps a badge from popping in at the edge. On the
@@ -88,6 +96,17 @@ void for_each_badge(const VroomChart& chart, const Layout& lay,
                                [](const Bucket& b, int64_t t) {
                                    return b.candle_time_ms < t;
                                });
+
+    const float reveal_s = loading_wave::reveal_seconds(chart.loading_reveal);
+    int count = 0;
+    int order = 0;
+    for (auto j = it; chart.loading_line_revealing && j != buckets.end(); ++j) {
+        const float x = vroom::candle_center_x(lay, j->candle_time_ms,
+                                               chart.candle_duration_ms,
+                                               chart.visible_start_ms, window_ms);
+        if (x > pane_right + m.radius * kCombinedScale) break;
+        if (x >= -m.radius * kCombinedScale) ++count;
+    }
 
     for (; it != buckets.end(); ++it) {
         const float cx = vroom::candle_center_x(lay, it->candle_time_ms,
@@ -111,8 +130,30 @@ void for_each_badge(const VroomChart& chart, const Layout& lay,
             continue;  // the bar went away; the bucket is about to be rebuilt
         }
 
-        const float high_y = vroom::price_to_y(lay, bounds, c->high);
-        const float close_y = vroom::price_to_y(lay, bounds, c->close);
+        float high_y = vroom::price_to_y(lay, bounds, c->high);
+        float close_y = vroom::price_to_y(lay, bounds, c->close);
+        // Mid-reveal the bar is still growing out of the loading line, so the
+        // badge rides it there while it comes in on its own turn. The same
+        // terms as VroomChart::reveal_slots, so it can't drift off the bar.
+        float alpha = 1.f;
+        float scale = 1.f;
+        if (chart.loading_line_revealing) {
+            const float e = entrance(reveal_s, order++, count);
+            if (e <= 0.f) continue;
+            const float fade = 1.f - std::min(e / kOpaqueAt, 1.f);
+            alpha = 1.f - fade * fade * fade;
+            scale = reveal_scale(e);
+            const float xf = cx / area_w;
+            const float source_y =
+                pane_bottom * loading_wave::reveal_source_y_frac(
+                                  wave_s, chart.loading_frozen_s, xf,
+                                  close_y / pane_bottom, chart.loading_line_t);
+            const RevealAnchors a = reveal_anchors(
+                source_y, vroom::price_to_y(lay, bounds, c->open), high_y,
+                close_y, loading_wave::resolve(chart.loading_reveal, xf));
+            high_y = a.high_y;
+            close_y = a.close_y;
+        }
         const BadgeLayout bl = layout_badge(*it, high_y, close_y, line_t, 0.f,
                                             radius, m.margin);
         if (bl.side < 0) continue;
@@ -126,6 +167,8 @@ void for_each_badge(const VroomChart& chart, const Layout& lay,
         b.side = bl.side;
         b.first_side = bl.first_side;
         b.candle_time_ms = it->candle_time_ms;
+        b.alpha = alpha;
+        b.scale = scale;
         fn(b, m);
     }
 }
@@ -174,6 +217,16 @@ void draw(SkCanvas* canvas,
 
     for_each_badge(chart, lay, bounds, window_ms,
                    [&](const Badge& b, const Metrics& m) {
+        // One layer per badge, so the halo, disc and dots fade as one mark
+        // instead of showing through each other.
+        SkAutoCanvasRestore fade(canvas, b.scale != 1.f);
+        if (b.alpha < 1.f) {
+            const float reach = b.radius * 2.f;  // past the halo's outer edge
+            const SkRect area = SkRect::MakeLTRB(b.cx - reach, b.cy - reach,
+                                                 b.cx + reach, b.cy + reach);
+            canvas->saveLayerAlphaf(&area, b.alpha);
+        }
+        canvas->concat(SkMatrix().setScale(b.scale, b.scale, b.cx, b.cy));
         const bool hovered = chart.hovered_footprint_side == b.side &&
                              chart.hovered_footprint_time_ms == b.candle_time_ms;
         const bool both = b.side == VROOM_FOOTPRINT_BOTH;
@@ -258,7 +311,7 @@ void draw(SkCanvas* canvas,
 
     float best_d2 = 0.f;
     for_each_badge(chart, lay, bounds, window_ms, [&](const Badge& b, const Metrics&) {
-        if (!hits_badge(b.cx, b.cy, b.radius, x, y)) return;
+        if (!hits_badge(b.cx, b.cy, b.radius * b.scale, x, y)) return;
         // Badges on neighbouring bars can overlap when zoomed out, and the hit
         // tolerance widens them further; the nearest center is the one meant.
         const float dx = x - b.cx;
@@ -270,7 +323,7 @@ void draw(SkCanvas* canvas,
         best.side = b.side;
         best.center_x = b.cx;
         best.center_y = b.cy;
-        best.radius = b.radius;
+        best.radius = b.radius * b.scale;
     });
     return best;
 }
