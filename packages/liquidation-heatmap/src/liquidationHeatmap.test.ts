@@ -187,6 +187,33 @@ describe('buildLiquidationHeatmapState', () => {
     expect(state.columns[0].startMs).toBe(Math.floor(base / (2 * STEP)) * (2 * STEP));
     expect(state.columns[1].startMs - state.columns[0].startMs).toBe(4 * STEP);
   });
+
+  it('bridges short gaps up to maxGapMultiplier and breaks on longer outages', () => {
+    const data: LiquidationHeatmapData = {
+      priceStep: 500,
+      columnStepMs: STEP,
+      columns: [
+        { timeMs: T0, bins: [{ price: 58_000, longNotional: 5_000_000, shortNotional: 0 }] },
+        // 3-step gap (<= default maxGapMultiplier of 6) -> bridges & coalesces
+        { timeMs: T0 + 3 * STEP, bins: [{ price: 58_000, longNotional: 5_000_000, shortNotional: 0 }] },
+        // 8-step gap (> default maxGapMultiplier of 6) -> renders as a break
+        { timeMs: T0 + 11 * STEP, bins: [{ price: 58_000, longNotional: 5_000_000, shortNotional: 0 }] },
+      ],
+    };
+    const state = buildLiquidationHeatmapState(data, { extendLatest: false }, STEP);
+    expect(state.columns[0].endMs).toBe(T0 + 3 * STEP);
+    expect(state.columns[1].endMs).toBe(T0 + 9 * STEP);
+    expect(state.rects).toHaveLength(2);
+    expect(state.rects[0].startMs).toBe(T0);
+    expect(state.rects[0].endMs).toBe(T0 + 9 * STEP);
+    expect(state.rects[1].startMs).toBe(T0 + 11 * STEP);
+    expect(state.rects[1].endMs).toBe(T0 + 12 * STEP);
+
+    // Explicit maxGapMultiplier: 1 preserves strict single-step breaks
+    const strict = buildLiquidationHeatmapState(data, { extendLatest: false, maxGapMultiplier: 1 }, STEP);
+    expect(strict.columns[0].endMs).toBe(T0 + STEP);
+    expect(strict.rects).toHaveLength(3);
+  });
 });
 
 describe('liquidationHeatmap indicator plugin', () => {

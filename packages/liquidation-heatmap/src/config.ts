@@ -36,6 +36,13 @@ export type LiquidationHeatmapConfig = {
    */
   extendLatest?: boolean;
   /**
+   * Maximum multiple of `columnStepMs` across which a column's visual width
+   * stretches to meet the next column (`>= 1`). Gaps up to
+   * `columnStepMs * maxGapMultiplier` bridge continuously and coalesce into
+   * single bands; larger gaps render as breaks. Default `6`.
+   */
+  maxGapMultiplier?: number;
+  /**
    * Optional integer factor (>= 1) to merge adjacent price bins into wider
    * consolidated bands by summing their notionals and counts. Default `1`.
    */
