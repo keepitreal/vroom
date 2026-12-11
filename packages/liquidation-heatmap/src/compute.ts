@@ -190,6 +190,11 @@ export function buildLiquidationHeatmapState(
       : sortedRaw;
   const columnStepMs = rawColumnStepMs * timeGroupFactor;
   const extendLatest = config.extendLatest ?? true;
+  const maxGapMultiplier =
+    config.maxGapMultiplier != null && Number.isFinite(config.maxGapMultiplier)
+      ? Math.max(1, config.maxGapMultiplier)
+      : 6;
+  const maxColumnSpanMs = columnStepMs * maxGapMultiplier;
 
   const totals: number[] = [];
   const prepared: PreparedColumn[] = [];
@@ -197,9 +202,10 @@ export function buildLiquidationHeatmapState(
   for (let i = 0; i < ordered.length; i++) {
     const col = ordered[i];
     const nextStart = i + 1 < ordered.length ? ordered[i + 1].timeMs : col.timeMs + columnStepMs;
-    // Clamp each column's visual width to at most one column step so gaps in
-    // source timestamps render as breaks rather than smeared bands.
-    let endMs = Math.min(nextStart, col.timeMs + columnStepMs);
+    // Stretch each column flush to the next column up to maxColumnSpanMs so
+    // minor timestamp jitter and brief collection gaps coalesce cleanly, while
+    // longer outages still render as breaks.
+    let endMs = Math.min(nextStart, col.timeMs + maxColumnSpanMs);
     if (i === ordered.length - 1 && extendLatest) {
       const farFutureEnd = col.timeMs + Math.max(columnStepMs * 1000, EXTEND_RIGHT_MS);
       endMs = Math.max(
