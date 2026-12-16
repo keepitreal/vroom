@@ -1,6 +1,9 @@
 /** Built-in perceptually ordered heatmap color scales. */
 export type LiquidationHeatmapPalette = 'viridis' | 'magma' | 'thermal';
 
+/** Transfer curve mapping raw notional ratio (`total / intensityCap`) into `[0, 1]`. */
+export type LiquidationHeatmapIntensityScale = 'sqrt' | 'log' | 'linear';
+
 /** Configuration options for `liquidationHeatmap`. */
 export type LiquidationHeatmapConfig = {
   /** Unique indicator id. Default `'liquidation-heatmap'`. */
@@ -29,6 +32,13 @@ export type LiquidationHeatmapConfig = {
    * extreme outlier bin does not wash out the rest of the map. Default `0.98`.
    */
   intensityCapPercentile?: number;
+  /**
+   * Transfer curve mapping normalized notional ratio (`total / intensityCap`)
+   * into `[0, 1]` color and opacity tiers. Sub-linear scales (`'sqrt'`, `'log'`)
+   * keep mid-tier liquidation clusters readable when heavy-tailed outlier bins
+   * dominate the ceiling. Default `'sqrt'`.
+   */
+  intensityScale?: LiquidationHeatmapIntensityScale;
   /**
    * When true, extends the rightmost column past the chart's right edge so the
    * most recent liquidation bands stretch all the way to the y-axis even when

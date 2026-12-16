@@ -7,6 +7,7 @@ import {
   liquidationHeatmap,
   createLiquidationHeatmap,
   lookupLiquidationHeatmapCell,
+  scaleIntensity,
   type LiquidationHeatmapData,
   type LiquidationHeatmapHoverEvent,
 } from './index';
@@ -342,5 +343,53 @@ describe('lookupLiquidationHeatmapCell & hover handler', () => {
     // Dismiss crosshair while already hidden -> no duplicate hide
     handler(makeCrosshair({ active: false, reason: 'hide', timeMs: null, price: null, point: null, pane: null }));
     expect(onHover).toHaveBeenCalledTimes(3);
+  });
+
+  it('supports sqrt (default), log, and linear intensity scaling consistently across rects and hover', () => {
+    const data: LiquidationHeatmapData = {
+      priceStep: 100,
+      columnStepMs: STEP,
+      columns: [
+        {
+          timeMs: T0,
+          bins: [
+            { price: 50_000, longNotional: 1_000_000, shortNotional: 0 }, // ratio = 0.10
+            { price: 51_000, longNotional: 10_000_000, shortNotional: 0 }, // ratio = 1.00
+          ],
+        },
+      ],
+    };
+
+    const baseCfg = { extendLatest: false, intensityCapPercentile: 1 } as const;
+    const linearState = buildLiquidationHeatmapState(data, { ...baseCfg, intensityScale: 'linear' }, STEP);
+    const defaultState = buildLiquidationHeatmapState(data, baseCfg, STEP);
+    const logState = buildLiquidationHeatmapState(data, { ...baseCfg, intensityScale: 'log' }, STEP);
+
+    const midLinear = linearState.rects.find((r) => r.bottom === 50_000)!;
+    const midSqrt = defaultState.rects.find((r) => r.bottom === 50_000)!;
+    const midLog = logState.rects.find((r) => r.bottom === 50_000)!;
+
+    // Sub-linear scales lift mid-tier bins monotonically: linear < sqrt (default) < log
+    expect(midLinear.opacity!).toBeLessThan(midSqrt.opacity!);
+    expect(midSqrt.opacity!).toBeLessThan(midLog.opacity!);
+    expect(defaultState.intensityScale).toBe('sqrt');
+
+    // Hover intensity matches the active transfer curve
+    expect(lookupLiquidationHeatmapCell(linearState, T0 + 1000, 50_050)?.intensity).toBeCloseTo(0.1, 6);
+    expect(lookupLiquidationHeatmapCell(defaultState, T0 + 1000, 50_050)?.intensity).toBeCloseTo(
+      Math.sqrt(0.1),
+      6,
+    );
+    expect(lookupLiquidationHeatmapCell(logState, T0 + 1000, 50_050)?.intensity).toBeCloseTo(
+      Math.log10(1 + 99 * 0.1) / 2,
+      6,
+    );
+
+    // Boundary values for scaleIntensity
+    expect(scaleIntensity(0, 'sqrt')).toBe(0);
+    expect(scaleIntensity(-1, 'log')).toBe(0);
+    expect(scaleIntensity(Number.NaN, 'linear')).toBe(0);
+    expect(scaleIntensity(2, 'sqrt')).toBe(1);
+    expect(scaleIntensity(1, 'log')).toBeCloseTo(1, 6);
   });
 });
