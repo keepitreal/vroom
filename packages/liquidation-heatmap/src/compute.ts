@@ -66,7 +66,7 @@ function resolveIntensityScale(
   scale: LiquidationHeatmapIntensityScale | undefined,
 ): LiquidationHeatmapIntensityScale {
   if (scale === 'linear' || scale === 'log' || scale === 'sqrt') return scale;
-  return 'sqrt';
+  return 'log';
 }
 
 /**
@@ -75,18 +75,18 @@ function resolveIntensityScale(
  */
 export function scaleIntensity(
   ratio: number,
-  scale: LiquidationHeatmapIntensityScale = 'sqrt',
+  scale: LiquidationHeatmapIntensityScale = 'log',
 ): number {
   if (!Number.isFinite(ratio) || ratio <= 0) return 0;
   const clamped = Math.min(1, ratio);
   switch (scale) {
     case 'linear':
       return clamped;
-    case 'log':
-      return Math.log10(1 + 99 * clamped) / 2;
     case 'sqrt':
-    default:
       return Math.sqrt(clamped);
+    case 'log':
+    default:
+      return Math.log10(1 + 99 * clamped) / 2;
   }
 }
 
@@ -274,8 +274,8 @@ export function buildLiquidationHeatmapState(
     };
   }
   const levels = Math.max(2, Math.min(64, Math.round(config.colorLevels ?? 12)));
-  const minOpacity = Math.max(0, Math.min(1, config.minOpacity ?? 0.06));
-  const maxOpacity = Math.max(minOpacity, Math.min(1, config.maxOpacity ?? 0.62));
+  const minOpacity = Math.max(0, Math.min(1, config.minOpacity ?? 0.14));
+  const maxOpacity = Math.max(minOpacity, Math.min(1, config.maxOpacity ?? 0.72));
   const stops = resolvePaletteStops(config.palette);
 
   // Precompute discrete palette color + opacity per tier (1..levels).
@@ -284,7 +284,7 @@ export function buildLiquidationHeatmapState(
   for (let tier = 1; tier <= levels; tier++) {
     const t = (tier - 1) / (levels - 1);
     tierColor[tier] = samplePaletteColor(stops, t);
-    tierOpacity[tier] = minOpacity + (maxOpacity - minOpacity) * Math.pow(t, 1.35);
+    tierOpacity[tier] = minOpacity + (maxOpacity - minOpacity) * t;
   }
 
   // Coalesce horizontally adjacent cells at the same price level when they

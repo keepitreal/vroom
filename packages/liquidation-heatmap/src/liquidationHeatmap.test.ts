@@ -345,7 +345,7 @@ describe('lookupLiquidationHeatmapCell & hover handler', () => {
     expect(onHover).toHaveBeenCalledTimes(3);
   });
 
-  it('supports sqrt (default), log, and linear intensity scaling consistently across rects and hover', () => {
+  it('supports log (default), sqrt, and linear intensity scaling consistently across rects and hover', () => {
     const data: LiquidationHeatmapData = {
       priceStep: 100,
       columnStepMs: STEP,
@@ -362,25 +362,25 @@ describe('lookupLiquidationHeatmapCell & hover handler', () => {
 
     const baseCfg = { extendLatest: false, intensityCapPercentile: 1 } as const;
     const linearState = buildLiquidationHeatmapState(data, { ...baseCfg, intensityScale: 'linear' }, STEP);
+    const sqrtState = buildLiquidationHeatmapState(data, { ...baseCfg, intensityScale: 'sqrt' }, STEP);
     const defaultState = buildLiquidationHeatmapState(data, baseCfg, STEP);
-    const logState = buildLiquidationHeatmapState(data, { ...baseCfg, intensityScale: 'log' }, STEP);
 
     const midLinear = linearState.rects.find((r) => r.bottom === 50_000)!;
-    const midSqrt = defaultState.rects.find((r) => r.bottom === 50_000)!;
-    const midLog = logState.rects.find((r) => r.bottom === 50_000)!;
+    const midSqrt = sqrtState.rects.find((r) => r.bottom === 50_000)!;
+    const midLog = defaultState.rects.find((r) => r.bottom === 50_000)!;
 
-    // Sub-linear scales lift mid-tier bins monotonically: linear < sqrt (default) < log
+    // Sub-linear scales lift mid-tier bins monotonically: linear < sqrt < log (default)
     expect(midLinear.opacity!).toBeLessThan(midSqrt.opacity!);
     expect(midSqrt.opacity!).toBeLessThan(midLog.opacity!);
-    expect(defaultState.intensityScale).toBe('sqrt');
+    expect(defaultState.intensityScale).toBe('log');
 
     // Hover intensity matches the active transfer curve
     expect(lookupLiquidationHeatmapCell(linearState, T0 + 1000, 50_050)?.intensity).toBeCloseTo(0.1, 6);
-    expect(lookupLiquidationHeatmapCell(defaultState, T0 + 1000, 50_050)?.intensity).toBeCloseTo(
+    expect(lookupLiquidationHeatmapCell(sqrtState, T0 + 1000, 50_050)?.intensity).toBeCloseTo(
       Math.sqrt(0.1),
       6,
     );
-    expect(lookupLiquidationHeatmapCell(logState, T0 + 1000, 50_050)?.intensity).toBeCloseTo(
+    expect(lookupLiquidationHeatmapCell(defaultState, T0 + 1000, 50_050)?.intensity).toBeCloseTo(
       Math.log10(1 + 99 * 0.1) / 2,
       6,
     );

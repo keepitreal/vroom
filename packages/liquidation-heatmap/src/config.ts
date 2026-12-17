@@ -13,9 +13,9 @@ export type LiquidationHeatmapConfig = {
    * ordered from low to high intensity. Default `'viridis'`.
    */
   palette?: LiquidationHeatmapPalette | readonly string[];
-  /** Fill opacity at maximum intensity (0–1). Default `0.62`. */
+  /** Fill opacity at maximum intensity (0–1). Default `0.72`. */
   maxOpacity?: number;
-  /** Fill opacity at the minimum visible intensity (0–1). Default `0.06`. */
+  /** Fill opacity at the minimum visible intensity (0–1). Default `0.14`. */
   minOpacity?: number;
   /**
    * Skip bins whose total notional is below this fraction of the intensity cap
@@ -36,7 +36,7 @@ export type LiquidationHeatmapConfig = {
    * Transfer curve mapping normalized notional ratio (`total / intensityCap`)
    * into `[0, 1]` color and opacity tiers. Sub-linear scales (`'sqrt'`, `'log'`)
    * keep mid-tier liquidation clusters readable when heavy-tailed outlier bins
-   * dominate the ceiling. Default `'sqrt'`.
+   * dominate the ceiling. Default `'log'`.
    */
   intensityScale?: LiquidationHeatmapIntensityScale;
   /**
