@@ -10,7 +10,7 @@ type ChartControls = {
 };
 ```
 
-Source: [types/src/index.ts:362](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L362)
+Source: [types/src/index.ts:367](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L367)
 
 Programmatic controls for a mounted chart, received through the `chartRef`
 prop.
@@ -23,7 +23,7 @@ prop.
 dismissFootprint(): void;
 ```
 
-Source: [types/src/index.ts:383](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L383)
+Source: [types/src/index.ts:388](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L388)
 
 Dismiss the open footprint badge, as a tap that misses every badge does:
 the highlight comes off and `onFootprint` fires once with
@@ -45,7 +45,7 @@ to the tapped candle's trades, so clearing that UI can clear the badge too.
 scrollToLatest(options?): void;
 ```
 
-Source: [types/src/index.ts:373](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L373)
+Source: [types/src/index.ts:378](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L378)
 
 Scroll back so the newest candle sits at the right edge, keeping the
 current zoom. The price axis returns to auto-fit, so a range the user

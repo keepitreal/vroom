@@ -406,8 +406,10 @@ export interface VroomChartHandle {
   /** Render mode: 0 = candlesticks (default), 1 = line chart (close polyline). */
   setChartType(mode: number): void;
   /**
-   * Price-axis scale: 0 = linear (default), 1 = logarithmic. Snaps; a manual
-   * price range is kept unless it reaches zero or below on entering log.
+   * Price-axis scale: 0 = linear (default), 1 = logarithmic, 2 = percent
+   * (labels read as the change from the first visible close; the band stays
+   * linear). Switching to or from log snaps; a manual price range is kept
+   * unless it reaches zero or below on entering log.
    */
   setPriceScaleMode(mode: number): void;
   /**

@@ -173,6 +173,11 @@ describe('price levels and view', () => {
     expect(out.state).toEqual({ chartType: 'line', priceScaleMode: 'log' });
   });
 
+  it('switches to the percent price scale', () => {
+    const out = applyAction({}, { name: 'set_chart_display', args: { priceScaleMode: 'percent' } }, ctx);
+    expect(out.state).toEqual({ priceScaleMode: 'percent' });
+  });
+
   it('reads state and market context without changing state', () => {
     const state: ChartState = { indicators: [{ type: 'rsi' }] };
     const read = applyAction(state, { name: 'get_chart_state', args: {} }, ctx);

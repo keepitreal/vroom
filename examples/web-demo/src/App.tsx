@@ -788,12 +788,12 @@ export function App() {
       ? 'line'
       : 'candles',
   );
-  // Price-axis scale (linear vs log), persisted.
-  const [priceScaleMode, setPriceScaleMode] = useState<PriceScaleMode>(() =>
-    typeof window !== 'undefined' && window.localStorage.getItem(PRICE_SCALE_KEY) === 'log'
-      ? 'log'
-      : 'linear',
-  );
+  // Price-axis scale (linear, log or percent), persisted.
+  const [priceScaleMode, setPriceScaleMode] = useState<PriceScaleMode>(() => {
+    const saved =
+      typeof window !== 'undefined' ? window.localStorage.getItem(PRICE_SCALE_KEY) : null;
+    return saved === 'log' || saved === 'percent' ? saved : 'linear';
+  });
   const [autoscaleY, setAutoscaleY] = useState(false);
   const [crosshairMode, setCrosshairMode] = useState<CrosshairMode>('advanced');
   // Undefined = the mode's default line style.

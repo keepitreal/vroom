@@ -588,7 +588,7 @@ jsi::Value ChartHostObject::get(jsi::Runtime& rt,
   }
 
   if (name == "setPriceScaleMode") {
-    // setPriceScaleMode(mode) — 0 = linear (default), 1 = logarithmic.
+    // setPriceScaleMode(mode) — 0 = linear (default), 1 = logarithmic, 2 = percent.
     return lockedFunction(
         rt,
         jsi::PropNameID::forAscii(rt, "setPriceScaleMode"),

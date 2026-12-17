@@ -7,6 +7,6 @@ description: "What an indicator draws."
 type IndicatorScene = SceneLayer[];
 ```
 
-Source: [types/src/index.ts:1777](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1777)
+Source: [types/src/index.ts:1789](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L1789)
 
 What an indicator draws.

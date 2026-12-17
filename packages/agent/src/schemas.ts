@@ -244,7 +244,7 @@ export const setViewportSchema = z
 
 export const setChartDisplaySchema = z.strictObject({
   chartType: z.enum(['candles', 'line']).optional(),
-  priceScaleMode: z.enum(['linear', 'log']).optional(),
+  priceScaleMode: z.enum(['linear', 'log', 'percent']).optional(),
 });
 
 export const getMarketContextSchema = z.strictObject({

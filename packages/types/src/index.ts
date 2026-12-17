@@ -333,8 +333,13 @@ export type ChartType = 'candles' | 'line';
  *   'log'    — logarithmic: equal price *ratios* take equal vertical distance
  *              (a move from 10 to 20 is as tall as 100 to 200). Suits long
  *              lookbacks and assets that have moved by orders of magnitude.
+ *   'percent' — the axis and price badges read as the change from the first
+ *              candle on screen, which sits at 0% (e.g. `+12.5%`). Suits
+ *              comparing moves across assets and price levels. Display only:
+ *              the candles keep their linear layout and callbacks keep real
+ *              prices.
  */
-export type PriceScaleMode = 'linear' | 'log';
+export type PriceScaleMode = 'linear' | 'log' | 'percent';
 
 /**
  * Easing curve for animated transitions (candle↔line and interval switches).
@@ -1245,15 +1250,22 @@ export type VroomChartCoreProps = {
    */
   chartType?: ChartType;
   /**
-   * Price-axis scale. `'linear'` (default) or `'log'`. Controlled by the host
-   * app — the chart never switches it on its own. Every price-pane layer
-   * (candles, line, overlays, price lines, drawings, crosshair) follows the
-   * scale; volume and indicator panes keep their own linear axes.
+   * Price-axis scale: `'linear'` (default), `'log'` or `'percent'`. Controlled
+   * by the host app — the chart never switches it on its own. Every price-pane
+   * layer (candles, line, overlays, price lines, drawings, crosshair) follows
+   * the scale; volume and indicator panes keep their own linear axes.
    *
-   * Switching snaps. A price range the user has panned or zoomed is kept,
-   * unless it reaches zero or below when entering `'log'`, in which case the
-   * axis returns to auto-fit. In `'log'` mode, prices at or below zero are
-   * clamped to the bottom of the axis.
+   * Switching to or from `'log'` snaps. A price range the user has panned or
+   * zoomed is kept, unless it reaches zero or below when entering `'log'`, in
+   * which case the axis returns to auto-fit. In `'log'` mode, prices at or
+   * below zero are clamped to the bottom of the axis.
+   *
+   * `'percent'` relabels the axis and the crosshair, price-line and last-price
+   * badges as the change from the first visible candle's close (0%), so the
+   * zero line moves as the chart pans. The candles don't move when switching
+   * between `'linear'` and `'percent'`, and event callbacks such as
+   * `onCrosshairMove` still report real prices. Falls back to plain prices
+   * when there is no positive close to measure from.
    */
   priceScaleMode?: PriceScaleMode;
   /**

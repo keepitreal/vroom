@@ -132,7 +132,7 @@ user's own pans and zooms, so the chart doesn't snap back on the next render.
 ### `set_chart_display`
 
 Switches `chartType` between `candles` and `line`, and `priceScaleMode` between
-`linear` and `log`.
+`linear`, `log` and `percent`.
 
 ## Reading the chart
 

@@ -290,7 +290,7 @@ const VIEW_TOOLS: ChartTool[] = [
   }),
   tool({
     name: 'set_chart_display',
-    description: 'Switch between candles and a line chart, and between a linear and log price scale.',
+    description: 'Switch between candles and a line chart, and between a linear, log and percent price scale.',
     schema: s.setChartDisplaySchema,
     run(args, state) {
       if (args.chartType == null && args.priceScaleMode == null) throw new ToolError('Pass chartType or priceScaleMode.');
