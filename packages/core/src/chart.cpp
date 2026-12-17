@@ -34,6 +34,7 @@
 #include "loading_line.h"
 #include "loading_wave.h"
 #include "ma_overlay.h"
+#include "percent_scale.h"
 #include "price_indicator.h"
 #include "price_lines.h"
 #include "tip_anchor.h"
@@ -196,6 +197,10 @@ vroom::IndexRange VroomChart::fit_range() const {
     return vroom::fit_indices(candles.data(), candles.size(),
                               visible_start_ms, visible_end_ms,
                               candle_duration_ms);
+}
+
+double VroomChart::percent_base() const {
+    return vroom::percent_base(candles.data(), candles.size(), fit_range());
 }
 
 vroom::PriceBounds VroomChart::screen_price_bounds() const {

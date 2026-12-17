@@ -61,6 +61,7 @@ if(VROOM_BUILD_TESTS)
         tests/test_tip_geometry.cpp
         tests/test_line_morph.cpp
         tests/test_price_format.cpp
+        tests/test_percent_scale.cpp
         tests/test_drawing_bounds.cpp
         tests/test_crosshair_button.cpp
         tests/test_crosshair_style.cpp
@@ -71,6 +72,7 @@ if(VROOM_BUILD_TESTS)
         src/price_line_layout.cpp
         src/footprints_layout.cpp
         src/price_format.cpp
+        src/percent_scale.cpp
         src/ticks.cpp
         src/volume_anim.cpp
         src/theme.cpp

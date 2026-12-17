@@ -224,12 +224,12 @@ void draw_axis_badge(SkCanvas* canvas,
                      float y,
                      SkColor fill,
                      SkColor text_color,
-                     const PriceFormat& fmt) {
+                     const vroom::labels::AxisPriceStyle& fmt) {
     if (lay.y_axis_width_px <= 0.f) return;
     if (lay.y_axis_opacity <= 0.f) return;
 
     char buf[48];
-    vroom::format_price(buf, sizeof(buf), price, fmt);
+    vroom::labels::format_axis_price(fmt, price, buf, sizeof(buf));
     const size_t len = std::strlen(buf);
 
     const float text_w = font.measureText(buf, len, SkTextEncoding::kUTF8);
@@ -269,9 +269,7 @@ void draw(SkCanvas* canvas,
     const float corner = resolve_corner_radius_px(style.corner_radius_px);
     SkFont font;
     const bool has_font = label_font(chart, &font);
-    const vroom::PriceFormat fmt = vroom::with_tick_guard(
-        chart.price_fmt,
-        vroom::price_label_interval(bounds, candle_area_h));
+    const auto fmt = vroom::labels::axis_price_style(chart, bounds, candle_area_h);
 
     for (size_t i = 0; i < chart.price_lines.size(); ++i) {
         const VroomChart::StoredPriceLine& pl = chart.price_lines[i];
@@ -321,8 +319,8 @@ void draw(SkCanvas* canvas,
         if (has_font && (pl.flags & VROOM_PRICE_LINE_AXIS_LABEL) != 0 &&
             lay.y_axis_width_px > 0.f && lay.y_axis_opacity > 0.f) {
             char axis_buf[48];
-            vroom::format_price(axis_buf, sizeof(axis_buf), render_price(chart, i),
-                                fmt);
+            vroom::labels::format_axis_price(fmt, render_price(chart, i), axis_buf,
+                                             sizeof(axis_buf));
             const float axis_text_w = font.measureText(
                 axis_buf, std::strlen(axis_buf), SkTextEncoding::kUTF8);
             line_right = vroom::labels::axis_badge_left(

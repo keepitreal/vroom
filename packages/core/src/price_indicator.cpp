@@ -87,10 +87,8 @@ uint32_t draw(SkCanvas* canvas,
         font.setSubpixel(true);
         font.setEdging(SkFont::Edging::kSubpixelAntiAlias);
 
-        const vroom::PriceFormat fmt = vroom::with_tick_guard(
-            chart.price_fmt,
-            vroom::price_label_interval(bounds, candle_area_h));
-        vroom::format_price(buf, sizeof(buf), level.price, fmt);
+        const auto fmt = vroom::labels::axis_price_style(chart, bounds, candle_area_h);
+        vroom::labels::format_axis_price(fmt, level.price, buf, sizeof(buf));
         len = std::strlen(buf);
         text_w = font.measureText(buf, len, SkTextEncoding::kUTF8);
     }

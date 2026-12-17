@@ -80,10 +80,11 @@ inline float plot_right(const Layout& l) {
 }
 
 // Always in price units, whatever the scale mode. `log` only changes how a
-// price maps onto the band: linearly, or linearly in log10(price) (TradingView's
+// price maps onto the band: linearly, or linearly in log10(price) (a
 // logarithmic price scale). Anything that reshapes the bounds — pan, zoom,
 // auto-fit — does its math in scale space (to_scale / from_scale) so it behaves
-// the same in both modes.
+// the same in both modes. The percent scale is not a mode of the band: it is
+// linear in price, so it never reaches this struct (see percent_scale.h).
 struct PriceBounds {
     double min;
     double max;
