@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { Candle } from '@vroomchart/types';
+import type { Candle, PriceScaleMode } from '@vroomchart/types';
 
 const scalePriceAxis = vi.fn();
 const resetPriceScale = vi.fn();
 const translate = vi.fn();
+const setPriceScaleMode = vi.fn();
 
 function fakeHandle() {
   const impl: Record<string, (...args: never[]) => unknown> = {
@@ -14,6 +15,7 @@ function fakeHandle() {
     scalePriceAxis: scalePriceAxis as never,
     resetPriceScale: resetPriceScale as never,
     translate: translate as never,
+    setPriceScaleMode: setPriceScaleMode as never,
   };
   return new Proxy(impl, {
     get: (target, key: string) => target[key] ?? (() => null),
@@ -63,7 +65,7 @@ const candles: Candle[] = Array.from({ length: 10 }, (_, i) => ({
 const AXIS_X = 780;
 const PLOT_X = 300;
 
-type Props = { autoscaleY?: boolean };
+type Props = { autoscaleY?: boolean; priceScaleMode?: PriceScaleMode };
 
 async function mount(props: Props) {
   const r = render(<VroomChart candles={candles} width={800} height={400} {...props} />);
@@ -116,5 +118,17 @@ describe.each([
     expect(resetPriceScale).not.toHaveBeenCalled();
     doubleClick(AXIS_X);
     expect(resetPriceScale).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('priceScaleMode', () => {
+  it.each([
+    [undefined, 0],
+    ['linear', 0],
+    ['log', 1],
+    ['percent', 2],
+  ] as const)('sends %s to the core as mode %i', async (priceScaleMode, code) => {
+    await mount({ priceScaleMode });
+    expect(setPriceScaleMode).toHaveBeenLastCalledWith(code);
   });
 });

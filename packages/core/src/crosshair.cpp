@@ -165,10 +165,9 @@ PriceBadge measure_price_badge(const VroomChart& chart,
             std::snprintf(b.text, sizeof(b.text), "%s", text);
         } else {
             const double price = vroom::y_to_price(lay, bounds, cy);
-            const vroom::PriceFormat fmt = vroom::with_tick_guard(
-                chart.price_fmt,
-                vroom::price_label_interval(bounds, vroom::price_pane_bottom(lay)));
-            vroom::format_price(b.text, sizeof(b.text), price, fmt);
+            const auto fmt = vroom::labels::axis_price_style(
+                chart, bounds, vroom::price_pane_bottom(lay));
+            vroom::labels::format_axis_price(fmt, price, b.text, sizeof(b.text));
         }
         const float text_w = font->measureText(b.text, std::strlen(b.text),
                                                SkTextEncoding::kUTF8);

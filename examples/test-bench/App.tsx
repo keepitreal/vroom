@@ -600,7 +600,7 @@ export default function App() {
   }, []);
   const [priceScaleMode, setPriceScaleMode] = useState<PriceScaleMode>('linear');
   const togglePriceScaleMode = useCallback(() => {
-    setPriceScaleMode((m) => (m === 'linear' ? 'log' : 'linear'));
+    setPriceScaleMode((m) => (m === 'linear' ? 'log' : m === 'log' ? 'percent' : 'linear'));
     Haptics.selectionAsync().catch(() => {});
   }, []);
   const [autoscaleY, setAutoscaleY] = useState(false);
@@ -1281,7 +1281,7 @@ export default function App() {
               <Pressable
                 style={[
                   styles.fnBtn,
-                  priceScaleMode === 'log' && styles.fnBtnActive,
+                  priceScaleMode !== 'linear' && styles.fnBtnActive,
                 ]}
                 onPress={togglePriceScaleMode}
               >
@@ -1289,10 +1289,10 @@ export default function App() {
                   style={[
                     styles.fnSymbol,
                     styles.fnNumber,
-                    priceScaleMode === 'log' && styles.fnSymbolActive,
+                    priceScaleMode !== 'linear' && styles.fnSymbolActive,
                   ]}
                 >
-                  {priceScaleMode === 'log' ? 'LOG' : 'LIN'}
+                  {priceScaleMode === 'log' ? 'LOG' : priceScaleMode === 'percent' ? 'PCT' : 'LIN'}
                 </Text>
               </Pressable>
 

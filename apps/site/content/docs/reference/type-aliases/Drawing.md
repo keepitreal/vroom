@@ -12,7 +12,7 @@ type Drawing =
   | PositionDrawing;
 ```
 
-Source: [types/src/index.ts:511](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L511)
+Source: [types/src/index.ts:516](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L516)
 
 A committed drawing. Pass an array of these via the `drawings` prop to render
 persisted annotations; the chart appends a new one (via `onDrawingComplete`)

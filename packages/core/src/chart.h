@@ -201,6 +201,11 @@ struct VroomChart {
     vroom::PriceBounds price_bounds{0.0, 1.0};
     bool price_bounds_manual = false;
 
+    // Percent price scale: the axis and price badges read as the change from
+    // percent_base() instead of a price. Display only — the band, the candles
+    // and every callback stay in price units.
+    bool percent_scale = false;
+
     // --- autoscaleY ---------------------------------------------------------
     // Opt-in variant of auto mode: the y-range *eases* toward the visible
     // candles' fit instead of snapping to it, and no gesture takes it manual —
@@ -433,6 +438,11 @@ struct VroomChart {
     // price auto-fit and the crosshair read, so a candle the clip mostly hides
     // never moves the scale or catches the pointer.
     vroom::IndexRange fit_range() const;
+
+    // The price that reads 0% on the percent scale: the close of the first
+    // candle in fit_range(). 0 when there is none, in which case labels fall
+    // back to plain prices.
+    double percent_base() const;
 
     // The price scale on screen: the manual bounds, else the auto-fit over
     // fit_range(). Every hit test and projection reads this so they line up

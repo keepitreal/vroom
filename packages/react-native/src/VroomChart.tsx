@@ -58,6 +58,7 @@ import type {
   CrosshairMode,
   CrosshairTimeFormat,
   Footprint,
+  PriceScaleMode,
   ScrollToLatestOptions,
   VisibleRange,
   VroomChartProps,
@@ -115,6 +116,8 @@ function crosshairButtonToSpec(cfg: CrosshairButtonConfig | undefined) {
 const CROSSHAIR_MODES: readonly CrosshairMode[] = ['advanced', 'simple', 'none'];
 const CROSSHAIR_LINE_STYLES: readonly CrosshairLineStyle[] = ['dashed', 'dotted', 'solid'];
 const CROSSHAIR_TIME_FORMATS: readonly CrosshairTimeFormat[] = ['datetime', 'time', 'date'];
+// Mirrors vroom_chart_set_price_scale_mode in packages/core/include/vroom/vroom_chart.h.
+const PRICE_SCALE_MODES: Record<PriceScaleMode, number> = { linear: 0, log: 1, percent: 2 };
 
 // Folds the `crosshair` prop (mode string or config) over the deprecated
 // `crosshairOffset` / `crosshairButton` props. Unset style fields go down as
@@ -884,7 +887,7 @@ export function VroomChart(props: VroomChartProps) {
 
   useEffect(() => {
     if (!handle) return;
-    handle.setPriceScaleMode(priceScaleMode === 'log' ? 1 : 0);
+    handle.setPriceScaleMode(PRICE_SCALE_MODES[priceScaleMode ?? 'linear'] ?? 0);
     requestRender();
   }, [handle, priceScaleMode, requestRender]);
 

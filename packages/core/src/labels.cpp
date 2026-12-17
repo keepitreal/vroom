@@ -21,6 +21,7 @@
 #include "chart.h"
 #include "fonts.h"
 #include "loading_wave.h"
+#include "percent_scale.h"
 #include "price_format.h"
 #include "price_line_layout.h"
 #include "ticks.h"
@@ -144,6 +145,43 @@ IntervalPhase interval_phase(const VroomChart& chart) {
 
 // ----- Y-axis ---------------------------------------------------------------
 
+AxisPriceStyle axis_price_style(const VroomChart& chart,
+                                const PriceBounds& bounds,
+                                float pane_h) {
+    AxisPriceStyle style;
+    // No usable base (nothing in view, or a non-positive close) leaves base at
+    // 0, so the labels fall back to plain prices rather than dividing by it.
+    if (chart.percent_scale) style.base = chart.percent_base();
+    if (style.base > 0.0) {
+        style.interval = vroom::percent_label_interval(bounds, style.base, pane_h);
+    } else {
+        style.fmt = vroom::with_tick_guard(
+            chart.price_fmt, vroom::price_label_interval(bounds, pane_h));
+    }
+    return style;
+}
+
+void format_axis_price(const AxisPriceStyle& style, double price, char* buf,
+                       size_t buf_size) {
+    if (style.base > 0.0) {
+        vroom::format_percent(buf, buf_size,
+                              vroom::to_percent(price, style.base),
+                              style.interval);
+    } else {
+        vroom::format_price(buf, buf_size, price, style.fmt);
+    }
+}
+
+namespace {
+
+// The price a y-axis fade sits at. Under the percent scale the fade is keyed by
+// its percent value, so map it back to the price the band is drawn in.
+double fade_price(const AxisPriceStyle& style, const YLabelFade& f) {
+    return style.base > 0.0 ? vroom::from_percent(f.price, style.base) : f.price;
+}
+
+}  // namespace
+
 void update_y_fades(VroomChart& chart,
                     const Layout& lay,
                     const PriceBounds& bounds) {
@@ -152,8 +190,13 @@ void update_y_fades(VroomChart& chart,
     const float candle_area_h = vroom::price_pane_bottom(lay);
     constexpr int kMaxLabels = 64;
     std::vector<double> ticks;
-    vroom::price_ticks(bounds, candle_area_h, kMaxLabels, ticks,
-                       vroom::min_tick_interval(chart.price_fmt));
+    const auto style = axis_price_style(chart, bounds, candle_area_h);
+    if (style.base > 0.0) {
+        vroom::percent_ticks(bounds, style.base, candle_area_h, kMaxLabels, ticks);
+    } else {
+        vroom::price_ticks(bounds, candle_area_h, kMaxLabels, ticks,
+                           vroom::min_tick_interval(chart.price_fmt));
+    }
     if (ticks.empty()) return;
 
     for (auto& f : chart.y_fades) f.target = 0.f;
@@ -192,9 +235,10 @@ void draw_y_gridlines(SkCanvas* canvas,
     grid.setColor(chart.theme.colors[VROOM_COLOR_GRID]);
     grid.setStrokeWidth(1.f);
     grid.setAntiAlias(true);
+    const auto style = axis_price_style(chart, bounds, candle_area_h);
     for (const auto& f : chart.y_fades) {
         if (f.opacity <= 1e-3f) continue;
-        const float y = vroom::price_to_y(lay, bounds, f.price);
+        const float y = vroom::price_to_y(lay, bounds, fade_price(style, f));
         if (y < 0.f || y > candle_area_h) continue;
         grid.setAlphaf(f.opacity);
         canvas->drawLine(0.f, y, candle_right, y, grid);
@@ -231,15 +275,18 @@ void draw_y_labels(SkCanvas* canvas,
     // Horizontal center of the y-axis container ([width - y_axis_width, width]).
     // Labels (and the price box) center on this so their text shares a column.
     const float axis_center_x = lay.width_px - lay.y_axis_width_px * 0.5f;
-    const vroom::PriceFormat fmt = vroom::with_tick_guard(
-        chart.price_fmt, vroom::price_label_interval(bounds, candle_area_h));
+    const auto style = axis_price_style(chart, bounds, candle_area_h);
 
     for (const auto& f : chart.y_fades) {
         if (f.opacity <= 1e-3f) continue;
-        const float y = vroom::price_to_y(lay, bounds, f.price);
+        const float y = vroom::price_to_y(lay, bounds, fade_price(style, f));
 
         char buf[48];
-        vroom::format_price(buf, sizeof(buf), f.price, fmt);
+        if (style.base > 0.0) {
+            vroom::format_percent(buf, sizeof(buf), f.price, style.interval);
+        } else {
+            vroom::format_price(buf, sizeof(buf), f.price, style.fmt);
+        }
         const size_t len = std::strlen(buf);
         const float text_w = font.measureText(
             buf, len, SkTextEncoding::kUTF8);
@@ -457,9 +504,9 @@ bool label_scale(const VroomChart& chart, vroom::PriceBounds* out) {
     return out->max > out->min;
 }
 
-float measure_price(const SkFont& font, double price, const vroom::PriceFormat& fmt) {
+float measure_price(const SkFont& font, double price, const AxisPriceStyle& style) {
     char buf[48];
-    vroom::format_price(buf, sizeof(buf), price, fmt);
+    format_axis_price(style, price, buf, sizeof(buf));
     return font.measureText(buf, std::strlen(buf), SkTextEncoding::kUTF8);
 }
 
@@ -517,9 +564,7 @@ void recompute_axis_width(VroomChart& chart) {
     const auto lay = chart.layout();
     // Same guard the label sites apply, against the bounds this is sizing for,
     // so a zoom deep enough to add decimals widens the strip to hold them.
-    const vroom::PriceFormat fmt = vroom::with_tick_guard(
-        chart.price_fmt,
-        vroom::price_label_interval(bounds, vroom::price_pane_bottom(lay)));
+    const auto fmt = axis_price_style(chart, bounds, vroom::price_pane_bottom(lay));
 
     const float axis_px = chart.theme.floats[VROOM_FLOAT_AXIS_FONT_SIZE_PX];
     const float badge_px = vroom::badge_font_px(chart.theme);
@@ -552,9 +597,16 @@ void recompute_axis_width(VroomChart& chart) {
     // 99,950 high). Same walk update_y_fades uses, capped the same way.
     constexpr int kMaxLabels = 64;
     std::vector<double> ticks;
-    vroom::price_ticks(bounds, vroom::price_pane_bottom(lay), kMaxLabels, ticks,
-                       vroom::min_tick_interval(chart.price_fmt));
-    for (const double price : ticks) consider(price);
+    if (fmt.base > 0.0) {
+        vroom::percent_ticks(bounds, fmt.base, vroom::price_pane_bottom(lay),
+                             kMaxLabels, ticks);
+        // consider() takes a price; these are percent values.
+        for (const double pct : ticks) consider(vroom::from_percent(pct, fmt.base));
+    } else {
+        vroom::price_ticks(bounds, vroom::price_pane_bottom(lay), kMaxLabels, ticks,
+                           vroom::min_tick_interval(chart.price_fmt));
+        for (const double price : ticks) consider(price);
+    }
 
     chart.axis_width_px = axis_strip_width(axis_content_width(axis_w, line_w));
 }

@@ -8,7 +8,10 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
+
+#include "price_format.h"
 
 class SkCanvas;
 class SkFont;
@@ -23,6 +26,9 @@ namespace vroom::labels {
 
 // Per-label fade state. Updated each frame: labels in the new active set get
 // target=1 and fade in; labels falling out get target=0 and fade out.
+// `price` is the tick's price, or its percent change under the percent scale:
+// keyed by percent, a tick keeps its fade when the base steps instead of every
+// label cross-fading against a fresh set.
 struct YLabelFade {
     double price;
     float opacity = 0.f;
@@ -62,6 +68,26 @@ struct IntervalPhase {
 IntervalPhase interval_phase(const VroomChart& chart);
 
 // Y-axis (price) -----------------------------------------------------------
+
+// How a price reads on the y-axis and its badges right now: plain, or as a
+// percent change under the percent scale. Resolved once per frame / per label
+// site against the scale being drawn, so every site agrees with the strip.
+struct AxisPriceStyle {
+    double base = 0.0;      // > 0: percent scale in effect, 0% sits at this price
+    double interval = 0.0;  // tick step in percent units; only read when base > 0
+    vroom::PriceFormat fmt{};  // plain-price format, with the tick guard applied
+};
+
+// `pane_h` is the price pane's height, the same value the tick walk uses.
+AxisPriceStyle axis_price_style(const VroomChart& chart,
+                                const PriceBounds& bounds,
+                                float pane_h);
+
+// Formats a real price for display — percent change from the base, or the plain
+// price. For the crosshair, price-line and last-price badges and the width
+// budget; tick labels carry their percent value already and format it directly.
+void format_axis_price(const AxisPriceStyle& style, double price, char* buf,
+                       size_t buf_size);
 
 // Sets targets, walks the active price-interval set, advances opacities by
 // `chart.last_dt_seconds`. Must be called once per frame before either

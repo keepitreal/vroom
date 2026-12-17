@@ -431,6 +431,12 @@ void vroom_chart_set_chart_type(VroomChart* chart, int32_t mode);
 // take equal vertical distance). Snaps. A manual price range is kept as-is,
 // unless it reaches zero or below on entering log, in which case the chart
 // returns to auto-fit. Prices at or below zero are clamped in log mode.
+// 2 = percent: the axis ticks and the crosshair, price-line and last-price
+// badges read as the change from the close of the first candle in view (0%),
+// e.g. "+12.5%". The band is still linear in price, so the candles don't move
+// when toggling between linear and percent, and callbacks keep reporting real
+// prices. Exclusive with log; falls back to plain prices when there is no
+// positive base close.
 void vroom_chart_set_price_scale_mode(VroomChart* chart, int32_t mode);
 
 // Candle↔line morph blend for animated transitions. `collapse` folds candles

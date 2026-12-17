@@ -35,6 +35,7 @@ import type {
   CrosshairTimeFormat,
   Drawing,
   IntervalTransition,
+  PriceScaleMode,
   ScrollToLatestOptions,
   StreamTransition,
   TransitionEasing,
@@ -181,6 +182,9 @@ const DEFAULT_PRICE_LINE_BODY_BG = 0xd91c2128;
 const DEFAULT_PRICE_LINE_HOVER_BOOST = 1.25;
 
 const LINE_STYLES = { solid: 0, dotted: 1, dashed: 2 } as const;
+
+// Mirrors vroom_chart_set_price_scale_mode in packages/core/include/vroom/vroom_chart.h.
+const PRICE_SCALE_MODES: Record<PriceScaleMode, number> = { linear: 0, log: 1, percent: 2 };
 
 function priceLinesToSpec(
   lines: NonNullable<VroomChartCoreProps['priceLines']>,
@@ -1148,7 +1152,7 @@ export function useChartCore(
     if (!ready) return;
     const h = handleRef.current;
     if (!h) return;
-    h.setPriceScaleMode(priceScaleMode === 'log' ? 1 : 0);
+    h.setPriceScaleMode(PRICE_SCALE_MODES[priceScaleMode ?? 'linear'] ?? 0);
     scheduleRender();
   }, [ready, priceScaleMode, scheduleRender]);
 

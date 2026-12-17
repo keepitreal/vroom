@@ -368,6 +368,7 @@ export function Sidebar({
             options={[
               { label: 'Linear', value: 'linear' as PriceScaleMode },
               { label: 'Log', value: 'log' as PriceScaleMode },
+              { label: '%', value: 'percent' as PriceScaleMode },
             ]}
             value={layout.priceScaleMode}
             onChange={layout.setPriceScaleMode}

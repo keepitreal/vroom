@@ -52,6 +52,23 @@ following them at that size.
 <VroomChart candles={candles} autoscaleY />
 ```
 
+### Linear, log and percent
+
+`priceScaleMode` is `'linear'` by default. `'log'` gives equal price ratios equal
+height, which suits long lookbacks. `'percent'` relabels the price axis as the
+change from the first candle in view, which reads as 0%, so a close 12.5% above it
+shows as `+12.5%`.
+
+```tsx
+<VroomChart candles={candles} priceScaleMode="percent" />
+```
+
+Percent changes the labels, not the layout. The candles stay where they are when
+you switch between linear and percent, and the crosshair, price-line and last-price
+badges read in percent while callbacks like `onCrosshairMove` still report real
+prices. The 0% line follows the first visible candle, so it moves as the chart
+pans. With no positive close to measure from, the axis shows plain prices.
+
 ## Controlling the visible window
 
 By default the chart shows a sensible recent window on first render. To control

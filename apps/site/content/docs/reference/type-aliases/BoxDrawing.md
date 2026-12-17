@@ -11,7 +11,7 @@ type BoxDrawing = DrawingBase & {
 };
 ```
 
-Source: [types/src/index.ts:464](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L464)
+Source: [types/src/index.ts:469](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L469)
 
 An axis-aligned rectangle whose two opposite corners are `points[0]` and
 `points[1]` (the other two corners are derived).
@@ -20,6 +20,6 @@ An axis-aligned rectangle whose two opposite corners are `points[0]` and
 
 | Name | Type | Description | Source |
 | ------ | ------ | ------ | ------ |
-| `fill?` | [`VroomColor`](VroomColor.md) | Interior fill, painted beneath the stroke. Omitted, the interior keeps its default tint of the stroke color at 10% alpha. A solid fill hides the candles the box was drawn around, so this usually wants an alpha — as the high byte of an 8-digit hex (`'#5400ce2c'` is a green at 33%), since vroom reads hex as `#aarrggbb`, not CSS `#rrggbbaa`. | [types/src/index.ts:476](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L476) |
-| `points` | \[[`DrawPoint`](DrawPoint.md), [`DrawPoint`](DrawPoint.md)\] | Two opposite corners, in data space. | [types/src/index.ts:467](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L467) |
-| `type` | `"box"` | - | [types/src/index.ts:465](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L465) |
+| `fill?` | [`VroomColor`](VroomColor.md) | Interior fill, painted beneath the stroke. Omitted, the interior keeps its default tint of the stroke color at 10% alpha. A solid fill hides the candles the box was drawn around, so this usually wants an alpha — as the high byte of an 8-digit hex (`'#5400ce2c'` is a green at 33%), since vroom reads hex as `#aarrggbb`, not CSS `#rrggbbaa`. | [types/src/index.ts:481](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L481) |
+| `points` | \[[`DrawPoint`](DrawPoint.md), [`DrawPoint`](DrawPoint.md)\] | Two opposite corners, in data space. | [types/src/index.ts:472](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L472) |
+| `type` | `"box"` | - | [types/src/index.ts:470](https://github.com/keepitreal/vroom/blob/main/packages/types/src/index.ts#L470) |

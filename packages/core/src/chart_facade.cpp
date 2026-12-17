@@ -291,13 +291,20 @@ extern "C" void vroom_chart_set_price_scale_mode(VroomChart* chart,
                                                  int32_t mode) {
     if (!chart) return;
     const bool log = mode == 1;
-    if (chart->price_bounds.log == log) return;
-    chart->price_bounds.log = log;
-    if (log && chart->price_bounds_manual && chart->price_bounds.min <= 0.0) {
-        chart->price_bounds_manual = false;
+    const bool percent = mode == 2;
+    const bool log_changed = chart->price_bounds.log != log;
+    if (!log_changed && chart->percent_scale == percent) return;
+    chart->percent_scale = percent;
+    if (log_changed) {
+        chart->price_bounds.log = log;
+        if (log && chart->price_bounds_manual && chart->price_bounds.min <= 0.0) {
+            chart->price_bounds_manual = false;
+        }
+        // Switching the band's scale snaps, so the eased range lands with it.
+        // Percent leaves the band alone: it only relabels the axis, so toggling
+        // it keeps the candles where they are.
+        chart->snap_autoscale();
     }
-    // Switching scales snaps, so the eased range lands with it.
-    chart->snap_autoscale();
     // The old ticks sit at the wrong spacing for the new scale; let the new set
     // come in fresh rather than cross-fading against them.
     chart->y_fades.clear();
