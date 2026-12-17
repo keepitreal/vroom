@@ -392,4 +392,42 @@ describe('lookupLiquidationHeatmapCell & hover handler', () => {
     expect(scaleIntensity(2, 'sqrt')).toBe(1);
     expect(scaleIntensity(1, 'log')).toBeCloseTo(1, 6);
   });
+
+  it('supports custom palette colors, opacity bounds, and opacityGamma shading', () => {
+    const data: LiquidationHeatmapData = {
+      priceStep: 100,
+      columnStepMs: STEP,
+      columns: [
+        {
+          timeMs: T0,
+          bins: [
+            { price: 50_000, longNotional: 2_500_000, shortNotional: 0 }, // ratio = 0.25
+            { price: 51_000, longNotional: 10_000_000, shortNotional: 0 }, // ratio = 1.00
+          ],
+        },
+      ],
+    };
+
+    const base = {
+      extendLatest: false,
+      intensityCapPercentile: 1,
+      intensityScale: 'linear' as const,
+      palette: ['#112233', '#ffaa00'] as const,
+      minOpacity: 0.2,
+      maxOpacity: 0.8,
+    };
+    const linearOpacity = buildLiquidationHeatmapState(data, { ...base, opacityGamma: 1 }, STEP);
+    const steepOpacity = buildLiquidationHeatmapState(data, { ...base, opacityGamma: 2 }, STEP);
+    const liftedOpacity = buildLiquidationHeatmapState(data, { ...base, opacityGamma: 0.5 }, STEP);
+
+    const midLinear = linearOpacity.rects.find((r) => r.bottom === 50_000)!;
+    const midSteep = steepOpacity.rects.find((r) => r.bottom === 50_000)!;
+    const midLifted = liftedOpacity.rects.find((r) => r.bottom === 50_000)!;
+    const peak = linearOpacity.rects.find((r) => r.bottom === 51_000)!;
+
+    expect(peak.color).toBe('#ffaa00');
+    expect(peak.opacity).toBeCloseTo(0.8, 6);
+    expect(midSteep.opacity!).toBeLessThan(midLinear.opacity!);
+    expect(midLinear.opacity!).toBeLessThan(midLifted.opacity!);
+  });
 });

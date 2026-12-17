@@ -276,6 +276,10 @@ export function buildLiquidationHeatmapState(
   const levels = Math.max(2, Math.min(64, Math.round(config.colorLevels ?? 12)));
   const minOpacity = Math.max(0, Math.min(1, config.minOpacity ?? 0.14));
   const maxOpacity = Math.max(minOpacity, Math.min(1, config.maxOpacity ?? 0.72));
+  const opacityGamma =
+    config.opacityGamma != null && Number.isFinite(config.opacityGamma) && config.opacityGamma > 0
+      ? config.opacityGamma
+      : 1;
   const stops = resolvePaletteStops(config.palette);
 
   // Precompute discrete palette color + opacity per tier (1..levels).
@@ -284,7 +288,7 @@ export function buildLiquidationHeatmapState(
   for (let tier = 1; tier <= levels; tier++) {
     const t = (tier - 1) / (levels - 1);
     tierColor[tier] = samplePaletteColor(stops, t);
-    tierOpacity[tier] = minOpacity + (maxOpacity - minOpacity) * t;
+    tierOpacity[tier] = minOpacity + (maxOpacity - minOpacity) * Math.pow(t, opacityGamma);
   }
 
   // Coalesce horizontally adjacent cells at the same price level when they

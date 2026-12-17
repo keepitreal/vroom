@@ -18,6 +18,12 @@ export type LiquidationHeatmapConfig = {
   /** Fill opacity at the minimum visible intensity (0–1). Default `0.14`. */
   minOpacity?: number;
   /**
+   * Exponent shaping the opacity curve between `minOpacity` and `maxOpacity`
+   * (`minOpacity + (maxOpacity - minOpacity) * Math.pow(t, opacityGamma)`).
+   * `1` is linear, `> 1` dims low/mid tiers, `< 1` brightens them. Default `1`.
+   */
+  opacityGamma?: number;
+  /**
    * Skip bins whose total notional is below this fraction of the intensity cap
    * (0–1). Default `0.02`.
    */
