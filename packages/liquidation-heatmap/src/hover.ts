@@ -4,6 +4,7 @@ import {
   binTotalNotional,
   buildLiquidationHeatmapState,
   findColumnAtTime,
+  scaleIntensity,
   type LiquidationHeatmapState,
 } from './compute';
 import type { LiquidationHeatmapConfig } from './config';
@@ -82,7 +83,7 @@ export function lookupLiquidationHeatmapCell(
   const totalNotional = binTotalNotional(bin);
   const ratio = totalNotional / state.intensityCap;
   if (ratio < state.minIntensityRatio) return null;
-  const intensity = Math.min(1, ratio);
+  const intensity = scaleIntensity(ratio, state.intensityScale);
 
   return {
     column: col.column,

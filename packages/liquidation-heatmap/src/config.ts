@@ -1,6 +1,9 @@
 /** Built-in perceptually ordered heatmap color scales. */
 export type LiquidationHeatmapPalette = 'viridis' | 'magma' | 'thermal';
 
+/** Transfer curve mapping raw notional ratio (`total / intensityCap`) into `[0, 1]`. */
+export type LiquidationHeatmapIntensityScale = 'sqrt' | 'log' | 'linear';
+
 /** Configuration options for `liquidationHeatmap`. */
 export type LiquidationHeatmapConfig = {
   /** Unique indicator id. Default `'liquidation-heatmap'`. */
@@ -10,10 +13,16 @@ export type LiquidationHeatmapConfig = {
    * ordered from low to high intensity. Default `'viridis'`.
    */
   palette?: LiquidationHeatmapPalette | readonly string[];
-  /** Fill opacity at maximum intensity (0–1). Default `0.62`. */
+  /** Fill opacity at maximum intensity (0–1). Default `0.72`. */
   maxOpacity?: number;
-  /** Fill opacity at the minimum visible intensity (0–1). Default `0.06`. */
+  /** Fill opacity at the minimum visible intensity (0–1). Default `0.14`. */
   minOpacity?: number;
+  /**
+   * Exponent shaping the opacity curve between `minOpacity` and `maxOpacity`
+   * (`minOpacity + (maxOpacity - minOpacity) * Math.pow(t, opacityGamma)`).
+   * `1` is linear, `> 1` dims low/mid tiers, `< 1` brightens them. Default `1`.
+   */
+  opacityGamma?: number;
   /**
    * Skip bins whose total notional is below this fraction of the intensity cap
    * (0–1). Default `0.02`.
@@ -29,6 +38,13 @@ export type LiquidationHeatmapConfig = {
    * extreme outlier bin does not wash out the rest of the map. Default `0.98`.
    */
   intensityCapPercentile?: number;
+  /**
+   * Transfer curve mapping normalized notional ratio (`total / intensityCap`)
+   * into `[0, 1]` color and opacity tiers. Sub-linear scales (`'sqrt'`, `'log'`)
+   * keep mid-tier liquidation clusters readable when heavy-tailed outlier bins
+   * dominate the ceiling. Default `'log'`.
+   */
+  intensityScale?: LiquidationHeatmapIntensityScale;
   /**
    * When true, extends the rightmost column past the chart's right edge so the
    * most recent liquidation bands stretch all the way to the y-axis even when

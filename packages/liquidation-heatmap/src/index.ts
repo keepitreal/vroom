@@ -10,13 +10,17 @@
 
 export { createLiquidationHeatmap, liquidationHeatmap } from './liquidationHeatmap';
 export type { LiquidationHeatmapController } from './liquidationHeatmap';
-export { buildLiquidationHeatmapState } from './compute';
+export { buildLiquidationHeatmapState, scaleIntensity } from './compute';
 export type { LiquidationHeatmapState, PreparedColumn } from './compute';
 export {
   createLiquidationHeatmapHoverHandler,
   lookupLiquidationHeatmapCell,
 } from './hover';
-export type { LiquidationHeatmapConfig, LiquidationHeatmapPalette } from './config';
+export type {
+  LiquidationHeatmapConfig,
+  LiquidationHeatmapIntensityScale,
+  LiquidationHeatmapPalette,
+} from './config';
 export type {
   LiquidationHeatmapBin,
   LiquidationHeatmapColumn,

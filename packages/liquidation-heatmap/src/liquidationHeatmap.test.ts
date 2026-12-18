@@ -7,6 +7,7 @@ import {
   liquidationHeatmap,
   createLiquidationHeatmap,
   lookupLiquidationHeatmapCell,
+  scaleIntensity,
   type LiquidationHeatmapData,
   type LiquidationHeatmapHoverEvent,
 } from './index';
@@ -342,5 +343,91 @@ describe('lookupLiquidationHeatmapCell & hover handler', () => {
     // Dismiss crosshair while already hidden -> no duplicate hide
     handler(makeCrosshair({ active: false, reason: 'hide', timeMs: null, price: null, point: null, pane: null }));
     expect(onHover).toHaveBeenCalledTimes(3);
+  });
+
+  it('supports log (default), sqrt, and linear intensity scaling consistently across rects and hover', () => {
+    const data: LiquidationHeatmapData = {
+      priceStep: 100,
+      columnStepMs: STEP,
+      columns: [
+        {
+          timeMs: T0,
+          bins: [
+            { price: 50_000, longNotional: 1_000_000, shortNotional: 0 }, // ratio = 0.10
+            { price: 51_000, longNotional: 10_000_000, shortNotional: 0 }, // ratio = 1.00
+          ],
+        },
+      ],
+    };
+
+    const baseCfg = { extendLatest: false, intensityCapPercentile: 1 } as const;
+    const linearState = buildLiquidationHeatmapState(data, { ...baseCfg, intensityScale: 'linear' }, STEP);
+    const sqrtState = buildLiquidationHeatmapState(data, { ...baseCfg, intensityScale: 'sqrt' }, STEP);
+    const defaultState = buildLiquidationHeatmapState(data, baseCfg, STEP);
+
+    const midLinear = linearState.rects.find((r) => r.bottom === 50_000)!;
+    const midSqrt = sqrtState.rects.find((r) => r.bottom === 50_000)!;
+    const midLog = defaultState.rects.find((r) => r.bottom === 50_000)!;
+
+    // Sub-linear scales lift mid-tier bins monotonically: linear < sqrt < log (default)
+    expect(midLinear.opacity!).toBeLessThan(midSqrt.opacity!);
+    expect(midSqrt.opacity!).toBeLessThan(midLog.opacity!);
+    expect(defaultState.intensityScale).toBe('log');
+
+    // Hover intensity matches the active transfer curve
+    expect(lookupLiquidationHeatmapCell(linearState, T0 + 1000, 50_050)?.intensity).toBeCloseTo(0.1, 6);
+    expect(lookupLiquidationHeatmapCell(sqrtState, T0 + 1000, 50_050)?.intensity).toBeCloseTo(
+      Math.sqrt(0.1),
+      6,
+    );
+    expect(lookupLiquidationHeatmapCell(defaultState, T0 + 1000, 50_050)?.intensity).toBeCloseTo(
+      Math.log10(1 + 99 * 0.1) / 2,
+      6,
+    );
+
+    // Boundary values for scaleIntensity
+    expect(scaleIntensity(0, 'sqrt')).toBe(0);
+    expect(scaleIntensity(-1, 'log')).toBe(0);
+    expect(scaleIntensity(Number.NaN, 'linear')).toBe(0);
+    expect(scaleIntensity(2, 'sqrt')).toBe(1);
+    expect(scaleIntensity(1, 'log')).toBeCloseTo(1, 6);
+  });
+
+  it('supports custom palette colors, opacity bounds, and opacityGamma shading', () => {
+    const data: LiquidationHeatmapData = {
+      priceStep: 100,
+      columnStepMs: STEP,
+      columns: [
+        {
+          timeMs: T0,
+          bins: [
+            { price: 50_000, longNotional: 2_500_000, shortNotional: 0 }, // ratio = 0.25
+            { price: 51_000, longNotional: 10_000_000, shortNotional: 0 }, // ratio = 1.00
+          ],
+        },
+      ],
+    };
+
+    const base = {
+      extendLatest: false,
+      intensityCapPercentile: 1,
+      intensityScale: 'linear' as const,
+      palette: ['#112233', '#ffaa00'] as const,
+      minOpacity: 0.2,
+      maxOpacity: 0.8,
+    };
+    const linearOpacity = buildLiquidationHeatmapState(data, { ...base, opacityGamma: 1 }, STEP);
+    const steepOpacity = buildLiquidationHeatmapState(data, { ...base, opacityGamma: 2 }, STEP);
+    const liftedOpacity = buildLiquidationHeatmapState(data, { ...base, opacityGamma: 0.5 }, STEP);
+
+    const midLinear = linearOpacity.rects.find((r) => r.bottom === 50_000)!;
+    const midSteep = steepOpacity.rects.find((r) => r.bottom === 50_000)!;
+    const midLifted = liftedOpacity.rects.find((r) => r.bottom === 50_000)!;
+    const peak = linearOpacity.rects.find((r) => r.bottom === 51_000)!;
+
+    expect(peak.color).toBe('#ffaa00');
+    expect(peak.opacity).toBeCloseTo(0.8, 6);
+    expect(midSteep.opacity!).toBeLessThan(midLinear.opacity!);
+    expect(midLinear.opacity!).toBeLessThan(midLifted.opacity!);
   });
 });

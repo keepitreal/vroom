@@ -1,6 +1,6 @@
 import type { RectPrimitive } from '@vroomchart/types';
 
-import type { LiquidationHeatmapConfig } from './config';
+import type { LiquidationHeatmapConfig, LiquidationHeatmapIntensityScale } from './config';
 import { resolvePaletteStops, samplePaletteColor } from './palette';
 import type {
   LiquidationHeatmapBin,
@@ -21,6 +21,7 @@ export type LiquidationHeatmapState = {
   columnStepMs: number;
   intensityCap: number;
   minIntensityRatio: number;
+  intensityScale: LiquidationHeatmapIntensityScale;
   candleTimesMs?: readonly number[];
   columns: readonly PreparedColumn[];
   rects: RectPrimitive[];
@@ -59,6 +60,34 @@ function computeIntensityCap(totals: number[], percentile: number): number {
   const idx = Math.min(totals.length - 1, Math.max(0, Math.floor((totals.length - 1) * clampedP)));
   const cap = totals[idx];
   return cap > 0 ? cap : totals[totals.length - 1];
+}
+
+function resolveIntensityScale(
+  scale: LiquidationHeatmapIntensityScale | undefined,
+): LiquidationHeatmapIntensityScale {
+  if (scale === 'linear' || scale === 'log' || scale === 'sqrt') return scale;
+  return 'log';
+}
+
+/**
+ * Map a raw notional ratio (`total / intensityCap`) into `[0, 1]` using the
+ * configured transfer curve (`'linear' < 'sqrt' < 'log'` for all `0 < r < 1`).
+ */
+export function scaleIntensity(
+  ratio: number,
+  scale: LiquidationHeatmapIntensityScale = 'log',
+): number {
+  if (!Number.isFinite(ratio) || ratio <= 0) return 0;
+  const clamped = Math.min(1, ratio);
+  switch (scale) {
+    case 'linear':
+      return clamped;
+    case 'sqrt':
+      return Math.sqrt(clamped);
+    case 'log':
+    default:
+      return Math.log10(1 + 99 * clamped) / 2;
+  }
 }
 
 const EXTEND_RIGHT_MS = 365 * 24 * 60 * 60 * 1000;
@@ -164,6 +193,7 @@ export function buildLiquidationHeatmapState(
   candleTimesMs?: readonly number[],
 ): LiquidationHeatmapState {
   const minRatio = Math.max(0, Math.min(1, config.minIntensityRatio ?? 0.02));
+  const intensityScale = resolveIntensityScale(config.intensityScale);
   const rawPriceStep = Number.isFinite(data.priceStep) && data.priceStep > 0 ? data.priceStep : 0;
   const priceGroupFactor = Math.max(1, Math.round(config.priceGroupFactor ?? 1));
   const timeGroupFactor = Math.max(1, Math.round(config.timeGroupFactor ?? 1));
@@ -174,6 +204,7 @@ export function buildLiquidationHeatmapState(
       columnStepMs: inferColumnStepMs([], data.columnStepMs, candleStepMs),
       intensityCap: 0,
       minIntensityRatio: minRatio,
+      intensityScale,
       candleTimesMs,
       columns: [],
       rects: [],
@@ -236,14 +267,19 @@ export function buildLiquidationHeatmapState(
       columnStepMs,
       intensityCap: 0,
       minIntensityRatio: minRatio,
+      intensityScale,
       candleTimesMs,
       columns: prepared,
       rects: [],
     };
   }
   const levels = Math.max(2, Math.min(64, Math.round(config.colorLevels ?? 12)));
-  const minOpacity = Math.max(0, Math.min(1, config.minOpacity ?? 0.06));
-  const maxOpacity = Math.max(minOpacity, Math.min(1, config.maxOpacity ?? 0.62));
+  const minOpacity = Math.max(0, Math.min(1, config.minOpacity ?? 0.14));
+  const maxOpacity = Math.max(minOpacity, Math.min(1, config.maxOpacity ?? 0.72));
+  const opacityGamma =
+    config.opacityGamma != null && Number.isFinite(config.opacityGamma) && config.opacityGamma > 0
+      ? config.opacityGamma
+      : 1;
   const stops = resolvePaletteStops(config.palette);
 
   // Precompute discrete palette color + opacity per tier (1..levels).
@@ -252,7 +288,7 @@ export function buildLiquidationHeatmapState(
   for (let tier = 1; tier <= levels; tier++) {
     const t = (tier - 1) / (levels - 1);
     tierColor[tier] = samplePaletteColor(stops, t);
-    tierOpacity[tier] = minOpacity + (maxOpacity - minOpacity) * Math.pow(t, 1.35);
+    tierOpacity[tier] = minOpacity + (maxOpacity - minOpacity) * Math.pow(t, opacityGamma);
   }
 
   // Coalesce horizontally adjacent cells at the same price level when they
@@ -287,7 +323,7 @@ export function buildLiquidationHeatmapState(
       const ratio = total / intensityCap;
       if (ratio < minRatio) continue;
 
-      const normalized = Math.min(1, ratio);
+      const normalized = scaleIntensity(ratio, intensityScale);
       const tier = Math.max(1, Math.min(levels, Math.ceil(normalized * levels)));
       seenPrices.add(bin.price);
 
@@ -322,6 +358,7 @@ export function buildLiquidationHeatmapState(
     columnStepMs,
     intensityCap,
     minIntensityRatio: minRatio,
+    intensityScale,
     candleTimesMs,
     columns: prepared,
     rects,
