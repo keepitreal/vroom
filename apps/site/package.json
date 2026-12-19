@@ -28,10 +28,10 @@
     "@types/node": "^22.0.0",
     "@types/react": "~19.2.4",
     "@types/react-dom": "~19.2.4",
-    "postcss": "^8.5.18",
+    "postcss": "^8.5.35",
     "tailwindcss": "^4.1.0",
     "typedoc": "^0.28.20",
-    "typedoc-plugin-markdown": "^4.14.0",
+    "typedoc-plugin-markdown": "^4.14.1",
     "typescript": "~5.9.2"
   }
 }
